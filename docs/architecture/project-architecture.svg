@@ -1,0 +1,347 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1990" viewBox="0 0 2400 1990" role="img" aria-labelledby="title description">
+<title id="title">Sentinal-Lab: current project architecture</title>
+<desc id="description">React and the Vite proxy call FastAPI, which composes fixture and YAML adapters, the R1 to R6 domain core, SQLite persistence, a simulated cluster, and a clock. Optional nginx, Prometheus, and Grafana are distinguished with dashed outlines. Console tracing and Git history are implemented. The optional PIR path is blocked by a history-format mismatch. The lower strip describes the human-supervised recovery lifecycle.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke"/></marker></defs>
+<rect width="2400" height="1990" fill="#ffffff"/>
+<rect x="56" y="200" width="2288" height="350" rx="12" fill="#f3f6f8" stroke="#dce4e9" stroke-width="2"/>
+<rect x="56" y="590" width="2288" height="620" rx="12" fill="#f3f6f8" stroke="#dce4e9" stroke-width="2"/>
+<rect x="56" y="1250" width="1400" height="390" rx="12" fill="#f3f6f8" stroke="#dce4e9" stroke-width="2"/>
+<rect x="1496" y="1250" width="848" height="390" rx="12" fill="#f3f6f8" stroke="#dce4e9" stroke-width="2"/>
+<rect x="56" y="1680" width="2288" height="250" rx="12" fill="#f3f6f8" stroke="#dce4e9" stroke-width="2"/>
+<polyline points="58,156 114,156" fill="none" stroke="#087c80" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="320,400 360,400" fill="none" stroke="#087c80" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="880,400 920,400" fill="none" stroke="#087c80" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="1440,400 1480,400" fill="none" stroke="#087c80" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="1900,510 1900,570 1190,570 1190,700" fill="none" stroke="#087c80" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="586,835 714,835" fill="none" stroke="#275da0" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="1004,855 1034,855" fill="none" stroke="#087c80" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="1324,855 1354,855" fill="none" stroke="#087c80" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="586,1010 714,1010" fill="none" stroke="#275da0" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="1510,920 1510,945 1018,945 1018,970" fill="none" stroke="#087c80" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="1324,1050 1354,1050" fill="none" stroke="#087c80" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="1666,1050 1730,1050 1730,845 1784,845" fill="none" stroke="#996015" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="1730,1015 1784,1015" fill="none" stroke="#996015" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="1730,1050 1730,1122 1784,1122" fill="none" stroke="#996015" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="2040,955 2040,925" fill="none" stroke="#996015" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="550,1400 500,1400" fill="none" stroke="#996015" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="9 7" marker-end="url(#arrow)"/>
+<polyline points="1010,1400 940,1400" fill="none" stroke="#996015" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="9 7" marker-end="url(#arrow)"/>
+<polyline points="500,1540 550,1540" fill="none" stroke="#275da0" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="424,1830 454,1830" fill="none" stroke="#087c80" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="798,1830 828,1830" fill="none" stroke="#087c80" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="1172,1830 1202,1830" fill="none" stroke="#087c80" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="1546,1830 1576,1830" fill="none" stroke="#087c80" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="1920,1830 1950,1830" fill="none" stroke="#087c80" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="555" y="141" width="48" height="28" rx="12" fill="#fff9ed" stroke="#996015" stroke-width="2" stroke-dasharray="9 7"/>
+<rect x="1115" y="141" width="48" height="28" rx="12" fill="#fff1f1" stroke="#a43f43" stroke-width="2" stroke-dasharray="9 7"/>
+<rect x="80" y="295" width="240" height="215" rx="12" fill="#eef7f7" stroke="#cad8df" stroke-width="2"/>
+<rect x="360" y="295" width="520" height="215" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="920" y="295" width="520" height="215" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="1480" y="295" width="840" height="215" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="80" y="700" width="530" height="470" rx="12" fill="#edf3fa" stroke="#cad8e9" stroke-width="2"/>
+<rect x="104" y="770" width="482" height="130" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="104" y="930" width="482" height="145" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="690" y="700" width="1000" height="470" rx="12" fill="#edf7f5" stroke="#bcdad3" stroke-width="2"/>
+<rect x="714" y="790" width="290" height="130" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="1034" y="790" width="290" height="130" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="1354" y="790" width="312" height="130" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="714" y="970" width="610" height="165" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="1354" y="970" width="312" height="165" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="1760" y="700" width="560" height="470" rx="12" fill="#f5f1e9" stroke="#ddd2bd" stroke-width="2"/>
+<rect x="1784" y="770" width="512" height="155" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="1784" y="955" width="512" height="105" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="1784" y="1090" width="512" height="65" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="80" y="1345" width="420" height="250" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="550" y="1345" width="390" height="105" rx="12" fill="#fff9ed" stroke="#996015" stroke-width="2" stroke-dasharray="9 7"/>
+<rect x="1010" y="1345" width="420" height="105" rx="12" fill="#fff9ed" stroke="#996015" stroke-width="2" stroke-dasharray="9 7"/>
+<rect x="550" y="1490" width="390" height="105" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="1010" y="1490" width="420" height="105" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="1520" y="1345" width="800" height="250" rx="12" fill="#fff3f2" stroke="#a43f43" stroke-width="2" stroke-dasharray="9 7"/>
+<rect x="80" y="1780" width="344" height="100" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="454" y="1780" width="344" height="100" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="828" y="1780" width="344" height="100" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="1202" y="1780" width="344" height="100" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="1576" y="1780" width="344" height="100" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="1950" y="1780" width="344" height="100" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<text x="56" y="35" fill="#183344" font-family="Arial, Helvetica, sans-serif" font-size="48" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="56" y="35.0">Sentinal-Lab</tspan>
+</text>
+<text x="56" y="96" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="56" y="96.0">CHA-BAGAN Ops AI  /  Current project architecture</tspan>
+</text>
+<text x="1820" y="52" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1820" y="52.0">CODE-BASED VIEW</tspan>
+</text>
+<text x="1820" y="88" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1820" y="88.0">Corrected scenarios A–H · 5 Dec 2026</tspan>
+</text>
+<text x="130" y="140" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="130" y="140.0">Implemented call / data flow</tspan>
+</text>
+<text x="618" y="140" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="618" y="140.0">Optional service or deployment</tspan>
+</text>
+<text x="1178" y="140" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1178" y="140.0">Known blocked feature</tspan>
+</text>
+<text x="1810" y="140" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1810" y="140.0">Recovery effects are simulated</tspan>
+</text>
+<text x="80" y="220" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="80" y="220.0">01</tspan>
+</text>
+<text x="136" y="216" fill="#183344" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="136" y="216.0">Interface &amp; HTTP</tspan>
+</text>
+<text x="80" y="256" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="80" y="256.0">Browser requests /api/*; Vite removes the prefix before forwarding to the API.</tspan>
+</text>
+<text x="80" y="610" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="80" y="610.0">02</tspan>
+</text>
+<text x="136" y="606" fill="#183344" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="136" y="606.0">Analysis, policy &amp; recovery</tspan>
+</text>
+<text x="80" y="646" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="80" y="646.0">FastAPI composes adapters and calls the domain; the core has no FastAPI, SQLite, YAML, or LLM dependency.</tspan>
+</text>
+<text x="80" y="1270" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="80" y="1270.0">03</tspan>
+</text>
+<text x="136" y="1266" fill="#183344" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="136" y="1266.0">Platform visibility</tspan>
+</text>
+<text x="80" y="1306" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="80" y="1306.0">Available API instrumentation, plus optional separately installed services.</tspan>
+</text>
+<text x="1520" y="1270" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1520" y="1270.0">04</tspan>
+</text>
+<text x="1576" y="1266" fill="#183344" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1576" y="1266.0">Optional AI review</tspan>
+</text>
+<text x="1520" y="1306" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1520" y="1306.0">Implemented route with a known integration failure.</tspan>
+</text>
+<text x="80" y="1700" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="80" y="1700.0">05</tspan>
+</text>
+<text x="136" y="1696" fill="#183344" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="136" y="1696.0">Human-supervised incident lifecycle</tspan>
+</text>
+<text x="80" y="1736" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="80" y="1736.0">Protected writes require approval; failed verification can escalate instead of closing.</tspan>
+</text>
+<text x="100" y="311" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="100" y="311.0">Operator</tspan>
+</text>
+<text x="100" y="353" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="100" y="353.0">Select scenario</tspan>
+<tspan x="100" y="382.4">Inspect evidence</tspan>
+<tspan x="100" y="411.8">Approve / reject</tspan>
+<tspan x="100" y="441.2">Verify / close</tspan>
+</text>
+<text x="380" y="311" fill="#275da0" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="380" y="311.0">React dashboard · :5173</tspan>
+</text>
+<text x="380" y="353" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="380" y="353.0">Dashboard · incidents · service map</tspan>
+<tspan x="380" y="383.8">SLO / budgets · evidence explorer</tspan>
+<tspan x="380" y="414.6">Remediation · audit history</tspan>
+<tspan x="380" y="445.4">Fetch client + useResource</tspan>
+</text>
+<text x="940" y="311" fill="#275da0" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="940" y="311.0">Vite development proxy</tspan>
+</text>
+<text x="940" y="353" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="940" y="353.0">/api/* → localhost:8000/*</tspan>
+<tspan x="940" y="383.8">JSON GET + POST requests</tspan>
+<tspan x="940" y="414.6">Session storage: execution keys</tspan>
+<tspan x="940" y="445.4">Local storage: theme preference</tspan>
+</text>
+<text x="1500" y="311" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1500" y="311.0">FastAPI composition root · backend/api/main.py</tspan>
+</text>
+<text x="1500" y="353" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1500" y="353.0">Analysis routes: /scenarios/* · /config/slo</tspan>
+<tspan x="1500" y="383.8">Workflow: /incidents/* · /demo/reset</tspan>
+<tspan x="1500" y="414.6">Platform: /health · /platform/status · /metrics</tspan>
+<tspan x="1500" y="445.4">Validation · serialization · error handling · telemetry</tspan>
+</text>
+<text x="1260" y="548" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1260" y="548.0">Load adapters → analyze / call IncidentService</tspan>
+</text>
+<text x="104" y="718" fill="#275da0" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="104" y="718.0">INPUT ADAPTERS</tspan>
+</text>
+<text x="124" y="786" fill="#183344" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="124" y="786.0">Corrected fixture repository</tspan>
+</text>
+<text x="124" y="828" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="124" y="828.0">problem/fixtures/corrected/ · A–H</tspan>
+<tspan x="124" y="856.0">Requests · metrics · logs · spans</tspan>
+<tspan x="124" y="884.0">Config revisions + context</tspan>
+</text>
+<text x="124" y="946" fill="#183344" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="124" y="946.0">YAML configuration loaders</tspan>
+</text>
+<text x="124" y="988" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="124" y="988.0">config/slo.yaml · attribution.yaml</tspan>
+<tspan x="124" y="1016.0">agent.yaml · evidence.yaml</tspan>
+<tspan x="124" y="1044.0">Objectives · guards · recovery policy</tspan>
+</text>
+<text x="104" y="1092" fill="#275da0" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="104" y="1092.0">CLI → same SLI / attribution modules</tspan>
+<tspan x="104" y="1118.6">python -m backend.cli all</tspan>
+</text>
+<text x="714" y="718" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="714" y="718.0">DOMAIN CORE · backend/core/</tspan>
+</text>
+<text x="734" y="806" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="734" y="806.0">R1 · Observe</tspan>
+</text>
+<text x="734" y="848" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="734" y="848.0">Exclusions + SLI</tspan>
+<tspan x="734" y="877.4">Budget + burn tiers</tspan>
+</text>
+<text x="1054" y="806" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1054" y="806.0">R2 · Attribute</tspan>
+</text>
+<text x="1054" y="848" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1054" y="848.0">Evidence + candidates</tspan>
+<tspan x="1054" y="877.4">Cause / missing data</tspan>
+</text>
+<text x="1374" y="806" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1374" y="806.0">R3 · Impact</tspan>
+</text>
+<text x="1374" y="848" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1374" y="848.0">Routes + severity</tspan>
+<tspan x="1374" y="877.4">Retry amplification</tspan>
+</text>
+<text x="734" y="986" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="734" y="986.0">R4–R6 · IncidentService + lifecycle</tspan>
+</text>
+<text x="734" y="1028" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="734" y="1028.0">Ordered plan → guards → human decision</tspan>
+<tspan x="734" y="1058.8">Idempotent execute → verify → human close</tspan>
+<tspan x="734" y="1089.6">Hold / refuse / escalate + audit every step</tspan>
+</text>
+<text x="1374" y="986" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1374" y="986.0">Ports · backend/ports/</tspan>
+</text>
+<text x="1374" y="1028" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1374" y="1028.0">FixtureRepository</tspan>
+<tspan x="1374" y="1056.0">AuditStore + unit of work</tspan>
+<tspan x="1374" y="1084.0">Remediation · Clock</tspan>
+</text>
+<text x="1784" y="718" fill="#996015" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1784" y="718.0">RUNTIME ADAPTERS</tspan>
+</text>
+<text x="1804" y="786" fill="#996015" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1804" y="786.0">SQLiteStore · demo.db</tspan>
+</text>
+<text x="1804" y="828" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1804" y="828.0">backend/data/demo.db</tspan>
+<tspan x="1804" y="857.4">incidents · actions · history</tspan>
+<tspan x="1804" y="886.8">executions · simulated_cluster</tspan>
+</text>
+<text x="1804" y="971" fill="#996015" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1804" y="971.0">SimulatedCluster</tspan>
+</text>
+<text x="1804" y="1013" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1804" y="1013.0">Apply / undo / observe via SQLite tx</tspan>
+</text>
+<text x="1804" y="1106" fill="#996015" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1804" y="1106.0">SystemClock · UTC audit timestamps</tspan>
+</text>
+<text x="1804" y="1148" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+</text>
+<text x="100" y="1361" fill="#275da0" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="100" y="1361.0">API instrumentation</tspan>
+</text>
+<text x="100" y="1403" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="100" y="1403.0">/metrics: request count + latency</tspan>
+<tspan x="100" y="1431.0">/platform/status: DB aggregates</tspan>
+<tspan x="100" y="1459.0">Incident / SLO gauges refresh</tspan>
+<tspan x="100" y="1487.0">when platform status is read</tspan>
+<tspan x="100" y="1515.0">Tracing: per-request OTel spans</tspan>
+</text>
+<text x="570" y="1361" fill="#996015" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="570" y="1361.0">Prometheus · :9090</tspan>
+</text>
+<text x="570" y="1403" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="570" y="1403.0">Scrapes :8000/metrics every 5s</tspan>
+</text>
+<text x="1030" y="1361" fill="#996015" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1030" y="1361.0">Grafana</tspan>
+</text>
+<text x="1030" y="1403" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1030" y="1403.0">Provisioned datasource + dashboard</tspan>
+</text>
+<text x="570" y="1506" fill="#275da0" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="570" y="1506.0">Console trace exporter</tspan>
+</text>
+<text x="570" y="1548" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="570" y="1548.0">Local spans; no OTLP collector</tspan>
+</text>
+<text x="1030" y="1506" fill="#275da0" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1030" y="1506.0">Evidence + Git history</tspan>
+</text>
+<text x="1030" y="1548" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1030" y="1548.0">/evidence/rules → evidence.yaml</tspan>
+<tspan x="1030" y="1576.0">/gitops/changes → git log config/</tspan>
+</text>
+<text x="1540" y="1362" fill="#a43f43" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1540" y="1362.0">PIR endpoint · currently blocked</tspan>
+</text>
+<text x="1540" y="1406" fill="#a43f43" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1540" y="1406.0">POST /incidents/{id}/post-incident-review</tspan>
+<tspan x="1540" y="1436.8">History list / object mismatch → HTTP 500</tspan>
+</text>
+<text x="1540" y="1480" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1540" y="1480.0">Intended: incident + audit history → Claude or rules fallback</tspan>
+<tspan x="1540" y="1509.4">ANTHROPIC_API_KEY / ANTHROPIC_MODEL from environment</tspan>
+<tspan x="1540" y="1538.8">Main R1–R6 analysis and recovery use deterministic rules.</tspan>
+</text>
+<text x="100" y="1796" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="100" y="1796.0">R1 · Observe</tspan>
+</text>
+<text x="100" y="1838" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="100" y="1838.0">Compute indicator</tspan>
+</text>
+<text x="474" y="1796" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="474" y="1796.0">R2 · Attribute</tspan>
+</text>
+<text x="474" y="1838" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="474" y="1838.0">Correlate evidence</tspan>
+</text>
+<text x="848" y="1796" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="848" y="1796.0">R3 · Impact</tspan>
+</text>
+<text x="848" y="1838" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="848" y="1838.0">Scope + severity</tspan>
+</text>
+<text x="1222" y="1796" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1222" y="1796.0">R4 · Plan</tspan>
+</text>
+<text x="1222" y="1838" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1222" y="1838.0">Safety + approval</tspan>
+</text>
+<text x="1596" y="1796" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1596" y="1796.0">R5 · Execute</tspan>
+</text>
+<text x="1596" y="1838" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1596" y="1838.0">Simulated write</tspan>
+</text>
+<text x="1970" y="1796" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<tspan x="1970" y="1796.0">R6 · Verify + close</tspan>
+</text>
+<text x="1970" y="1838" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1970" y="1838.0">Two checks + human close</tspan>
+</text>
+<text x="80" y="1893" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="80" y="1893.0">Human-recency · emergency · controller ownership · idempotency · blast radius  |  Audit + replay keys persist across restarts</tspan>
+</text>
+<text x="56" y="1952" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="56" y="1952.0">Deployment: single Uvicorn :8000, or optional nginx :8000 → Uvicorn :8001 + :8002 sharing SQLite.  |  Agent activity is disabled; no live cluster writes.</tspan>
+</text>
+</svg>
