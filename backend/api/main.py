@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field
+from dotenv import load_dotenv
 
 from backend.adapters.attribution_loader import load_attribution_config
 from backend.adapters.config_loader import load_slo_config
@@ -47,6 +48,8 @@ from backend.adapters.simulated_cluster import SimulatedCluster
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+if (REPO_ROOT / ".env").is_file():
+    load_dotenv(REPO_ROOT / ".env", override=False)
 FIXTURE_DIR = REPO_ROOT / "problem/fixtures/corrected"
 CONFIG_PATH = REPO_ROOT / "config/slo.yaml"
 ATTRIBUTION_PATH = REPO_ROOT / "config/attribution.yaml"

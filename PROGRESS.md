@@ -512,3 +512,12 @@
 - **যাচাই:** Baseline 116 passed/10 skipped; fix ও দুইটি নতুন regression test-সহ 118 passed/10 skipped, একটি dependency deprecation warning। Build pass, lint exit 0-তে পুরোনো নয়টি warning, `pip check`, `bash -n run.sh` ও `git diff --check` pass। Cached headless Chromium-এ A/B/F/G/H-এর Dashboard, Remediation, Audit history এবং Reset demo pass; A-এর approval/execute/replay/verify/close, F hold, G refusal ও H escalation 1366×768 ও 1440×900 মাপে pass, JavaScript error নেই। Health/proxy/platform/metrics/evidence/Git changes/OpenAPI HTTP 200; key ছাড়া PIR fallback HTTP 200, tokens 0। শেষে demo reset করে A-কে fresh Awaiting approval রেখেছি।
 - **জাজ জিজ্ঞেস করলে:** “এটি corrected fixture ও simulated recovery-র কার্যকর local demo। API ও browser দুদিক থেকে recovery chain যাচাই করেছি; LLM, real cluster বা advanced requirement সম্পূর্ণ হওয়ার দাবি করছি না।”
 - **এখনো বাকি / সমস্যা:** `run.sh` এখনও port-এর যেকোনো process kill করে, nginx থাকলে auto-start করে এবং global stop দেয়; তাই demo-তে দুই terminal-এর manual command ব্যবহার করুন। এই Mac-এ nginx/Prometheus/Grafana/Docker পাওয়া যায়নি, install বা external stack/failover test করিনি। Docs অপরিবর্তিত: বর্তমান PIR-500 দাবি, test count, launcher dependency warning এখন stale; frozen historical evidence আলাদা। R7 Collector pipeline, পূর্ণ R13 self-SLO, R17 worker/readiness/failover এবং substantive AI/Reasoning integration অনুপস্থিত। PIR fallback basic template; real model output যাচাই করিনি।
+
+
+### 2026-12-05 04:22 (+06:00) — Phase 0: environment প্রস্তুত
+- **কী করেছি:** python-dotenv যোগ করেছি; backend startup-এ `.env` থাকলে load হয়, process environment override হয় না। সাতটি documented setting-সহ `.env.example` এবং ignored `.env` তৈরি করেছি; credential খালি রেখেছি।
+- **কেন করেছি:** key source code-এ না রেখে model adapter configuration দেওয়া যাবে।
+- **কোন ফাইল:** requirements.txt, backend/api/main.py, .env.example, PROGRESS.md।
+- **কীভাবে চালাব / টেস্ট করব:** `.venv/bin/python -m pytest -q`; `npm --prefix frontend run build` — 118 pass, 10 skip; build pass।
+- **জাজ জিজ্ঞেস করলে:** app rules দিয়ে credential ছাড়াই চলে; model setting environment থেকে আসে।
+- **এখনো বাকি / সমস্যা:** Reasoning adapters ও operator UI পরের phase-এ। `.env` ignored, staged নয়।
