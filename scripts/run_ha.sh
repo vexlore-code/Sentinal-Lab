@@ -27,9 +27,11 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-echo "  API Instance 1: http://localhost:8001/healthz"
-echo "  API Instance 2: http://localhost:8002/healthz"
-echo "  Outbox Worker:  PID $PIDW"
+LAN_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || hostname -I 2>/dev/null | awk '{print $1}' || echo '127.0.0.1')"
+echo "  Local UI & API 1:   http://localhost:8001"
+echo "  Same-Network (LAN): http://${LAN_IP}:8001"
+echo "  API Instance 2:     http://${LAN_IP}:8002/healthz"
+echo "  Outbox Worker:      PID $PIDW"
 echo "  To put Nginx LB on :8080:"
 echo "    docker run --rm -p 8080:8080 -v \"$ROOT_DIR/stack/lb/nginx.conf:/etc/nginx/nginx.conf:ro\" --add-host=host.docker.internal:host-gateway nginx:1.27.2-alpine"
 wait
