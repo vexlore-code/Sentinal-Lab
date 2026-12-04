@@ -1,0 +1,51 @@
+# CHA-BAGAN OPS AI Agent & Adapter Configuration (R15, R16, Section 19)
+# Guardrails are enforced in Python domain code outside the model.
+
+adapters:
+  telemetry: fixture           # fixture | live
+  remediation: git_pr          # simulated | git_pr
+  live_endpoints:
+    prometheus: http://localhost:9090
+    loki: http://localhost:3100
+    tempo: http://localhost:3200
+    otel_collector: http://localhost:4318
+
+reasoning:
+  adapter: rules               # rules | llm | fault
+  llm:
+    provider: ollama           # ollama | openai | gemini (API keys via env vars only)
+    model: llama3.2
+    endpoint: http://localhost:11434
+    timeout_seconds: 15
+
+autonomy:
+  default: L1                  # L0 observe | L1 suggest | L2 act with approval | L3 act within guardrails
+  per_action:
+    retry_with_backoff: L3
+    refresh: L3
+    circuit_break: L3
+    circuit_break_single_route: L3
+    fall_back: L2
+    open_revert_pr: L1
+    roll_back: L2
+    load_shedding: L2
+    quarantine: L2
+    escalate: L3
+  kill_switch: false
+
+tools:
+  read: [query_metrics, query_logs, get_trace, list_changes, get_revision]
+  propose: [propose_attribution, propose_plan, ask_operator]
+  write: [open_revert_pr, apply_simulated_action]
+
+budgets:
+  max_agent_steps: 12
+  max_tool_calls: 30
+  max_tokens: 60000
+  max_wall_clock_seconds: 300
+  max_identical_plans: 2
+  max_actions_per_hour: 3
+
+approvals:
+  timeout_minutes: 10
+  on_timeout: escalate

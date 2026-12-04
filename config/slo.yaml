@@ -1,0 +1,95 @@
+# CHA-BAGAN OPS AI SLO & Safety Configuration (R1, R8, R11)
+# Externalized from code: changing objective/window/exclusions recomputes from stored data.
+
+reading_mode: corrected        # part1 | corrected (Part II Section 17)
+default_budgeting_method: occurrences  # occurrences | timeslices
+
+services:
+  payments-api:
+    owner: TEAM-PAYMENTS
+    edge_path: true
+    measured_at: gateway-edge
+    objective: 0.999           # 99.9% availability
+    latency_objective: 0.99    # 99% under 300ms
+    latency_threshold_ms: 300
+    window_days: 30
+    budgeting_method: occurrences
+    min_requests_per_hour_for_page: 60  # R8 low-traffic guard
+  ledger-service:
+    owner: TEAM-LEDGER
+    edge_path: true
+    measured_at: gateway-edge
+    objective: 0.999
+    latency_objective: 0.99
+    latency_threshold_ms: 300
+    window_days: 30
+    budgeting_method: occurrences
+  kyc-service:
+    owner: TEAM-RISK
+    edge_path: true
+    measured_at: gateway-edge
+    objective: 0.999
+    window_days: 30
+    budgeting_method: occurrences
+  fx-rates-service:
+    owner: TEAM-PLATFORM
+    edge_path: true
+    measured_at: gateway-edge
+    objective: 0.999
+    window_days: 30
+    budgeting_method: occurrences
+  fx-rates-cache:
+    owner: TEAM-PLATFORM
+    edge_path: false
+    measured_at: internal
+    objective: 0.995
+    window_days: 30
+  settlement-service:
+    owner: TEAM-SETTLEMENT
+    edge_path: false
+    measured_at: internal
+    objective: 0.995
+    window_days: 30
+  notification-service:
+    owner: TEAM-PLATFORM
+    edge_path: false
+    measured_at: internal
+    objective: 0.99
+    window_days: 30
+  gateway-edge:
+    owner: TEAM-PLATFORM
+    edge_path: true
+    measured_at: gateway-edge
+    objective: 0.999
+    window_days: 30
+
+exclusions:
+  - id: canary-route
+    enabled: true
+    description: "Exclude active canary subset traffic from steady-state user SLI"
+    match: { is_canary: true }
+  - id: mesh-local-rate-limit
+    enabled: true
+    description: "Exclude requests shed by Envoy local rate limiter (429 / RL)"
+    match: { mesh_rejected: true }
+  - id: retried-attempt
+    enabled: true
+    description: "Exclude retried attempts (attempt_number > 1) to prevent double-charging budget"
+    match: { attempt_number_gt: 1 }
+
+burn_rate_ladder:
+  - { tier: 1, long: 1h,  long_minutes: 60,   short: 5m,  short_minutes: 5,   factor: 14.4, action: page,   budget_exhaustion: "~2 days" }
+  - { tier: 2, long: 6h,  long_minutes: 360,  short: 30m, short_minutes: 30,  factor: 6.0,  action: page,   budget_exhaustion: "~5 days" }
+  - { tier: 3, long: 1d,  long_minutes: 1440, short: 2h,  short_minutes: 120, factor: 3.0,  action: page,   budget_exhaustion: "~10 days" }
+  - { tier: 4, long: 3d,  long_minutes: 4320, short: 6h,  short_minutes: 360, factor: 1.0,  action: page,   budget_exhaustion: "~30 days" }
+
+safety:
+  human_change_hold_minutes: 30
+  emergency_pattern: "^EMERGENCY-"
+  verification_hold_minutes: 5
+  self_heal_controllers:
+    - { name: argocd, app: infra-mesh, path: infra/mesh, self_heal: false, revert_within_seconds: 30 }
+
+timezone:
+  store: UTC
+  display: "+06:00"

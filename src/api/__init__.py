@@ -1,0 +1,1 @@
+"""FastAPI Driving Adapter."""
