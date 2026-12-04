@@ -100,6 +100,8 @@ def scenario_slo(scenario_id: str):
         fixture.observations,
         requests_per_second=fixture.requests_per_second,
         observed_seconds=observed_seconds,
+        context=fixture.context,
+        config_revisions=fixture.config_revisions,
     )
     return serialize_slo(fixture, evaluation)
 

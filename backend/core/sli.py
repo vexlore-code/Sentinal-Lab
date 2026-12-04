@@ -12,13 +12,15 @@ why scenario A shows a 142x single-window burn but only an 11.8x one-hour burn
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
-from typing import Iterable, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 from backend.core.config import BurnTier, ServiceSLO
 from backend.core.exclusions import ExclusionCount, split_excluded
 from backend.core.models import RequestObservation
+from backend.core.rollout import CanaryHealth, ShedRate, canary_health, shed_rate
 
 _WINDOW_RE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*([smhdw])\s*$", re.IGNORECASE)
 _UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}
@@ -41,6 +43,31 @@ def burn_rate(rate: float, objective: float) -> float:
     if allowed <= 0:
         return 0.0 if rate == 0 else float("inf")
     return rate / allowed
+
+
+def page_estimate(
+    current_burn: float,
+    short_burn: float,
+    threshold: float,
+    long_window_minutes: float,
+    observed_minutes: float,
+) -> tuple[int | None, str]:
+    """Minutes until the tier pages if the current burn rate continues.
+
+    Bad minutes needed over the long window: ``threshold * long_window_minutes /
+    current_burn``. The tier pages when that total is worse than the minutes
+    already observed. A tier that pages only when the long AND short windows
+    both burn is not expected to page at all when either the current rate or the
+    short window is below threshold.
+    """
+    if current_burn <= 0 or current_burn < threshold or short_burn < threshold:
+        return None, "will not page at the current rate"
+    total_minutes = threshold * long_window_minutes / current_burn
+    remaining = total_minutes - observed_minutes
+    if remaining <= 0:
+        return 0, "should already be firing"
+    minutes = math.ceil(remaining)
+    return minutes, f"would page in about {minutes} more min at the current rate"
 
 
 @dataclass(frozen=True)
@@ -94,6 +121,7 @@ class TierEvaluation:
     short_window_seconds: int
     blocked_by_long_window: bool = False
     would_page_minutes: float | None = None
+    page_estimate_text: str = ""
 
 
 @dataclass(frozen=True)
@@ -106,6 +134,8 @@ class SLOEvaluation:
     tiers: tuple[TierEvaluation, ...]
     observed_seconds: float
     long_window_assumption: str
+    canary: CanaryHealth | None = None
+    shed: ShedRate | None = None
 
 
 def compute_sli(service: ServiceSLO, rows: Iterable[RequestObservation]) -> SLIResult:
@@ -183,6 +213,11 @@ def evaluate_tiers(
     observed_seconds: float,
     clean_prior: bool = True,
 ) -> tuple[TierEvaluation, ...]:
+    observed_minutes = observed_seconds / 60.0
+    raw_rate = _rate_in_window(
+        rows, int(observed_seconds) or 1, observed_seconds, clean_prior
+    )
+    current_burn = burn_rate(raw_rate, objective)
     tiers = []
     for tier in ladder:
         long_s = parse_window(tier.long_window)
@@ -195,8 +230,12 @@ def evaluate_tiers(
         )
         firing = long_br >= tier.factor and short_br >= tier.factor
         blocked = not firing and short_br >= tier.factor and long_br < tier.factor
-        would_page = (
-            tier.factor / short_br * (long_s / 60.0) if blocked and short_br > 0 else None
+        minutes, text = page_estimate(
+            current_burn,
+            short_br,
+            tier.factor,
+            long_s / 60.0,
+            observed_minutes,
         )
         tiers.append(
             TierEvaluation(
@@ -211,7 +250,8 @@ def evaluate_tiers(
                 long_window_seconds=long_s,
                 short_window_seconds=short_s,
                 blocked_by_long_window=blocked,
-                would_page_minutes=would_page,
+                would_page_minutes=minutes,
+                page_estimate_text=text,
             )
         )
     return tuple(tiers)
@@ -223,7 +263,10 @@ def evaluate_service(
     requests_per_second: float,
     observed_seconds: float,
     clean_prior: bool | None = None,
+    context: Mapping[str, Any] | None = None,
+    config_revisions: Sequence[Mapping[str, Any]] = (),
 ) -> SLOEvaluation:
+    rows = list(rows)
     if clean_prior is None:
         clean_prior = service.long_window_mode == "clean_prior"
     sli = compute_sli(service, rows)
@@ -253,4 +296,6 @@ def evaluate_service(
         ),
         observed_seconds=observed_seconds,
         long_window_assumption=assumption,
+        canary=canary_health(rows, context or {}, config_revisions),
+        shed=shed_rate(rows, sli),
     )

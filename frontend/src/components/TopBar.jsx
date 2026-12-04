@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Icon from './Icon'
+import { percent, times } from '../lib/format'
 
 const PAGES = [
   { id: 'overview', label: 'Dashboard', icon: 'grid' },
@@ -8,6 +9,23 @@ const PAGES = [
   { id: 'slo', label: 'SLO & error budgets', icon: 'gauge' },
   { id: 'evidence', label: 'Evidence explorer', icon: 'search' },
 ]
+
+function incidentSummary(slo, selected) {
+  if (!slo) {
+    return {
+      headline: 'Loading the current incident…',
+      detail: 'Reading the latest telemetry for the selected scenario.',
+    }
+  }
+  const { indicator } = slo
+  const burn = indicator.single_window_burn
+  const withinBudget = burn < 1
+  const headline = withinBudget
+    ? `Error rate ${percent(indicator.error_rate, 1)} — the error budget is holding.`
+    : `Error rate ${percent(indicator.error_rate, 1)} and burning the error budget ${times(burn)} too fast.`
+  const detail = `Scenario ${selected || slo.scenario} · ${slo.title} · ${slo.window.start.slice(11, 16)}–${slo.window.end.slice(11, 16)} (+06:00)`
+  return { headline, detail }
+}
 
 export function TopBar({
   scenarios,
@@ -18,6 +36,7 @@ export function TopBar({
   setPage,
 }) {
   const [query, setQuery] = useState('')
+  const summary = incidentSummary(slo, selected)
   const results = PAGES.filter((page) =>
     page.label.toLowerCase().includes(query.toLowerCase()),
   )
@@ -28,8 +47,8 @@ export function TopBar({
   return (
     <header className="topbar">
       <div className="welcome-copy">
-        <h1>Welcome back, operator!</h1>
-        <p>A little clarity for your next on-call decision.</p>
+        <h1>{summary.headline}</h1>
+        <p>{summary.detail}</p>
       </div>
       <div className="topbar-actions">
         <button

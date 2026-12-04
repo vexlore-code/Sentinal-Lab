@@ -76,7 +76,7 @@ def test_cli_single_scenario(capsys):
     assert "canary-route" in out and "mesh-local-rate-limit" in out
     assert "4260 / 30000" in out
     assert "142.00x" in out
-    assert "would page in about 6 min" in out
+    assert "would page in about 2 more min" in out
     for tier in ("1", "2", "3", "4"):
         assert f"  {tier} " in out
 

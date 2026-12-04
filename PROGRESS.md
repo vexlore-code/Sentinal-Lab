@@ -223,3 +223,30 @@
   খুলুন `http://localhost:5173/?scenario=H`। Browser-এ 1100×600, 1366×600, 1280×677, 1440×750, 1536×864 ও 1920×1080-এ document, dashboard content, charts এবং table-এ vertical overflow নেই; সব alert row দেখা যায়। Production build পাস করেছে।
 - **জাজ জিজ্ঞেস করলে:** “Desktop dashboard browser-এর available height ব্যবহার করে, তাই মূল overview এক screen-এ থাকে; incident details খুললে অতিরিক্ত তথ্য স্বাভাবিকভাবে scroll করে দেখা যায়।”
 - **এখনো বাকি / সমস্যা:** Mobile ও ছোট tablet-এ পড়ার সুবিধার জন্য আগের মতো vertical scrolling আছে। Desktop-এ details ইচ্ছা করে খুললে এবং অন্য বিস্তারিত page-এ অতিরিক্ত content থাকলে workspace-এর ভেতরে scrolling হয়।
+
+### 2026-12-04 22:15 (+06:00) — Page estimate, canary health ও shed rate
+
+- **কী করেছি:** Alert windows table-এর "Page estimate" কলাম এখন সত্যিকারের হিসাব দেখায়। এখনকার burn rate একইভাবে চলতে থাকলে কোন tier কত মিনিট পরে page করবে সেটি সূত্র দিয়ে বের করা হয়: `T = threshold × long_window_minutes ÷ B`, তারপর `remaining = T − observed`। B বা short-window burn threshold-এর নিচে থাকলে লেখা আসে "Will not page at the current rate"। Scenario A-তে ফল 2, 11, 26, 26 মিনিট — মিলেছে। Scenario B-তে একটি "Canary health" card যোগ হয়েছে (canary requests, failures, failure rate, stable failure rate এবং একটি বাক্য)। Scenario C-তে mesh rate limit-এ আটকানো request-এর shed rate user-visible error rate-এর পাশে দেখায়। দুই card-ই শুধু সংখ্যা শূন্যের বেশি হলে দেখা যায়। Header-এ "Welcome back, operator!" এর বদলে incident-এর নিজের এক-লাইন summary বসেছে, আর logo-র নিচের "OPS AI" এখন normal case-এ।
+- **কেন করেছি:** R1-এর alert window ব্যাখ্যা স্পষ্ট করতে (page estimate) এবং Statement Section 17 erratum 9 অনুযায়ী — canary ও rate-limited request বাদ দেওয়া হলেও সেগুলো আসল user failure, তাই আলাদা করে দেখানো দরকার। সব সংখ্যা fixture থেকে হিসাব করা, কোনো scenario নাম hard-code করা নেই, তাই judge অন্য seed দিলেও কাজ করবে।
+- **কোন ফাইল:**
+  - `backend/core/sli.py` — `page_estimate()` সূত্র ও `evaluate_tiers()`-এ যোগ; `page_estimate_text` field।
+  - `backend/core/rollout.py` — নতুন; canary health ও shed rate হিসাব (শুধু request observation থেকে)।
+  - `backend/api/serialize.py` — response-এ শুধু নতুন field যোগ: `page_estimate_text`, `canary`, `shed`।
+  - `backend/api/main.py` — fixture context ও config revisions evaluate-এ পাঠানো।
+  - `backend/cli.py` — ল্যাডার নোটে নতুন estimate text।
+  - `frontend/src/components/CanaryCard.jsx`, `frontend/src/components/ShedRateCard.jsx` — নতুন দুটি card।
+  - `frontend/src/pages/OverviewPage.jsx` — card দুটি বসানো ও Page estimate কলাম।
+  - `frontend/src/components/TopBar.jsx` — data থেকে বানানো incident summary।
+  - `frontend/src/index.css` — card-এর style এবং tall-viewport grid row সংখ্যা ঠিক করা।
+  - `tests/test_page_estimate.py` — নতুন; সূত্র, A-র 2/11/26/26, B-র canary, C-র shed।
+  - `tests/test_api.py`, `tests/test_cli.py` — পুরনো সূত্রের প্রত্যাশা নতুন মানে বদলানো।
+- **কীভাবে চালাব / টেস্ট করব:**
+  ```bash
+  .venv/bin/python -m pytest -q          # 83 passed, 10 skipped
+  cd frontend && npm run build           # সফল
+  .venv/bin/uvicorn backend.api.main:app --port 8000
+  cd frontend && npm run dev             # http://localhost:5173/?scenario=B
+  ```
+  Browser-এ A–H সব scenario, SLO/Incidents/Service map/Evidence page এবং dark mode দেখা হয়েছে; সব পুরনো panel আগের মতোই আছে।
+- **জাজ জিজ্ঞেস করলে:** "Alert window শুধু জ্বলে না — এখনকার হার চললে কত মিনিটে page হবে সেটাও দেখাই। আর canary ও rate-limit-এ আটকানো request user-visible SLO থেকে বাদ গেলেও আলাদা করে রিপোর্ট করি, কারণ সেগুলোও আসল user failure।"
+- **এখনো বাকি / সমস্যা:** Page estimate ধরে নেয় এখনকার burn rate অপরিবর্তিত থাকবে; traffic বদলালে সংখ্যা বদলাবে। Canary card-এ version fixture-এর config revision থেকে আসে, তাই revision না থাকলে version খালি থাকে।

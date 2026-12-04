@@ -5,9 +5,11 @@ import TimelineStrip from '../components/TimelineStrip'
 import KpiRow from '../components/KpiRow'
 import AttributionPanel from '../components/AttributionPanel'
 import ExclusionsPanel from '../components/ExclusionsPanel'
+import CanaryCard from '../components/CanaryCard'
+import ShedRateCard from '../components/ShedRateCard'
 import Icon from '../components/Icon'
 import { StatusBadge } from '../components/StatusBadge'
-import { count, times, percent, minutesNote, parseDetail } from '../lib/format'
+import { count, times, percent, parseDetail } from '../lib/format'
 
 function BurnChart({ slo }) {
   const gradientId = useId()
@@ -347,9 +349,10 @@ function AlertTable({ slo, setPage }) {
                 <td>
                   {tier.firing
                     ? 'Firing now'
-                    : tier.would_page_minutes != null
-                      ? `~${minutesNote(tier.would_page_minutes)}`
-                      : '—'}
+                    : tier.page_estimate_text
+                      ? tier.page_estimate_text.charAt(0).toUpperCase() +
+                        tier.page_estimate_text.slice(1)
+                      : 'Will not page at the current rate'}
                 </td>
               </tr>
             ))}
@@ -458,6 +461,8 @@ export default function OverviewPage({ slo, attribution, setPage }) {
   return (
     <div className="overview-layout">
       <KpiRow slo={slo} />
+      <CanaryCard canary={slo.canary} />
+      <ShedRateCard shed={slo.shed} />
       <div className="dashboard-grid">
         <BurnChart key={slo.scenario} slo={slo} />
         <RequestBreakdown slo={slo} />
