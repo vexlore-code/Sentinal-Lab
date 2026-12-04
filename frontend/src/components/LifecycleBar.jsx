@@ -1,56 +1,46 @@
-const STEPS = [
-  { key: 'detected', label: 'Detected' },
-  { key: 'attributing', label: 'Attributing' },
-  { key: 'attributed', label: 'Attributed' },
-  { key: 'review', label: 'Needs review' },
-  { key: 'planning', label: 'Planning' },
-  { key: 'executing', label: 'Executing' },
-  { key: 'verifying', label: 'Verifying' },
-  { key: 'resolved', label: 'Resolved' },
-  { key: 'escalated', label: 'Escalated' },
-]
+const REACHED = ['Detected', 'Attributing']
+const FUTURE = ['Planning', 'Executing', 'Verifying', 'Resolved']
 
-function stepState(step, status) {
-  if (step.key === 'attributed') return status === 'ATTRIBUTED' ? 'current' : 'pending'
-  if (step.key === 'review') return status === 'NEEDS_REVIEW' ? 'current' : 'pending'
-  if (step.key === 'detected' || step.key === 'attributing') return 'reached'
-  return 'not-built'
-}
-
-const STYLES = {
-  current: 'border-accent bg-accent text-white',
-  reached: 'border-accent/40 bg-surface text-ink',
-  pending: 'border-line bg-surface text-muted',
-  'not-built': 'border-dashed border-line bg-transparent text-muted',
+function Chevron({ faint = false }) {
+  return (
+    <span aria-hidden="true" className={faint ? 'text-muted/40' : 'text-muted'}>
+      ›
+    </span>
+  )
 }
 
 export default function LifecycleBar({ status }) {
+  const decision = status === 'ATTRIBUTED' ? 'Attributed' : 'Needs review'
+  const decisionTone =
+    status === 'ATTRIBUTED'
+      ? 'border-good bg-good-soft text-good'
+      : 'border-warn bg-warn-soft text-warn'
+
   return (
-    <section aria-label="Incident lifecycle" className="rounded-xl border border-line bg-surface px-5 py-4">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
-        {STEPS.map((step, index) => {
-          const state = stepState(step, status)
-          return (
-            <div key={step.key} className="flex items-center gap-2">
-              {index > 0 && (
-                <span aria-hidden="true" className="text-muted">
-                  &rsaquo;
-                </span>
-              )}
-              <span
-                className={`rounded-lg border px-3 py-1.5 text-[15px] ${STYLES[state]} ${
-                  state === 'current' ? 'font-medium' : ''
-                }`}
-              >
-                {step.label}
-              </span>
-            </div>
-          )
-        })}
-      </div>
-      <p className="mt-3 text-[15px] text-muted">
-        Planning onward is not built yet. This checkpoint covers detection and attribution.
-      </p>
+    <section
+      aria-label="Incident lifecycle"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line py-2 text-[16px]"
+    >
+      <span className="text-muted">Lifecycle</span>
+      <span className="mx-1 h-4 w-px bg-line" aria-hidden="true" />
+      {REACHED.map((step) => (
+        <span key={step} className="flex items-center gap-2">
+          <span className="text-ink">
+            <span aria-hidden="true" className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-accent align-middle" />
+            {step}
+          </span>
+          <Chevron />
+        </span>
+      ))}
+      <span className={`rounded border px-2 py-0.5 font-medium ${decisionTone}`}>{decision}</span>
+      <span className="mx-1 h-4 w-px bg-line" aria-hidden="true" />
+      {FUTURE.map((step, index) => (
+        <span key={step} className="flex items-center gap-2 text-muted/45">
+          {step}
+          {index < FUTURE.length - 1 && <Chevron faint />}
+        </span>
+      ))}
+      <span className="text-[15px] text-muted/70">not built yet</span>
     </section>
   )
 }

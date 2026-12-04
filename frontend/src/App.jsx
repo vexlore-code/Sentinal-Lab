@@ -1,25 +1,29 @@
 import { useEffect, useState } from 'react'
 import { getJson } from './api'
 import LifecycleBar from './components/LifecycleBar'
-import SloPanel from './components/SloPanel'
+import IncidentBanner from './components/IncidentBanner'
+import TimelineStrip from './components/TimelineStrip'
+import KeyNumbers from './components/KeyNumbers'
+import Ladder from './components/Ladder'
 import AttributionPanel from './components/AttributionPanel'
+import Exclusions from './components/Exclusions'
+import { dateShort } from './lib/format'
 
-function StatusCard({ title, children, tone = 'neutral' }) {
-  const tones = {
-    neutral: 'border-line bg-surface',
-    error: 'border-bad/30 bg-bad-soft',
-  }
+function Message({ title, children, action }) {
   return (
-    <section className={`rounded-xl border p-6 ${tones[tone]}`}>
-      <h2 className={`text-lg font-semibold ${tone === 'error' ? 'text-bad' : ''}`}>{title}</h2>
-      <div className="mt-2 text-[15px] text-muted">{children}</div>
+    <section className="border-y border-line bg-surface px-5 py-4">
+      <h2 className="text-[18px] font-semibold">{title}</h2>
+      <div className="mt-1 text-[16px] text-muted">{children}</div>
+      {action}
     </section>
   )
 }
 
 export default function App() {
   const [scenarios, setScenarios] = useState([])
-  const [selected, setSelected] = useState('')
+  const [selected, setSelected] = useState(
+    () => new URLSearchParams(window.location.search).get('scenario')?.toUpperCase() || '',
+  )
   const [slo, setSlo] = useState(null)
   const [attribution, setAttribution] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -71,66 +75,68 @@ export default function App() {
     }
   }, [selected, reloadKey])
 
-  const current = scenarios.find((item) => item.id === selected)
-
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-12 pt-8 md:px-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Incident commander</h1>
-          <p className="text-[15px] text-muted">
-            CHA-BAGAN OPS AI · observe and attribute first, then plan and repair.
-          </p>
+    <div className="mx-auto max-w-[1280px] px-6 pb-14 pt-4">
+      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 pb-3">
+        <div className="flex items-baseline gap-4">
+          <h1 className="text-[21px] font-semibold">Incident console</h1>
+          <p className="text-[16px] text-muted">CHA-BAGAN OPS AI, payments team</p>
         </div>
-        <label className="flex items-center gap-3 text-[15px]">
-          <span className="text-muted">Scenario</span>
-          <select
-            className="rounded-lg border border-line bg-surface px-3 py-2 text-[15px] text-ink"
-            value={selected}
-            onChange={(event) => setSelected(event.target.value)}
-            disabled={scenarios.length === 0}
-          >
-            {scenarios.length === 0 && <option>No scenarios loaded</option>}
-            {scenarios.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.id} — {item.title}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          {slo && <p className="text-[16px] text-muted">{dateShort(slo.window.start)}</p>}
+          <label className="flex items-center gap-2 text-[16px]">
+            <span className="text-muted">Scenario</span>
+            <select
+              className="rounded border border-line bg-surface px-2 py-1 text-[16px] text-ink"
+              value={selected}
+              onChange={(event) => setSelected(event.target.value)}
+              disabled={scenarios.length === 0}
+            >
+              {scenarios.length === 0 && <option>Loading…</option>}
+              {scenarios.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.id} — {item.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </header>
 
-      <main className="mt-6 space-y-6">
-        {error && (
-          <StatusCard title="The backend is not reachable" tone="error">
-            <p>{error}</p>
-            <p className="mt-1">
-              Start it with <span className="font-mono">uvicorn backend.api.main:app --reload --port 8000</span>.
-            </p>
+      {error && (
+        <Message
+          title="The backend is not reachable"
+          action={
             <button
               type="button"
-              className="mt-3 rounded-lg border border-bad/40 bg-surface px-4 py-2 text-[15px] text-bad"
+              className="mt-3 rounded border border-bad/50 bg-surface px-3 py-1.5 text-[16px] font-medium text-bad"
               onClick={() => setReloadKey((key) => key + 1)}
             >
               Try again
             </button>
-          </StatusCard>
-        )}
+          }
+        >
+          <p>{error}</p>
+          <p className="mt-1">
+            Start it with{' '}
+            <span className="font-mono">uvicorn backend.api.main:app --reload --port 8000</span>.
+          </p>
+        </Message>
+      )}
 
-        {loading && !error && (
-          <StatusCard title="Loading">
-            <p>Fetching the indicator and attribution{current ? ` for scenario ${current.id}` : ''}…</p>
-          </StatusCard>
-        )}
+      {loading && !error && <Message title="Loading">Reading the indicator and attribution…</Message>}
 
-        {!loading && !error && slo && attribution && (
-          <>
-            <LifecycleBar status={attribution.status} />
-            <SloPanel slo={slo} />
-            <AttributionPanel attribution={attribution} />
-          </>
-        )}
-      </main>
+      {!loading && !error && slo && attribution && (
+        <main className="space-y-4">
+          <IncidentBanner slo={slo} attribution={attribution} />
+          <LifecycleBar status={attribution.status} />
+          <TimelineStrip attribution={attribution} window={slo.window} />
+          <KeyNumbers slo={slo} />
+          <Ladder slo={slo} />
+          <AttributionPanel attribution={attribution} />
+          <Exclusions slo={slo} />
+        </main>
+      )}
     </div>
   )
 }

@@ -100,3 +100,29 @@
   6. **Selector-এ H বেছে নিন:** "H-তে dashboard জোর করে cause বানায়নি — badge হলুদ NEEDS_REVIEW, cause কার্ড নেই, নিচে missing evidence: candidate config change। এটাই আমাদের নিয়ম: evidence ছাড়া অনুমান নয়।"
   7. **শেষ বাক্য:** "এই দুটো পর্দা একই API থেকে আসে — judge objective বা config বদলালে নতুন হিসাব একই stored data থেকে হবে, কোড ছুঁতে হবে না।"
 - **এখনো বাকি / সমস্যা:** R3–R6 (impact, plan, safety, execute, verify) এখনো নেই; lifecycle bar-এ ওগুলো "not built yet"। Fault/LLM reasoning adapter (R15) পরে। `/config/slo` read-only — UI থেকে config বদলানো যায় না (ইচ্ছাকৃত)। Frontend-এ scenario URL-এ সেভ হয় না; reload করলে আবার A ডিফল্ট। মোবাইলে layout কাজ করে, কিন্তু projector-এর জন্য ডিজাইন করা।
+
+### 2026-12-04 16:35 (+06:00) — Frontend redesign: incident console (শুধু frontend/, API/backend অপরিবর্তিত)
+
+- **কী করেছি:** Dashboard টা রিপোর্টের মতো পড়ানোর বদলে "ইনসিডেন্ট কনসোল" বানিয়েছি — উপরে এক বাক্যের হেডলাইন ("payments-api is failing 14.2% of requests, burning the error budget 142× too fast. Likely cause: maxConnections cut 200 → 20 on DestinationRule/ledger-service (commit a41f9c2 by farhana.akter, 01:55).")। তার নিচে কমপ্যাক্ট lifecycle bar (শুধু যে path কেউ গেছে; ভবিষ্যতের ধাপ faded), এক টাইম-অ্যাক্সিসে commit/merged/synced + incident window (cause স্পষ্টভাবে error-এর আগে), বড় monospace সংখ্যা (error rate, burn, budget used), burn-rate ladder visual bar (long/short burn বনাম threshold tick, "would page in about N min"), attribution panel (cause card + evidence chain metric→log→span + ruled out + missing evidence), আর নিচে collapsible exclusions টেবিল। সব লেখা sentence case, কোনো all-caps ছোট লেবেল নেই, সময় শুধু HH:MM (তারিখ একবার), কোনো raw Python dict নেই — labels গুলো chip।
+- **কেন করেছি:** জাজ যেন ৫ সেকেন্ডে বুঝতে পারেন কী ভাঙল, কে কী বদলাল, কতটা খারাপ — এটাই target। Headline পুরোটাই API ফিল্ড থেকে বানানো (field, old→new, commit, author email, time), কোনো scenario লেখা কোডে বসানো নেই; judge fixture নতুন seed-এ regenerate করলে banner নিজেই বদলে যাবে।
+- **কোন ফাইল:**
+  - `frontend/src/lib/format.js` — নতুন helper: clock/date, রেট ও গুণফলের ছোট-সংখ্যা formatting (< 0.01×), email→নাম, slug→বাক্য, আর `parseDetail` যা evidence-এর শেষে থাকা Python dict-কে chip-এ ভাঙে (eval ছাড়া)।
+  - `frontend/src/components/IncidentBanner.jsx` — severity রং (burn ≥14.4 red, ≥1 amber, নাহলে green) + এক বাক্যের headline; NEEDS_REVIEW হলে "The cause is not proven… A human must review" লেখা।
+  - `frontend/src/components/LifecycleBar.jsx` — কমপ্যাক্ট lifecycle bar, ভবিষ্যতের states faded।
+  - `frontend/src/components/TimelineStrip.jsx` — এক time axis-এ change events ও incident window; cause না থাকলে ছোট mode।
+  - `frontend/src/components/KeyNumbers.jsx` — তিনটা বড় সংখ্যা এক লাইনে।
+  - `frontend/src/components/Ladder.jsx` — প্রতিটা tier-এর long/short burn বনাম threshold, state ("Firing" / "Would page in about…" / "Below threshold")।
+  - `frontend/src/components/AttributionPanel.jsx` — cause card, evidence chain, ruled out, missing evidence।
+  - `frontend/src/components/Exclusions.jsx` — ভাঁজ করা exclusions টেবিল।
+  - `frontend/src/App.jsx` — একই data loading, নতুন layout; `?scenario=` URL param থেকে selection।
+  - `frontend/index.html`, `frontend/src/index.css` — IBM Plex Sans/Mono ফন্ট, light palette (accent petrol-blue) Tailwind token।
+- **কীভাবে চালাব / টেস্ট করব:**
+  ```bash
+  cd /Users/abdurrahmanmamun/Sentinal-Lab
+  uvicorn backend.api.main:app --port 8000          # terminal 1
+  cd frontend && npm run dev                        # terminal 2 → http://localhost:5173
+  npm run build                                     # frontend
+  .venv/bin/python -m pytest -q                     # backend: 77 passed, 10 skipped
+  ```
+- **জাজ জিজ্ঞেস করলে:** "উপরের বাক্যটাই পুরো ইনসিডেন্ট — কোডে লেখা নয়, প্রতিটা শব্দ API ফিল্ড থেকে আসে; তাই fixture বদলালেও মিথ্যা হয় না। তারপর ক্রমে দেখা যায় cause error-এর আগে, burn কত গুণ, ladder fire করেছে কি না, আর কোন evidence দিয়ে attribution হল। H-এর মতো case-এ cause বানানো হয় না — লাল বর্ডার আর missing evidence দেখানো হয়।"
+- **এখনো বাকি / সমস্যা:** backend/API/tests কিছুই বদলানো হয়নি (নির্দেশ অনুযায়ী)। পুরোনো `SloPanel.jsx` আর import হয় না, ফাইলটা এখনো ডিস্কে আছে। Lifecycle-এর Attributing/Plan/Execute ধাপগুলো backend-এ এখনো বাস্তব নয়, তাই faded দেখানো হয়। Google Fonts ইন্টারনেট দরকার; না পেলে system font-এ পড়া যাবে।
