@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -32,17 +32,9 @@ CONFIG_PATH = REPO_ROOT / "config/slo.yaml"
 ATTRIBUTION_PATH = REPO_ROOT / "config/attribution.yaml"
 SERVICE = "payments-api"
 
-app = FastAPI(title="CHA-BAGAN OPS AI", version="0.1.0")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+router = APIRouter()
 
 
-@app.exception_handler(HTTPException)
 async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONResponse:
     detail = exc.detail
     if not (isinstance(detail, dict) and "error" in detail):
@@ -68,12 +60,12 @@ def _scenario_or_404(repo: FixtureScenarioRepository, scenario_id: str):
     return repo.load(sid)
 
 
-@app.get("/health")
+@router.get("/health")
 def health():
     return {"status": "ok"}
 
 
-@app.get("/scenarios")
+@router.get("/scenarios")
 def scenarios():
     repo = _repo()
     ids = repo.list_scenarios()
@@ -84,7 +76,7 @@ def scenarios():
     return {"scenarios": out}
 
 
-@app.get("/scenarios/{scenario_id}/slo")
+@router.get("/scenarios/{scenario_id}/slo")
 def scenario_slo(scenario_id: str):
     repo = _repo()
     fixture = _scenario_or_404(repo, scenario_id)
@@ -106,7 +98,7 @@ def scenario_slo(scenario_id: str):
     return serialize_slo(fixture, evaluation)
 
 
-@app.get("/scenarios/{scenario_id}/attribution")
+@router.get("/scenarios/{scenario_id}/attribution")
 def scenario_attribution(scenario_id: str):
     repo = _repo()
     fixture = _scenario_or_404(repo, scenario_id)
@@ -115,30 +107,66 @@ def scenario_attribution(scenario_id: str):
     return serialize_attribution(fixture, result)
 
 
-@app.get("/config/slo")
+@router.get("/config/slo")
 def slo_config():
     return serialize_slo_config(load_slo_config(CONFIG_PATH))
 
 
-# Additive R3/R4 endpoints; the persistent command service replaces this cache
-# in the next checkpoint without changing the public contract.
+# Additive incident command API. Existing R1/R2 routes and response fields stay intact.
 from backend.adapters.recovery_loader import load_recovery_config
 from backend.adapters.scenario_analysis import analyze, propose
-from backend.core.planning import public_incident
+from backend.core.incidents import IncidentService
+from backend.core.lifecycle import IncidentError
+from backend.adapters.clock import SystemClock
+from backend.adapters.sqlite_store import SQLiteStore
 
 RECOVERY_PATH = REPO_ROOT / 'config/agent.yaml'
-_preview_incidents = {}
 
 
-@app.get('/scenarios/{scenario_id}/impact')
-def scenario_impact(scenario_id: str):
+@router.get('/scenarios/{scenario_id}/impact')
+def scenario_impact(scenario_id: str, request: Request):
     fixture = _scenario_or_404(_repo(), scenario_id)
-    return analyze(fixture, load_slo_config(CONFIG_PATH), load_attribution_config(ATTRIBUTION_PATH), load_recovery_config(RECOVERY_PATH))[2]
+    return analyze(fixture, load_slo_config(CONFIG_PATH), load_attribution_config(ATTRIBUTION_PATH), request.app.state.incidents.policy)[2]
 
 
-@app.get('/scenarios/{scenario_id}/incident')
-def scenario_incident(scenario_id: str):
+@router.get('/scenarios/{scenario_id}/incident')
+def scenario_incident(scenario_id: str, request: Request):
     fixture = _scenario_or_404(_repo(), scenario_id)
-    if fixture.scenario not in _preview_incidents:
-        _preview_incidents[fixture.scenario] = propose(fixture, load_slo_config(CONFIG_PATH), load_attribution_config(ATTRIBUTION_PATH), load_recovery_config(RECOVERY_PATH))
-    return public_incident(_preview_incidents[fixture.scenario])
+    service = request.app.state.incidents
+    evaluation, attribution, impact = analyze(fixture, load_slo_config(CONFIG_PATH), load_attribution_config(ATTRIBUTION_PATH), service.policy)
+    return service.get_or_create(fixture, evaluation, attribution, impact)
+
+
+@router.get('/incidents/{incident_id}')
+def get_incident(incident_id: str, request: Request):
+    return request.app.state.incidents.get(incident_id)
+
+
+@router.get('/incidents/{incident_id}/history')
+@router.get('/history/{incident_id}')
+def incident_history(incident_id: str, request: Request):
+    return request.app.state.incidents.history(incident_id)
+
+
+async def incident_error_handler(_request: Request, error: IncidentError):
+    body = {'error': error.code, 'message': error.message, 'detail': 'The requested operation was not applied; inspect incident history.'}
+    if error.code == 'CLOSE_REFUSED':
+        body['error'] = {'code': error.code, 'message': error.message}
+    return JSONResponse(status_code=error.status, content=body)
+
+
+def create_app(database_path=None, clock=None, recovery_path=None):
+    policy = load_recovery_config(recovery_path or RECOVERY_PATH)
+    path = database_path or policy.storage['sqlite_path']
+    if not Path(path).is_absolute():
+        path = REPO_ROOT / path
+    application = FastAPI(title='CHA-BAGAN OPS AI', version='0.2.0')
+    application.add_middleware(CORSMiddleware, allow_origins=['http://localhost:5173'], allow_methods=['*'], allow_headers=['*'])
+    application.add_exception_handler(HTTPException, http_exception_handler)
+    application.add_exception_handler(IncidentError, incident_error_handler)
+    application.state.incidents = IncidentService(SQLiteStore(path), policy, clock or SystemClock())
+    application.include_router(router)
+    return application
+
+
+app = create_app()

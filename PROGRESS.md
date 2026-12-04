@@ -292,3 +292,12 @@
 - **কীভাবে চালাব / টেস্ট করব:** `.venv/bin/python -m pytest -q` → 91 passed, 10 skipped। `.venv/bin/python -m uvicorn backend.api.main:app --port 8000`; `curl http://localhost:8000/scenarios/F/incident`।
 - **জাজ জিজ্ঞেস করলে:** “প্রথমে মাপি কোন user journey ভাঙল; তারপর যত কম পরিবর্তন সম্ভব সেই ক্রমে plan দিই। Human, emergency ও controller conflict-এর evidence বাদ যায় না।”
 - **এখনো বাকি / সমস্যা:** এটি প্রথম checkpoint; incident cache এখনো memory-তে। পরের ধাপে SQLite/state/history, তারপর execution/verification ও H escalation আসবে। Frontend বদলানো হয়নি।
+
+### 2026-12-04 — R3–R6 backend checkpoint 2: SQLite, lifecycle ও history
+
+- **কী করেছি:** Incident/action projections ও append-only history SQLite-এ রাখছি; database path config-এ আছে। State pattern দিয়ে lifecycle transition নিয়ন্ত্রণ করা হয়েছে। Invalid transition-এর চেষ্টা state না বদলিয়েই audit-এ থাকে; verification ও human closure ছাড়া RESOLVED হওয়া বন্ধ। `create_app(database_path=...)`, incident GET ও history GET যোগ হয়েছে।
+- **কেন করেছি:** R5/R6-এর execution ও verification-এর আগে restart-safe state এবং transactional history দরকার। SQL adapter core-এর বাইরে, আর command savepoint থাকায় পরের ধাপে failed command-এর partial effect rollback করা যাবে কিন্তু refusal হারাবে না।
+- **কোন ফাইল:** `backend/core/lifecycle.py`, `incidents.py` — state/command orchestration; `backend/ports/incident.py` — store/clock/remediation ports; `backend/adapters/sqlite_store.py`, `clock.py` — persistence ও UTC audit clock; `backend/api/main.py` — app factory ও additive reads; `tests/test_incident_persistence.py` — restart, history ও state tests।
+- **কীভাবে চালাব / টেস্ট করব:** `.venv/bin/python -m pytest -q` → 95 passed, 10 skipped। GET `/scenarios/A/incident`, তারপর response-এর incident_id দিয়ে GET `/incidents/{id}/history`। Database `backend/data/demo.db`; এটি gitignored runtime data।
+- **জাজ জিজ্ঞেস করলে:** “App restart হলেও একই incident ও একই action ID ফেরত আসে। Refused transition-ও history-তে পাওয়া যায়; কোনো ভুল transition snapshot-এ ঢোকে না।”
+- **এখনো বাকি / সমস্যা:** Approve/execute/verify/close পরের checkpoint-এ; H-এর আগের remediation import ও reset শেষ ধাপে। Frontend ছোঁয়া হয়নি।
