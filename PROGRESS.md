@@ -496,3 +496,23 @@
   Backend test-এ **116 passed, 10 skipped**; dependency deprecation warning আছে। Frontend build pass করেছে। Lint সফল হয়েছে, তবে আগে থেকে থাকা React ও unused-import warning আছে। README-র local link ও code fence পরীক্ষা করেছি। Temporary SQLite database দিয়ে health, platform status, metrics, evidence rules ও Git history endpoint-এ HTTP 200 পেয়েছি; PIR endpoint-এ HTTP 500 পেয়েছি। চলমান demo reset করিনি।
 - **জাজ জিজ্ঞেস করলে:** “README-তে বর্তমান R1–R6 demo শুরু থেকে শেষ পর্যন্ত চালানোর ধাপ আছে। Recovery simulated, আর অসম্পূর্ণ feature ও পরীক্ষার ফল আলাদা করে লেখা আছে, তাই কোন দাবি কতটা যাচাই করা হয়েছে বোঝা যায়।”
 - **এখনো বাকি / সমস্যা:** PIR route history-কে `events`-সহ object ধরে, কিন্তু service list দেয়; তাই AI বা fallback চালুর আগেই HTTP 500 হয়। `run.sh` সব telemetry dependency install করে না, এবং TestClient-এর `httpx` requirements-এ নেই; README-তে সমাধানের command আছে। এই কাজ documentation-এর মধ্যে রেখেছি; application code পরিবর্তন করিনি।
+
+### 2026-12-05 03:56 (+06:00) — .gitignore সতর্কভাবে নতুন করে লেখা
+
+- **কী করেছি:** Environment file, Python cache ও virtual environment, JavaScript dependency/build, SQLite database ও journal/WAL sidecar, runtime log এবং editor temporary file-এর ignore rule সাজিয়েছি। `.env.example`, package lockfile, shared `.mcp.json`, configuration, fixture, diagram এবং documentation evidence Git-এ যোগ করার উপযোগী রেখেছি। Evidence directory-র ইচ্ছাকৃত `.log` ও rotated log-ও রাখা যাবে।
+- **কেন করেছি:** আগের ছয়টি rule pytest cache, environment variant এবং database sidecar সামলাত না। R1–R6 demo চালালে তৈরি হওয়া local data/cache যেন source-এর সঙ্গে না মেশে, আবার judge-এর evidence যেন ভুল করে লুকিয়ে না যায়, তাই rule ও exception যাচাই করে দিয়েছি।
+- **কোন ফাইল:**
+  - `.gitignore` — ভাগ করা ignore rule এবং example/evidence-এর exception।
+  - `PROGRESS.md` — এই কাজ ও যাচাইয়ের ফল শেষে যোগ করা হয়েছে।
+- **কীভাবে চালাব / টেস্ট করব:** App চালানোর command বদলায়নি। Git rule দেখতে repository root থেকে চালান:
+
+  ```bash
+  git diff --check
+  git status --short --ignored
+  git check-ignore --no-index -v -- .env.local backend/data/demo.db-wal .pytest_cache/v/cache/nodeids
+  git ls-files -ci --exclude-standard
+  ```
+
+  `git check-ignore --no-index -q` দিয়ে ৫৩টি generated/private path ignore হচ্ছে এবং ৩১টি source/example/evidence path visible আছে—মোট ৮৪টি case যাচাই হয়েছে। Tracked file-এর মধ্যে নতুন rule শুধু আগে থেকেই tracked `.DS_Store`-এর সঙ্গে মিলে। এই পরিবর্তন runtime code ছোঁয় না, তাই application test suite পুনরায় চালানোর বদলে Git rule সরাসরি যাচাই করেছি।
+- **জাজ জিজ্ঞেস করলে:** “Dependency, local database, secret environment file আর temporary output source থেকে আলাদা রাখা হয়েছে। কিন্তু acceptance fixture, configuration example, diagrams এবং raw evidence ইচ্ছাকৃতভাবে versionable আছে।”
+- **এখনো বাকি / সমস্যা:** Ignore rule আগে থেকেই tracked file-কে untrack করে না; `.DS_Store` এখনো tracked। কোনো file delete/untrack, commit বা push করা হয়নি। Trunk-এর local exclude ও অন্য directory-র নিজস্ব `.gitignore` পরিবর্তন করিনি।

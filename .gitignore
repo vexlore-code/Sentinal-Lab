@@ -1,6 +1,68 @@
+# Local environment files; keep shareable examples.
 .env
+.env.*
+!.env.example
+!.env.*.example
+
+# Python environments, bytecode, and tool caches.
 .venv/
-node_modules/
+venv/
 __pycache__/
-*.db
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+
+# Coverage output, scoped to the locations used by development tools.
+/.coverage
+/.coverage.*
+/coverage.xml
+/htmlcov/
+/frontend/coverage/
+
+# JavaScript dependencies, build output, and Vite caches.
+node_modules/
 dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+
+# Local SQLite databases and their journal / WAL sidecars.
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Runtime logs. Deliberate evidence logs remain versionable.
+*.log
+*.log.*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+!/docs/evidence/**/*.log
+!/docs/evidence/**/*.log.*
+
+# OS metadata and temporary editor files.
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+*~
+*.swp
+*.swo
+.idea/
+
+# Personal assistant settings; keep shared configuration and skills.
+/.claude/settings.local.json
