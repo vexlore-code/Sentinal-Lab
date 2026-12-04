@@ -4,3 +4,7 @@ pyyaml
 pydantic
 anthropic
 pytest
+prometheus-client
+opentelemetry-api
+opentelemetry-sdk
+opentelemetry-instrumentation-fastapi

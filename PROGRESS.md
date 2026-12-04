@@ -430,3 +430,39 @@
 - **জাজ জিজ্ঞেস করলে:** "`GET /evidence/rules` endpoint-এ সব test claim label সহ দেখা যায় — কোনটা measured (automated test-এ PASS), কোনটা simulated (simulated cluster), কোনটা implemented (code inspection)। Concurrency test আলাদা file-এ আছে এবং সেটা same key-এ exactly 1 effect এবং 2 audit record assert করে।"
 
 - **এখনো বাকি / সমস্যা:** OpenTelemetry collector (optional extension) implement হয়নি। Evidence label heuristic (kind field থেকে) — real fixture-এ measurement source আলাদাভাবে tracked নেই।
+
+---
+
+### 2026-12-05 — Prometheus metrics, OpenTelemetry tracing, Grafana dashboard, GitOps adapter
+
+- **কী করেছি:** তিনটি optional extension implement করা হয়েছে। (১) **Real Prometheus + Grafana stack**: `backend/adapters/telemetry.py`-তে Prometheus metrics (request count, latency histogram, incident gauge, burn rate gauge, budget remaining gauge) এবং OpenTelemetry tracer setup। `GET /metrics` endpoint Prometheus scrape করতে পারবে। `prometheus/prometheus.yml` scrape config এবং `grafana/provisioning/` datasource + dashboard JSON তৈরি করা হয়েছে। (২) **Distributed tracing**: `create_app`-এ HTTP middleware যোগ — প্রতিটি request-এ OTel span তৈরি হয়, method/path/status attribute সহ। Console exporter দিয়ে trace output দেয়। (৩) **GitOps integration**: `backend/adapters/gitops_adapter.py` — `config/` directory-র git history থেকে desired-state change events পড়ে। `GET /gitops/changes` endpoint এই events expose করে।
+
+- **কেন করেছি:** Statement page 32-এর optional extensions-এ explicitly "A real Grafana and Prometheus stack reading the team's own metrics" এবং "Distributed tracing across the platform's own components" আছে। GitOps integration-এও বলা আছে "if the team already has one running" — আমাদের config/ directory git-tracked, তাই git history-ই desired-state store।
+
+- **কোন ফাইল:**
+  - `backend/adapters/telemetry.py` — নতুন: Prometheus registry, counters/gauges, OTel tracer
+  - `backend/adapters/gitops_adapter.py` — নতুন: git history থেকে config change events
+  - `backend/api/main.py` — `/metrics` endpoint, `/gitops/changes` endpoint, telemetry middleware, Prometheus export
+  - `requirements.txt` — prometheus-client, opentelemetry-api, opentelemetry-sdk, opentelemetry-instrumentation-fastapi যোগ
+  - `prometheus/prometheus.yml` — নতুন: Prometheus scrape config
+  - `grafana/provisioning/datasources/prometheus.yaml` — নতুন: Grafana datasource
+  - `grafana/provisioning/dashboards/provider.yaml` — নতুন: Grafana dashboard provider
+  - `grafana/provisioning/dashboards/cha-bagan.json` — নতুন: HTTP rate, latency, incident status, burn rate, budget dashboard
+
+- **কীভাবে চালাব / টেস্ট করব:**
+
+  ```bash
+  .venv/bin/pytest -q
+  # Prometheus চালাও (installed থাকলে)
+  prometheus --config.file=prometheus/prometheus.yml
+  # Grafana চালাও (installed থাকলে)
+  grafana-server --homepath /usr/share/grafana --config grafana/grafana.ini
+  # GitOps changes দেখো
+  curl http://localhost:8000/gitops/changes
+  # Prometheus metrics দেখো
+  curl http://localhost:8000/metrics
+  ```
+
+- **জাজ জিজ্ঞেস করলে:** "Platform-এর নিজের HTTP request rate, latency, incident counts, burn rate সব Prometheus-এ expose হয়। প্রতিটি API request-এ OTel span তৈরি হয়। Grafana dashboard pre-provisioned। GitOps adapter config/ git history থেকে desired-state change events পড়ে।"
+
+- **এখনো বাকি / সমস্যা:** OTel trace এখন Console-এ export হয় — real OTLP collector নেই। Grafana/Prometheus system-এ installed না থাকলে manually চালাতে হবে। GitOps adapter শুধু git log পড়ে, real GitOps controller (Flux/ArgoCD) নয়।
