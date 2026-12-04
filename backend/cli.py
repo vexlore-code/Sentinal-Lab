@@ -87,13 +87,10 @@ def render(fixture: FixtureScenario, result: SLOEvaluation) -> str:
     )
     for t in result.tiers:
         note = ""
-        if t.blocked_by_long_window and t.would_page_minutes is not None:
-            note = (
-                f"would page in about {t.would_page_minutes:.0f} min "
-                "if the current rate continues"
-            )
-        elif t.firing:
+        if t.firing:
             note = t.action
+        elif t.page_estimate_text:
+            note = t.page_estimate_text
         lines.append(
             f"  {t.tier:<5}{t.long_window:<6}{t.short_window:<7}{t.factor:>6.1f}x"
             f"{t.long_burn:>10.2f}x{t.short_burn:>11.2f}x   "

@@ -1,39 +1,70 @@
-export default function LifecycleStepper({ status }) {
-  const steps = [
-    { id: 'detected', label: 'Detected', state: 'done' },
-    { id: 'attributed', label: 'Attributed', state: status === 'ATTRIBUTED' ? 'done' : 'current' },
-    { id: 'planning', label: 'Planning', state: 'future' },
-    { id: 'executing', label: 'Executing', state: 'future' },
-    { id: 'verifying', label: 'Verifying', state: 'future' },
-    { id: 'closed', label: 'Closed', state: 'future' },
-  ]
-  const tone = { done: 'var(--color-accent)', current: 'var(--color-accent)', future: 'var(--color-line)' }
+import Icon from './Icon'
+import { slugToSentence } from '../lib/format'
 
+const BASE_PATH = [
+  'DETECTED',
+  'ATTRIBUTING',
+  'ATTRIBUTED',
+  'PLANNING',
+  'AWAITING_APPROVAL',
+  'EXECUTING',
+  'VERIFYING',
+  'RESOLVED',
+]
+export default function LifecycleStepper({ status, events = [] }) {
+  const visited = []
+  function add(value) {
+    if (
+      typeof value === 'string' &&
+      (BASE_PATH.includes(value) ||
+        ['NEEDS_REVIEW', 'ESCALATED'].includes(value)) &&
+      visited.at(-1) !== value
+    )
+      visited.push(value)
+  }
+  for (const event of events) {
+    add(event.before?.status)
+    if (event.event_type === 'action_executed') add('EXECUTING')
+    add(event.after?.status)
+  }
+  add(status)
   return (
-    <section aria-label="Incident lifecycle" className="card flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
-      {steps.map((step, i) => (
-        <span key={step.id} className="flex items-center gap-2">
-          <span
-            className="flex h-5 w-5 items-center justify-center rounded-full border text-[10px] font-bold"
-            style={{
-              borderColor: tone[step.state],
-              color: tone[step.state],
-              background: step.state === 'future' ? 'transparent' : 'var(--color-accent-2)',
-            }}
-          >
-            {step.state === 'done' ? '✓' : i + 1}
-          </span>
-          <span className={`text-xs font-medium ${step.state === 'future' ? 'text-[var(--color-muted)] opacity-60' : 'text-[var(--color-ink)]'}`}>
-            {step.label}
-          </span>
-          {i < steps.length - 1 && (
-            <span className="mx-0.5 h-px w-5 bg-[var(--color-line)]" aria-hidden="true" />
-          )}
-        </span>
-      ))}
-      <span className="ml-auto rounded-full bg-[var(--color-surface-2)] px-2 py-0.5 text-[11px] text-[var(--color-muted)]">
-        Planning → Closure arrive with R4–R6
-      </span>
+    <section className="card lifecycle-flow" aria-label="Incident lifecycle">
+      <h2>Incident lifecycle</h2>
+      {visited.length ? (
+        <ol>
+          {visited.map((step, index) => {
+            const current = index === visited.length - 1
+            const tone =
+              step === 'ESCALATED'
+                ? 'danger'
+                : step === 'NEEDS_REVIEW' || step === 'AWAITING_APPROVAL'
+                  ? 'warning'
+                  : ''
+            return (
+              <li
+                key={`${step}-${index}`}
+                className={`${current ? 'current' : 'complete'} ${tone}`}
+                aria-current={current ? 'step' : undefined}
+              >
+                <span className="lifecycle-marker">
+                  {current ? (
+                    <Icon
+                      name={step === 'ESCALATED' ? 'alert' : 'activity'}
+                      size={13}
+                    />
+                  ) : (
+                    <Icon name="check" size={13} />
+                  )}
+                </span>
+                <span>{slugToSentence(step.toLowerCase())}</span>
+              </li>
+            )
+          })}
+        </ol>
+      ) : (
+        <p>Not available</p>
+      )}
     </section>
   )
 }

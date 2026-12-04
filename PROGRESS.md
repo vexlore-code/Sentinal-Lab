@@ -223,3 +223,130 @@
   খুলুন `http://localhost:5173/?scenario=H`। Browser-এ 1100×600, 1366×600, 1280×677, 1440×750, 1536×864 ও 1920×1080-এ document, dashboard content, charts এবং table-এ vertical overflow নেই; সব alert row দেখা যায়। Production build পাস করেছে।
 - **জাজ জিজ্ঞেস করলে:** “Desktop dashboard browser-এর available height ব্যবহার করে, তাই মূল overview এক screen-এ থাকে; incident details খুললে অতিরিক্ত তথ্য স্বাভাবিকভাবে scroll করে দেখা যায়।”
 - **এখনো বাকি / সমস্যা:** Mobile ও ছোট tablet-এ পড়ার সুবিধার জন্য আগের মতো vertical scrolling আছে। Desktop-এ details ইচ্ছা করে খুললে এবং অন্য বিস্তারিত page-এ অতিরিক্ত content থাকলে workspace-এর ভেতরে scrolling হয়।
+
+### 2026-12-04 22:15 (+06:00) — Page estimate, canary health ও shed rate
+
+- **কী করেছি:** Alert windows table-এর "Page estimate" কলাম এখন সত্যিকারের হিসাব দেখায়। এখনকার burn rate একইভাবে চলতে থাকলে কোন tier কত মিনিট পরে page করবে সেটি সূত্র দিয়ে বের করা হয়: `T = threshold × long_window_minutes ÷ B`, তারপর `remaining = T − observed`। B বা short-window burn threshold-এর নিচে থাকলে লেখা আসে "Will not page at the current rate"। Scenario A-তে ফল 2, 11, 26, 26 মিনিট — মিলেছে। Scenario B-তে একটি "Canary health" card যোগ হয়েছে (canary requests, failures, failure rate, stable failure rate এবং একটি বাক্য)। Scenario C-তে mesh rate limit-এ আটকানো request-এর shed rate user-visible error rate-এর পাশে দেখায়। দুই card-ই শুধু সংখ্যা শূন্যের বেশি হলে দেখা যায়। Header-এ "Welcome back, operator!" এর বদলে incident-এর নিজের এক-লাইন summary বসেছে, আর logo-র নিচের "OPS AI" এখন normal case-এ।
+- **কেন করেছি:** R1-এর alert window ব্যাখ্যা স্পষ্ট করতে (page estimate) এবং Statement Section 17 erratum 9 অনুযায়ী — canary ও rate-limited request বাদ দেওয়া হলেও সেগুলো আসল user failure, তাই আলাদা করে দেখানো দরকার। সব সংখ্যা fixture থেকে হিসাব করা, কোনো scenario নাম hard-code করা নেই, তাই judge অন্য seed দিলেও কাজ করবে।
+- **কোন ফাইল:**
+  - `backend/core/sli.py` — `page_estimate()` সূত্র ও `evaluate_tiers()`-এ যোগ; `page_estimate_text` field।
+  - `backend/core/rollout.py` — নতুন; canary health ও shed rate হিসাব (শুধু request observation থেকে)।
+  - `backend/api/serialize.py` — response-এ শুধু নতুন field যোগ: `page_estimate_text`, `canary`, `shed`।
+  - `backend/api/main.py` — fixture context ও config revisions evaluate-এ পাঠানো।
+  - `backend/cli.py` — ল্যাডার নোটে নতুন estimate text।
+  - `frontend/src/components/CanaryCard.jsx`, `frontend/src/components/ShedRateCard.jsx` — নতুন দুটি card।
+  - `frontend/src/pages/OverviewPage.jsx` — card দুটি বসানো ও Page estimate কলাম।
+  - `frontend/src/components/TopBar.jsx` — data থেকে বানানো incident summary।
+  - `frontend/src/index.css` — card-এর style এবং tall-viewport grid row সংখ্যা ঠিক করা।
+  - `tests/test_page_estimate.py` — নতুন; সূত্র, A-র 2/11/26/26, B-র canary, C-র shed।
+  - `tests/test_api.py`, `tests/test_cli.py` — পুরনো সূত্রের প্রত্যাশা নতুন মানে বদলানো।
+- **কীভাবে চালাব / টেস্ট করব:**
+  ```bash
+  .venv/bin/python -m pytest -q          # 83 passed, 10 skipped
+  cd frontend && npm run build           # সফল
+  .venv/bin/uvicorn backend.api.main:app --port 8000
+  cd frontend && npm run dev             # http://localhost:5173/?scenario=B
+  ```
+  Browser-এ A–H সব scenario, SLO/Incidents/Service map/Evidence page এবং dark mode দেখা হয়েছে; সব পুরনো panel আগের মতোই আছে।
+- **জাজ জিজ্ঞেস করলে:** "Alert window শুধু জ্বলে না — এখনকার হার চললে কত মিনিটে page হবে সেটাও দেখাই। আর canary ও rate-limit-এ আটকানো request user-visible SLO থেকে বাদ গেলেও আলাদা করে রিপোর্ট করি, কারণ সেগুলোও আসল user failure।"
+- **এখনো বাকি / সমস্যা:** Page estimate ধরে নেয় এখনকার burn rate অপরিবর্তিত থাকবে; traffic বদলালে সংখ্যা বদলাবে। Canary card-এ version fixture-এর config revision থেকে আসে, তাই revision না থাকলে version খালি থাকে।
+
+### 2026-12-04 22:34 (+06:00) — UI review: overlap, mobile clipping ও evidence flow ঠিক করা
+
+- **কী করেছি:** Dashboard-এর সব scenario এবং mobile/detail pages দেখে UI সমস্যা ঠিক করেছি। B/C-তে অতিরিক্ত canary/shed card-এর কারণে charts চাপা পড়ছিল; এখন তাদের গুরুত্বপূর্ণ status নিচের compact expandable control-এ থাকে এবং খুললে সম্পূর্ণ card দেখা যায়। Header-এর লম্বা লেখা, attribution/evidence-এর লম্বা field, mobile evidence tabs ও service-map labels আর কেটে যায় না। ছোট error rate সব জায়গায় যথাযথ precision-এ দেখায় এবং 1×-এর নিচের burn-এর chart scale মানের সঙ্গে বদলায়।
+- **কেন করেছি:** R1/R2-এর আসল তথ্য দৃশ্যমান রেখেই আগের এক-screen desktop design ধরে রাখতে হয়েছে। Quick review থেকে evidence খুললে type/search হারিয়ে যাচ্ছিল; এখন একই filter নিয়ে explorer খোলে এবং clear করার পর পুরোনো filter ফিরে আসে না। Service map-এ ledger edge সব scenario-তেই লাল ছিল; এখন attribution-এর সঙ্গে সংশ্লিষ্ট node/edge highlight হয় এবং static map-কে reference topology বলা হয়। Unknown scenario-র 404-কে backend offline বলা হচ্ছিল; এখন সঠিক error ও recovery দেখায়।
+- **কোন ফাইল:**
+  - `frontend/src/App.jsx` — shared evidence filter state, scenario error handling এবং loading-এর সময় পুরোনো summary না দেখানো।
+  - `frontend/src/api.js` — HTTP status error-এর সঙ্গে রাখা, যাতে 404 ও connection failure আলাদা হয়।
+  - `frontend/src/components/TopBar.jsx` — consistent error-rate precision, unavailable scenario option ও search dropdown dismissal।
+  - `frontend/src/pages/OverviewPage.jsx` — compact scenario context, small-burn chart scaling, tooltip placement, stable tier colors, concise page estimate এবং evidence filter handoff।
+  - `frontend/src/components/EvidencePage.jsx` — shared search/type filters, clear filters, record counts, extra fields disclosure ও সঠিক theme-based badge background।
+  - `frontend/src/pages/EvidencePageRoute.jsx` — explorer-এর filter props।
+  - `frontend/src/components/AttributionPanel.jsx` — mobile-friendly header ও cause/evidence text wrapping।
+  - `frontend/src/components/ServiceMap.jsx` — readable scrollable SVG, attributed service centering এবং evidence অনুযায়ী highlight।
+  - `frontend/src/pages/ServiceMapPage.jsx` — map-এ বর্তমান SLO data পাঠানো।
+  - `frontend/src/components/Sidebar.jsx` — collapsed/mobile icon navigation-এর explicit accessible labels।
+  - `frontend/src/components/IncidentHeadline.jsx` — narrow screen-এ badges wrap করা।
+  - `frontend/src/components/LadderTable.jsx` — table heading wrap এবং unused imports সরানো।
+  - `frontend/src/pages/IncidentsPage.jsx` — heading ও helper text wrap।
+  - `frontend/src/pages/SloPage.jsx` — unused import সরানো।
+  - `frontend/src/index.css` — header sizing, text/chip wrapping, mobile tabs, scenario controls ও table column layout।
+- **কীভাবে চালাব / টেস্ট করব:**
+  ```bash
+  cd /Users/abdurrahmanmamun/Sentinal-Lab/frontend
+  npm run dev
+  npm run build
+  cd /Users/abdurrahmanmamun/Sentinal-Lab
+  .venv/bin/python -m pytest -q
+  node /tmp/sentinal-dashboard-qa/fixes.mjs
+  ```
+  খুলুন `http://localhost:5173/?scenario=B` বা `?scenario=C`। Production build পাস করেছে; backend ফল 83 passed, 10 skipped। Local headless browser-এ A–H সব scenario 1280×677, 1100×600 ও 1440×750-এ page/main scroll, panel overlap বা clipped content ছাড়া যাচাই হয়েছে। Mobile pages 320/390/768px-এ যাচাই করেছি। Canary/shed expansion, error-rate precision, ছোট burn-এর axis, evidence filter handoff/clear/navigation, dark badges, global search click এবং unknown scenario recovery পাস করেছে; JavaScript page error নেই। QA scripts ও screenshots `/tmp/sentinal-dashboard-qa/`-এ আছে।
+- **জাজ জিজ্ঞেস করলে:** “ছোট screen বা আলাদা scenario-তে তথ্য চাপা পড়ে না; অতিরিক্ত context খুলে দেখা যায়, আর dashboard-এর মূল চারটি panel সব সময় আলাদা ও দৃশ্যমান থাকে। Evidence search/filter অন্য page-এ গেলেও ধারাবাহিক থাকে।”
+- **এখনো বাকি / সমস্যা:** Service map একটি reference topology; live service discovery যোগ করা হয়নি। ছোট mobile screen-এ graph ও চওড়া evidence table পড়ার সুবিধার জন্য horizontal scrolling থাকে। Remediation/agent/audit modules আগের মতোই আসেনি। Backend বা problem pack এই task-এ বদলানো হয়নি।
+
+### 2026-12-04 — R3/R4 backend checkpoint 1: impact ও নিরাপদ recovery plan
+
+- **কী করেছি:** `/scenarios/{id}/impact` ও `/scenarios/{id}/incident` যোগ করেছি। Edge path-এর observed route অনুযায়ী impact, retry amplification ও severity দেখায়। Config থেকে সাত ধাপের recovery ladder ও আলাদা human-recency, emergency, self-heal, idempotency, blast-radius এবং approval guard চলে; refusal-এর evidence থাকে।
+- **কেন করেছি:** R3-তে retry-কে আবার user-visible failure হিসেবে charge না করা এবং R4-তে সঠিক target ও safety ব্যাখ্যা দেখানো দরকার। F-এর principal ও ২২ মিনিট, emergency message এবং G-এর controller fixture থেকে আসে; কোনো scenario answer কোডে বসানো হয়নি।
+- **কোন ফাইল:** `backend/core/impact.py`, `planning.py`, `safety.py`, `recovery_config.py` — domain logic; `backend/adapters/recovery_loader.py`, `scenario_analysis.py` — config ও analysis composition; `backend/api/main.py` — দুটি additive GET endpoint; `config/agent.yaml` — ladder/threshold/limits; `tests/test_impact_planning.py` — contract ও scenario checks।
+- **কীভাবে চালাব / টেস্ট করব:** `.venv/bin/python -m pytest -q` → 91 passed, 10 skipped। `.venv/bin/python -m uvicorn backend.api.main:app --port 8000`; `curl http://localhost:8000/scenarios/F/incident`।
+- **জাজ জিজ্ঞেস করলে:** “প্রথমে মাপি কোন user journey ভাঙল; তারপর যত কম পরিবর্তন সম্ভব সেই ক্রমে plan দিই। Human, emergency ও controller conflict-এর evidence বাদ যায় না।”
+- **এখনো বাকি / সমস্যা:** এটি প্রথম checkpoint; incident cache এখনো memory-তে। পরের ধাপে SQLite/state/history, তারপর execution/verification ও H escalation আসবে। Frontend বদলানো হয়নি।
+
+### 2026-12-04 — R3–R6 backend checkpoint 2: SQLite, lifecycle ও history
+
+- **কী করেছি:** Incident/action projections ও append-only history SQLite-এ রাখছি; database path config-এ আছে। State pattern দিয়ে lifecycle transition নিয়ন্ত্রণ করা হয়েছে। Invalid transition-এর চেষ্টা state না বদলিয়েই audit-এ থাকে; verification ও human closure ছাড়া RESOLVED হওয়া বন্ধ। `create_app(database_path=...)`, incident GET ও history GET যোগ হয়েছে।
+- **কেন করেছি:** R5/R6-এর execution ও verification-এর আগে restart-safe state এবং transactional history দরকার। SQL adapter core-এর বাইরে, আর command savepoint থাকায় পরের ধাপে failed command-এর partial effect rollback করা যাবে কিন্তু refusal হারাবে না।
+- **কোন ফাইল:** `backend/core/lifecycle.py`, `incidents.py` — state/command orchestration; `backend/ports/incident.py` — store/clock/remediation ports; `backend/adapters/sqlite_store.py`, `clock.py` — persistence ও UTC audit clock; `backend/api/main.py` — app factory ও additive reads; `tests/test_incident_persistence.py` — restart, history ও state tests।
+- **কীভাবে চালাব / টেস্ট করব:** `.venv/bin/python -m pytest -q` → 95 passed, 10 skipped। GET `/scenarios/A/incident`, তারপর response-এর incident_id দিয়ে GET `/incidents/{id}/history`। Database `backend/data/demo.db`; এটি gitignored runtime data।
+- **জাজ জিজ্ঞেস করলে:** “App restart হলেও একই incident ও একই action ID ফেরত আসে। Refused transition-ও history-তে পাওয়া যায়; কোনো ভুল transition snapshot-এ ঢোকে না।”
+- **এখনো বাকি / সমস্যা:** Approve/execute/verify/close পরের checkpoint-এ; H-এর আগের remediation import ও reset শেষ ধাপে। Frontend ছোঁয়া হয়নি।
+
+### 2026-12-04 — R3–R6 backend checkpoint 3: approve, execute, verify ও human close
+
+- **কী করেছি:** Contract অনুযায়ী approve/reject/execute/verify/close endpoints যোগ করেছি। Simulated cluster নিজের persisted field store-এ change প্রয়োগ করে এবং সেখানকার value দেখে cause removed ও symptom resolved আলাদা মাপে। Verified recovery-র পরও human closure ছাড়া RESOLVED হয় না; closure-এ user-visible budget consumption লেখা হয়।
+- **কেন করেছি:** R5-তে approval, replay ও partial failure নিরাপদ হতে হবে এবং R6-তে HTTP success-কে recovery বলা যাবে না। একই key-র concurrent request-এ একটি effect হয়; command savepoint rollback করলে refusal event থেকে যায়। সাম্প্রতিক human/emergency change স্বয়ংক্রিয়ভাবে revert হয় না এবং GitOps refusal human approval দিয়েও override হয় না।
+- **কোন ফাইল:** `backend/core/commands.py`, `incidents.py`, `planning.py` — command, decisions ও verification lifecycle; `backend/adapters/simulated_cluster.py` — simulated effects/observation/compensation; `backend/adapters/sqlite_store.py`, `backend/ports/incident.py` — transactional boundaries ও port contracts; `backend/api/main.py` — exact POST routes ও validated request models; `tests/test_execution_verification.py` — end-to-end, replay, concurrency, crash, refusal এবং restart tests।
+- **কীভাবে চালাব / টেস্ট করব:** `.venv/bin/python -m pytest -q` → 104 passed, 10 skipped। A incident GET করে roll_back action-এর approve ও execute POST, তারপর verify, শেষে actor/role/note দিয়ে close POST। Execute body: `{"idempotency_key":"demo-a"}`। Human body: `{"actor":"demo-operator","role":"operator","note":"Evidence reviewed"}`।
+- **জাজ জিজ্ঞেস করলে:** “Execution successful হলেও indicator না ফিরলে incident বন্ধ হয় না। একই request replay বা adapter crash-এ effect দ্বিগুণ হয় না; database ও audit একই transaction-এ থাকে।”
+- **এখনো বাকি / সমস্যা:** H-এর পূর্বের ব্যর্থ rollback import এবং `/demo/reset` পরের checkpoint-এ। সব action simulated; বাস্তব cluster বদলানো হয় না। Frontend অপরিবর্তিত।
+
+### 2026-12-04 23:14 (+06:00) — R3–R6 backend সম্পূর্ণ: H escalation, reset ও API demo
+
+- **কী করেছি:** Backend-only R3/R4 impact-plan এবং R5/R6 approve-execute-verify-close pipeline সম্পূর্ণ করেছি। H-তে fixture-এর আগের rollback evidence import হয়; সেটি আবার execute না করেই VERIFYING অবস্থায় যায় এবং verify করলে invalid restored value-এর কারণে একবারেই ESCALATED হয়। Demo reset একটি transaction-এ store মুছে সব scenario নতুন incident/action IDs ও initial history দিয়ে reseed করে। API-তে নতুন fields ও endpoints additive; frontend বদলানো হয়নি।
+- **কেন করেছি:** Failed remediation-কে successful recovery বলা বা infinite retry করা R6-এর বিরুদ্ধে। আগের attempt-কে attribution claim বানানো হয়নি: H-এর R2 এখনো NEEDS_REVIEW, আর evidence bundle-এ সেই অনিশ্চয়তা ও verification ফল থাকে। SQLite transaction, command savepoint, effect precondition ও unique idempotency key দিয়ে duplicate/partial effect আটকানো হয়েছে; refusal-এর guard evidence-ও history-তে থাকে।
+- **কোন ফাইল:**
+  - `config/agent.yaml` — recovery ladder, approval roles, safety limits, SQLite path, mechanism validity, simulated baseline ও verification attempt limit।
+  - `backend/core/impact.py` — edge-path scope, retry amplification ও config threshold-সহ severity।
+  - `backend/core/planning.py` — evidence-derived target, ordered action classifications, suspicious previous value/history এবং allowed actions।
+  - `backend/core/safety.py` — আলাদা ছয়টি guard ও ordered findings।
+  - `backend/core/recovery_config.py` — policy parsing; verification attempt default 1।
+  - `backend/core/lifecycle.py` — State pattern; guarded RESOLVED ও historical-attempt review path।
+  - `backend/core/commands.py` — command precondition, execute ও compensating undo।
+  - `backend/core/incidents.py` — create/read, approvals, execution, verification, closure, escalation, historical import ও reset orchestration।
+  - `backend/ports/incident.py` — persistence/clock/remediation interfaces।
+  - `backend/adapters/sqlite_store.py` — atomic incident/action/history/effect persistence ও demo-only reset।
+  - `backend/adapters/simulated_cluster.py` — নিজের field store-এ simulated changes এবং cause/symptom-এর স্বাধীন observation।
+  - `backend/adapters/clock.py` — UTC audit timestamps।
+  - `backend/adapters/recovery_loader.py` — YAML policy loader।
+  - `backend/adapters/scenario_analysis.py` — পুরোনো R1/R2 পুনর্ব্যবহার করে scoped incident analysis।
+  - `backend/api/main.py` — exact contract routes, aliases, validation, app factory ও সঠিক error body; পুরোনো routes বজায় আছে।
+  - `backend/api/RECOVERY_API.md` — field types, API usage, simulation boundary এবং A/F/G/H demo guide।
+  - `tests/test_impact_planning.py`, `tests/test_incident_persistence.py`, `tests/test_execution_verification.py` — impact, guards, restart, lifecycle, concurrent replay, failed command rollback, stale target ও independent verification tests।
+  - `tests/test_escalation_reset.py`, `tests/test_safety_guards.py`, `tests/test_backend_architecture.py` — H/reset, প্রতিটি guard ও framework-free core checks।
+  - `tests/smoke_recovery_api.py` — running server-এ actual curl calls দিয়ে A/F/G/H smoke test; IDs response থেকেই নেওয়া হয়।
+- **কীভাবে চালাব / টেস্ট করব:**
+  ```bash
+  cd /Users/abdurrahmanmamun/Sentinal-Lab
+  .venv/bin/python -m uvicorn backend.api.main:app --reload --port 8000
+  # আলাদা terminal:
+  .venv/bin/python -m pytest -q
+  .venv/bin/python tests/smoke_recovery_api.py --reset --reset-after
+  ```
+  Final suite: **116 passed, 10 skipped**। Curl smoke-এ A RESOLVED এবং budget_consumed 0.016435185..., F AWAITING_APPROVAL ও age 22 minutes, G ESCALATED/self-heal refusal, H ESCALATED ও observed error rate 0.6568 মিলেছে। Demo store আবার fresh করে রাখা হয়েছে; running backend :8000-এ নতুন API আছে। নতুন app instance দিয়ে একই database পড়লে closure, verification, action IDs, execution keys ও history অক্ষত থাকে। Concurrent duplicate execution একবার effect ও আলাদা replay event লেখে।
+- **জাজ জিজ্ঞেস করলে — ২ মিনিটের demo:**
+  1. **প্রথম ৬০ সেকেন্ড, A:** GET `/scenarios/A/impact`-এ user-visible rate, burn ও page threshold দেখান। GET `/scenarios/A/incident` থেকে `roll_back` action নিন: প্রথমে HELD_FOR_APPROVAL। `{actor, role:"operator", note}` দিয়ে action approve, তারপর `{idempotency_key}` দিয়ে execute করুন। একই key আবার পাঠিয়ে `replayed` দেখান। POST verify-তে cause_removed ও symptom_resolved true, কিন্তু status এখনো VERIFYING। Human close দিলে RESOLVED ও consumed budget; history-তে সব ধাপ থাকে।
+  2. **পরের ২০ সেকেন্ড, F:** rollback evidence-এ principal, 22 minutes ও EMERGENCY- match দেখান; approval ছাড়া execute 409 এবং refusal history দেখান।
+  3. **পরের ২০ সেকেন্ড, G:** REFUSED ও named self-healing controller দেখান। “Out-of-band fix controller মুছে দেবে; তাই escalate করে Git revert PR recommend করছি।”
+  4. **শেষ ২০ সেকেন্ড, H:** prior_remediation-এর restored 0 ও NEEDS_REVIEW attribution দেখান। Verify দিলে failed recovery-সহ ESCALATED; history ও `/health` এখনো readable। আবার verify দিলে আর recovery loop চলে না। চাইলে উপরের curl smoke script একই sequence স্বয়ংক্রিয়ভাবে দেখায়।
+- **এখনো বাকি / সমস্যা:** এটি স্পষ্টভাবে simulated remediation; live Kubernetes/Git PR execution বা production authentication এখানে যোগ করা হয়নি। Actor/role caller-supplied demo identity, তবে approval roles code দিয়ে যাচাই হয়। R7–R17/LLM adapter এই task-এর scope নয়; আগের skipped tests অপরিবর্তিত আছে। সাধারণ command কখনো history মুছে না; কেবল স্পষ্ট `/demo/reset` operation demo history reset করে। Frontend ও problem pack অপরিবর্তিত।

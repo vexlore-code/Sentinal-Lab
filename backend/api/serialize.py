@@ -70,9 +70,39 @@ def serialize_slo(fixture: FixtureScenario, result: SLOEvaluation) -> dict[str, 
                 "firing": tier.firing,
                 "blocked_by_long_window": tier.blocked_by_long_window,
                 "would_page_minutes": tier.would_page_minutes,
+                "page_estimate_text": tier.page_estimate_text,
             }
             for tier in result.tiers
         ],
+        "canary": _serialize_canary(result.canary),
+        "shed": _serialize_shed(result.shed),
+    }
+
+
+def _serialize_canary(canary) -> dict[str, Any] | None:
+    if canary is None:
+        return None
+    return {
+        "route": canary.route,
+        "version": canary.version,
+        "canary_requests": canary.canary_requests,
+        "canary_failures": canary.canary_failures,
+        "canary_failure_rate": canary.canary_failure_rate,
+        "stable_requests": canary.stable_requests,
+        "stable_failures": canary.stable_failures,
+        "stable_failure_rate": canary.stable_failure_rate,
+        "summary": canary.summary,
+    }
+
+
+def _serialize_shed(shed) -> dict[str, Any] | None:
+    if shed is None:
+        return None
+    return {
+        "shed_requests": shed.shed_requests,
+        "total_requests": shed.total_requests,
+        "shed_rate": shed.shed_rate,
+        "user_visible_error_rate": shed.user_visible_error_rate,
     }
 
 

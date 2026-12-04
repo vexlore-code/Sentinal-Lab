@@ -23,7 +23,7 @@ export default function IncidentsPage({ slo, attribution }) {
   return (
     <div className="space-y-4">
       <section className="card overflow-hidden">
-        <div className="flex items-baseline justify-between border-b border-[var(--color-line)] px-5 py-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--color-line)] px-5 py-3">
           <h2 className="text-[15px] font-semibold">Incidents</h2>
           <p className="text-xs text-[var(--color-muted)]">
             Open incidents for the selected scenario window

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { getJson } from './api'
+import { postJson } from './api'
+import useResource from './hooks/useResource'
 import Sidebar from './components/Sidebar'
 import { TopBar } from './components/TopBar'
 import OverviewPage from './pages/OverviewPage'
@@ -7,223 +8,232 @@ import IncidentsPage from './pages/IncidentsPage'
 import SloPage from './pages/SloPage'
 import ServiceMapPage from './pages/ServiceMapPage'
 import EvidencePageRoute from './pages/EvidencePageRoute'
+import RemediationPage from './pages/RemediationPage'
+import AuditHistoryPage from './pages/AuditHistoryPage'
+import ResourceState from './components/ResourceState'
+import { Modal } from './components/DecisionDialog'
 import Icon from './components/Icon'
 
-function PlaceholderPage({ title, description }) {
-  return (
-    <div className="card flex h-64 flex-col items-center justify-center gap-2 text-center">
-      <p className="text-[16px] font-semibold text-[var(--color-ink)]">
-        {title}
-      </p>
-      <p className="max-w-md text-[13.5px] text-[var(--color-muted)]">
-        {description}
-      </p>
-      <span className="mt-2 rounded-full border border-[var(--color-line)] px-3 py-1 text-[12px] text-[var(--color-muted)]">
-        Not yet built — arrives with R3–R17
-      </span>
-    </div>
-  )
-}
-
-function ErrorBanner({ message, onRetry }) {
-  return (
-    <div className="card border-[var(--color-bad)]/40 bg-[var(--color-bad-2)] px-5 py-4">
-      <p className="font-semibold text-[var(--color-bad)]">
-        Backend not reachable
-      </p>
-      <p className="mt-1 text-[13.5px] text-[var(--color-ink-2)]">{message}</p>
-      <p className="mt-1 text-[13px] text-[var(--color-muted)]">
-        Start it with{' '}
-        <span className="font-mono">
-          uvicorn backend.api.main:app --reload --port 8000
-        </span>
-      </p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="mt-3 rounded-md border border-[var(--color-bad)]/40 bg-[var(--color-surface)] px-3 py-1.5 text-[13.5px] font-medium text-[var(--color-bad)]"
-      >
-        Try again
-      </button>
-    </div>
-  )
-}
-
 export default function App() {
-  const [scenarios, setScenarios] = useState([])
   const [selected, setSelected] = useState(
     () =>
       new URLSearchParams(window.location.search)
         .get('scenario')
         ?.toUpperCase() || '',
   )
-  const [slo, setSlo] = useState(null)
-  const [attribution, setAttribution] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [page, setPage] = useState('overview')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [theme, setTheme] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('theme') || 'light'
-    }
-    return 'light'
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem('theme') || 'light',
+  )
+  const [evidenceFilter, setEvidenceFilter] = useState({
+    kind: 'all',
+    query: '',
   })
-  const [health, setHealth] = useState(null)
+  const [busy, setBusy] = useState(null)
+  const [identity, setIdentity] = useState({ actor: '', role: 'operator' })
+  const [resetOpen, setResetOpen] = useState(false)
+  const [resetError, setResetError] = useState('')
+  const scenarios = useResource('/scenarios', reloadKey)
+  const health = useResource('/health', reloadKey)
+  const base = selected ? `/scenarios/${encodeURIComponent(selected)}` : null
+  const slo = useResource(base && `${base}/slo`, reloadKey)
+  const attribution = useResource(base && `${base}/attribution`, reloadKey)
+  const impact = useResource(base && `${base}/impact`, reloadKey)
+  const incident = useResource(base && `${base}/incident`, reloadKey)
+  const history = useResource(
+    incident.data?.incident_id
+      ? `/incidents/${encodeURIComponent(incident.data.incident_id)}/history`
+      : null,
+    reloadKey,
+  )
 
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    document.getElementById('main-content')?.scrollTo(0, 0)
+  }, [page, selected, reloadKey])
+
+  useEffect(() => {
+    if (!selected && scenarios.data?.scenarios.length)
+      setSelected(scenarios.data.scenarios[0].id)
+  }, [scenarios.data, selected])
   useEffect(() => {
     if (!selected) return
     const url = new URL(window.location.href)
     url.searchParams.set('scenario', selected)
     window.history.replaceState(null, '', url)
   }, [selected])
-
-  // Apply theme class to <html>
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
     localStorage.setItem('theme', theme)
   }, [theme])
-
-  const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
-
-  // Check health
-  useEffect(() => {
-    getJson('/health')
-      .then(() => setHealth('ok'))
-      .catch(() => setHealth('down'))
-  }, [reloadKey])
-
-  // Load scenario list
-  useEffect(() => {
-    let cancelled = false
-    getJson('/scenarios')
-      .then((body) => {
-        if (cancelled) return
-        setScenarios(body.scenarios)
-        setSelected((current) => current || body.scenarios[0]?.id || '')
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err.message)
-          setLoading(false)
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [reloadKey])
-
-  // Load selected scenario
-  useEffect(() => {
-    if (!selected) return undefined
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    Promise.all([
-      getJson(`/scenarios/${selected}/slo`),
-      getJson(`/scenarios/${selected}/attribution`),
-    ])
-      .then(([sloBody, attrBody]) => {
-        if (cancelled) return
-        setSlo(sloBody)
-        setAttribution(attrBody)
-        setLoading(false)
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err.message)
-          setLoading(false)
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [selected, reloadKey])
-
-  function renderPage() {
-    if (error)
-      return (
-        <ErrorBanner
-          message={error}
-          onRetry={() => setReloadKey((k) => k + 1)}
-        />
-      )
-    if (loading || !slo || !attribution) {
-      return (
-        <div className="card flex h-64 items-center justify-center gap-3 text-[var(--color-muted)]">
-          <span className="animate-spin">
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-            </svg>
-          </span>
-          <span className="text-[14px]">Loading scenario {selected}…</span>
-        </div>
-      )
-    }
-    switch (page) {
-      case 'overview':
-        return (
-          <OverviewPage slo={slo} attribution={attribution} setPage={setPage} />
-        )
-      case 'incidents':
-        return <IncidentsPage slo={slo} attribution={attribution} />
-      case 'service-map':
-        return <ServiceMapPage slo={slo} attribution={attribution} />
-      case 'slo':
-        return <SloPage slo={slo} />
-      case 'evidence':
-        return <EvidencePageRoute attribution={attribution} />
-      default:
-        return (
-          <PlaceholderPage
-            title={
-              page.charAt(0).toUpperCase() + page.slice(1).replace(/-/g, ' ')
-            }
-            description="This module is not yet implemented — it will be added with the corresponding R-stage."
-          />
-        )
+  function onIncidentChange(value) {
+    incident.setData(value)
+    history.reload()
+  }
+  function openEvidence(filter) {
+    setEvidenceFilter(filter)
+    setPage('evidence')
+  }
+  async function resetDemo() {
+    setBusy('reset')
+    setResetError('')
+    try {
+      await postJson('/demo/reset')
+      try {
+        for (const key of Object.keys(sessionStorage))
+          if (key.startsWith('recovery-key:')) sessionStorage.removeItem(key)
+      } catch {
+        /* Data reload still succeeds without storage access. */
+      }
+      setReloadKey((value) => value + 1)
+      setResetOpen(false)
+    } catch (error) {
+      setResetError(error.message)
+    } finally {
+      setBusy(null)
     }
   }
-
-  const PAGE_TITLES = {
+  const pageTitles = {
     overview: 'Highlights',
     incidents: 'Incidents',
     'service-map': 'Service map',
-    slo: 'SLO & Error budgets',
+    slo: 'SLO & error budgets',
     evidence: 'Evidence explorer',
+    remediation: 'Remediation',
+    audit: 'Audit history',
   }
-
+  function renderPage() {
+    switch (page) {
+      case 'overview':
+        return (
+          <OverviewPage
+            slo={slo.data}
+            attribution={attribution.data}
+            sloResource={slo}
+            attributionResource={attribution}
+            impactResource={impact}
+            incidentResource={incident}
+            historyResource={history}
+            setPage={setPage}
+            onOpenEvidence={openEvidence}
+          />
+        )
+      case 'remediation':
+        return (
+          <RemediationPage
+            key={`${selected}-${reloadKey}`}
+            incidentResource={incident}
+            historyResource={history}
+            onIncidentChange={onIncidentChange}
+            busy={busy}
+            setBusy={setBusy}
+            identity={identity}
+            setIdentity={setIdentity}
+          />
+        )
+      case 'audit':
+        return (
+          <AuditHistoryPage
+            incidentResource={incident}
+            historyResource={history}
+          />
+        )
+      case 'slo':
+        return (
+          <ResourceState title="SLO & error budgets" resource={slo}>
+            {slo.data && <SloPage slo={slo.data} />}
+          </ResourceState>
+        )
+      case 'evidence':
+        return (
+          <ResourceState title="Evidence explorer" resource={attribution}>
+            {attribution.data && (
+              <EvidencePageRoute
+                attribution={attribution.data}
+                filter={evidenceFilter}
+                onFilterChange={setEvidenceFilter}
+              />
+            )}
+          </ResourceState>
+        )
+      case 'service-map':
+        return (
+          <ResourceState title="Service map" resource={attribution}>
+            {attribution.data && (
+              <ResourceState title="Service indicators" resource={slo}>
+                {slo.data && (
+                  <ServiceMapPage
+                    slo={slo.data}
+                    attribution={attribution.data}
+                  />
+                )}
+              </ResourceState>
+            )}
+          </ResourceState>
+        )
+      case 'incidents':
+        return (
+          <ResourceState title="Incident indicators" resource={slo}>
+            {slo.data && (
+              <ResourceState
+                title="Incident attribution"
+                resource={attribution}
+              >
+                {attribution.data && (
+                  <IncidentsPage
+                    slo={slo.data}
+                    attribution={attribution.data}
+                  />
+                )}
+              </ResourceState>
+            )}
+          </ResourceState>
+        )
+      default:
+        return (
+          <div className="card resource-state">
+            <h2>{pageTitles[page] || page}</h2>
+            <p>This module is not available yet.</p>
+          </div>
+        )
+    }
+  }
   return (
     <div className="app-backdrop">
       <a className="skip-link" href="#main-content">
         Skip to dashboard
       </a>
-      <div className="app-shell">
+      <div
+        className={`app-shell ${['overview', 'remediation', 'audit'].includes(page) ? 'recovery-shell' : ''}`}
+      >
         <Sidebar
           activePage={page}
           setPage={setPage}
           collapsed={sidebarCollapsed}
           setCollapsed={setSidebarCollapsed}
           theme={theme}
-          toggleTheme={toggleTheme}
-          health={health}
+          toggleTheme={() =>
+            setTheme((value) => (value === 'dark' ? 'light' : 'dark'))
+          }
+          health={health.data ? 'ok' : health.error ? 'down' : null}
+          onReset={() => {
+            setResetError('')
+            setResetOpen(true)
+          }}
+          busy={busy}
         />
         <div className="app-main">
           <TopBar
-            scenarios={scenarios}
+            scenarios={scenarios.data?.scenarios || []}
             selected={selected}
             setSelected={setSelected}
-            health={health}
-            slo={slo}
+            health={health.data ? 'ok' : health.error ? 'down' : null}
+            slo={slo.data}
+            error={slo.error}
             setPage={setPage}
+            busy={busy}
           />
           <main
             id="main-content"
@@ -231,35 +241,73 @@ export default function App() {
             tabIndex={-1}
           >
             <div className="page-heading">
-              <h2>{PAGE_TITLES[page] || page}</h2>
-              {slo && (
+              <h2>{pageTitles[page] || page}</h2>
+              {slo.data && (
                 <span className="window-caption">
-                  Scenario {slo.scenario} · {slo.window.start.slice(0, 10)} ·{' '}
-                  {slo.window.start.slice(11, 16)}–
-                  {slo.window.end.slice(11, 16)}
+                  Scenario {slo.data.scenario} ·{' '}
+                  {slo.data.window.start.slice(0, 10)} ·{' '}
+                  {slo.data.window.start.slice(11, 16)}–
+                  {slo.data.window.end.slice(11, 16)}
                 </span>
               )}
               <button
-                type="button"
                 className="button refresh-button"
-                onClick={() => setReloadKey((k) => k + 1)}
-                disabled={loading}
+                onClick={() => setReloadKey((value) => value + 1)}
+                disabled={Boolean(busy)}
               >
-                <Icon
-                  name="refresh"
-                  size={15}
-                  className={loading ? 'animate-spin' : ''}
-                />
-                {loading ? 'Refreshing…' : 'Refresh data'}
+                <Icon name="refresh" size={15} />
+                Refresh data
               </button>
             </div>
+            {scenarios.error && (
+              <div className="recovery-notice warning" role="status">
+                Scenarios: Not available.{' '}
+                <button className="button" onClick={scenarios.reload}>
+                  Try again
+                </button>
+              </div>
+            )}
             {renderPage()}
             <footer className="main-footer">
-              <span>CHA-BAGAN OPS AI</span>
+              <span>Cha-Bagan Ops AI</span>
               <span>Clarity at every stage of the incident.</span>
             </footer>
           </main>
         </div>
+        {resetOpen && (
+          <Modal
+            title="Reset demo?"
+            busy={busy === 'reset'}
+            onDismiss={() => setResetOpen(false)}
+          >
+            <p className="reset-description">
+              This clears the saved demo incidents, actions and history, then
+              reseeds every scenario. The current demo progress will be
+              replaced.
+            </p>
+            {resetError && (
+              <div className="recovery-notice warning" role="alert">
+                Not available. {resetError}
+              </div>
+            )}
+            <div className="dialog-actions">
+              <button
+                className="button"
+                disabled={Boolean(busy)}
+                onClick={() => setResetOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                className="button button-danger"
+                disabled={Boolean(busy)}
+                onClick={resetDemo}
+              >
+                {busy === 'reset' ? 'Resetting…' : 'Reset demo'}
+              </button>
+            </div>
+          </Modal>
+        )}
       </div>
     </div>
   )

@@ -5,9 +5,20 @@ import TimelineStrip from '../components/TimelineStrip'
 import KpiRow from '../components/KpiRow'
 import AttributionPanel from '../components/AttributionPanel'
 import ExclusionsPanel from '../components/ExclusionsPanel'
+import CanaryCard from '../components/CanaryCard'
+import ShedRateCard from '../components/ShedRateCard'
 import Icon from '../components/Icon'
+import ImpactPanel from '../components/ImpactPanel'
+import ResourceState from '../components/ResourceState'
 import { StatusBadge } from '../components/StatusBadge'
-import { count, times, percent, minutesNote, parseDetail } from '../lib/format'
+import {
+  count,
+  times,
+  percent,
+  ratePercent,
+  minutesNote,
+  parseDetail,
+} from '../lib/format'
 
 function BurnChart({ slo }) {
   const gradientId = useId()
@@ -15,7 +26,9 @@ function BurnChart({ slo }) {
   const [active, setActive] = useState(null)
   const tiers = [...slo.tiers].reverse()
   const values = tiers.map((t) => t[`${windowType}_burn`])
-  const max = Math.max(1, Math.ceil(Math.max(...values) / 4) * 4)
+  const peak = Math.max(0, ...values)
+  const step = 10 ** Math.floor(Math.log10(peak || 1)) / 2
+  const max = Math.ceil(peak / step) * step || 1
   const width = 640,
     height = 210
   const points = values.map((value, i) => ({
@@ -25,7 +38,7 @@ function BurnChart({ slo }) {
     tier: tiers[i],
   }))
   const line = points.map((p) => `${p.x},${p.y}`).join(' ')
-  const current = points[active ?? Math.max(0, points.length - 2)]
+  const current = active === null ? null : points[active]
   return (
     <section
       className="dashboard-panel burn-panel"
@@ -53,7 +66,7 @@ function BurnChart({ slo }) {
       <div className="burn-chart">
         <div className="chart-y-axis">
           {[1, 0.75, 0.5, 0.25, 0].map((ratio) => (
-            <span key={ratio}>{Number((max * ratio).toFixed(1))}×</span>
+            <span key={ratio}>{Number((max * ratio).toPrecision(3))}×</span>
           ))}
         </div>
         <div className="chart-plot">
@@ -133,8 +146,8 @@ function BurnChart({ slo }) {
             <div
               className="chart-tooltip"
               style={{
-                left: `${Math.max(17, Math.min(82, (current.x / width) * 100))}%`,
-                top: `${Math.max(2, Math.min(48, (current.y / height) * 100 - 30))}%`,
+                left: `clamp(70px, ${(current.x / width) * 100}%, calc(100% - 70px))`,
+                top: 0,
               }}
             >
               <span>
@@ -256,7 +269,7 @@ function RequestBreakdown({ slo }) {
           <div key={part.label}>
             <span className="legend-dot" style={{ background: part.color }} />
             <span>
-              {part.label}: <b>{percent(total ? part.value / total : 0, 1)}</b>
+              {part.label}: <b>{ratePercent(total ? part.value / total : 0)}</b>
             </span>
           </div>
         ))}
@@ -314,14 +327,14 @@ function AlertTable({ slo, setPage }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((tier, i) => (
+            {rows.map((tier) => (
               <tr key={tier.tier}>
                 <td>
                   <span
                     className="legend-dot"
                     style={{
                       background: ['#e94fc1', '#47a5eb', '#ff9b3f', '#7960e8'][
-                        i % 4
+                        slo.tiers.findIndex((t) => t.tier === tier.tier) % 4
                       ],
                     }}
                   />
@@ -344,12 +357,15 @@ function AlertTable({ slo, setPage }) {
                         : 'Below threshold'}
                   </span>
                 </td>
-                <td>
+                <td
+                  className="page-estimate"
+                  title={tier.page_estimate_text || undefined}
+                >
                   {tier.firing
                     ? 'Firing now'
                     : tier.would_page_minutes != null
                       ? `~${minutesNote(tier.would_page_minutes)}`
-                      : '—'}
+                      : 'Not at current rate'}
                 </td>
               </tr>
             ))}
@@ -373,13 +389,13 @@ function AlertTable({ slo, setPage }) {
   )
 }
 
-function QuickReview({ attribution, setPage }) {
+function QuickReview({ attribution, onOpenEvidence }) {
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState('all')
   const evidence = attribution.evidence.filter(
     (e) =>
       (kind === 'all' || e.kind === kind) &&
-      `${e.id} ${e.detail}`.toLowerCase().includes(query.toLowerCase()),
+      `${e.id} ${e.detail}`.toLowerCase().includes(query.trim().toLowerCase()),
   )
   const first = evidence[0]
   const detail = first ? parseDetail(first.detail) : null
@@ -445,7 +461,7 @@ function QuickReview({ attribution, setPage }) {
         <StatusBadge status={attribution.status} />
         <button
           className="button button-dark"
-          onClick={() => setPage('evidence')}
+          onClick={() => onOpenEvidence({ kind, query })}
         >
           Open evidence
         </button>
@@ -454,41 +470,133 @@ function QuickReview({ attribution, setPage }) {
   )
 }
 
-export default function OverviewPage({ slo, attribution, setPage }) {
+export default function OverviewPage({
+  slo,
+  attribution,
+  sloResource,
+  attributionResource,
+  impactResource,
+  incidentResource,
+  historyResource,
+  setPage,
+  onOpenEvidence,
+}) {
   return (
-    <div className="overview-layout">
-      <KpiRow slo={slo} />
+    <div className="overview-layout has-recovery-panels">
+      <ResourceState title="Service highlights" resource={sloResource}>
+        {slo && <KpiRow slo={slo} />}
+      </ResourceState>
       <div className="dashboard-grid">
-        <BurnChart key={slo.scenario} slo={slo} />
-        <RequestBreakdown slo={slo} />
-        <AlertTable slo={slo} setPage={setPage} />
-        <QuickReview
-          key={slo.scenario}
-          attribution={attribution}
-          setPage={setPage}
-        />
+        <ResourceState
+          title="Burn-rate overview"
+          className="dashboard-panel"
+          resource={sloResource}
+        >
+          {slo && <BurnChart key={slo.scenario} slo={slo} />}
+        </ResourceState>
+        <ResourceState
+          title="Request breakdown"
+          className="dashboard-panel"
+          resource={sloResource}
+        >
+          {slo && <RequestBreakdown slo={slo} />}
+        </ResourceState>
+        <ResourceState
+          title="Alert windows"
+          className="dashboard-panel"
+          resource={sloResource}
+        >
+          {slo && <AlertTable slo={slo} setPage={setPage} />}
+        </ResourceState>
+        <ResourceState
+          title="Quick review"
+          className="dashboard-panel"
+          resource={attributionResource}
+        >
+          {attribution && (
+            <QuickReview
+              key={attribution.scenario}
+              attribution={attribution}
+              onOpenEvidence={onOpenEvidence}
+            />
+          )}
+        </ResourceState>
       </div>
+      <ImpactPanel resource={impactResource} />
       <div className="overview-details">
+        {(slo?.canary || slo?.shed) && (
+          <details className="incident-details scenario-context">
+            <summary>
+              <span>
+                <Icon name={slo.canary ? 'activity' : 'shield'} size={17} />
+                {slo.canary ? 'Canary health' : 'Mesh rate limiting'}
+                <span
+                  className={`context-status ${slo.canary?.canary_failures > 0 ? 'danger' : ''}`}
+                >
+                  {slo.canary
+                    ? `${percent(slo.canary.canary_failure_rate, 1)} failing`
+                    : `${percent(slo.shed.shed_rate, 1)} shed`}
+                </span>
+              </span>
+              <Icon name="down" size={15} />
+            </summary>
+            <div className="incident-details-body">
+              <CanaryCard canary={slo.canary} />
+              <ShedRateCard shed={slo.shed} />
+            </div>
+          </details>
+        )}
         <details className="incident-details">
           <summary>
             <span>
               <Icon name="activity" size={17} /> Incident context & attribution
             </span>
             <span className="details-hint">
-              {slo.title}
+              {slo?.title || 'Scenario context'}
               <Icon name="down" size={15} />
             </span>
           </summary>
           <div className="incident-details-body">
-            <IncidentHeadline slo={slo} attribution={attribution} />
-            <LifecycleStepper status={attribution.status} />
+            {slo && attribution ? (
+              <IncidentHeadline slo={slo} attribution={attribution} />
+            ) : (
+              <ResourceState
+                title="Incident headline"
+                resource={!slo ? sloResource : attributionResource}
+              />
+            )}
+            <ResourceState
+              title="Incident lifecycle"
+              resource={incidentResource}
+            >
+              {incidentResource.data && (
+                <LifecycleStepper
+                  status={incidentResource.data.status}
+                  events={historyResource.data || []}
+                />
+              )}
+            </ResourceState>
             <div className="context-grid">
-              <AttributionPanel attribution={attribution} />
-              <TimelineStrip attribution={attribution} window={slo.window} />
+              <ResourceState
+                title="Root cause attribution"
+                resource={attributionResource}
+              >
+                {attribution && <AttributionPanel attribution={attribution} />}
+              </ResourceState>
+              {slo && attribution ? (
+                <TimelineStrip attribution={attribution} window={slo.window} />
+              ) : (
+                <ResourceState
+                  title="Change and incident timeline"
+                  resource={!slo ? sloResource : attributionResource}
+                />
+              )}
             </div>
           </div>
         </details>
-        <ExclusionsPanel slo={slo} />
+        <ResourceState title="Exclusion analysis" resource={sloResource}>
+          {slo && <ExclusionsPanel slo={slo} />}
+        </ResourceState>
       </div>
     </div>
   )

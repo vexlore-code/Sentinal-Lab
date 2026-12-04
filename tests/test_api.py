@@ -40,7 +40,10 @@ def test_scenario_a_slo_numbers(client):
     assert body["long_window_mode"] == "clean prior"
     assert [tier["tier"] for tier in body["tiers"]] == [1, 2, 3, 4]
     assert all(not tier["firing"] for tier in body["tiers"])
-    assert body["tiers"][0]["would_page_minutes"] == pytest.approx(6.08, rel=0.01)
+    assert body["tiers"][0]["would_page_minutes"] == pytest.approx(2.0)
+    assert body["tiers"][0]["page_estimate_text"] == (
+        "would page in about 2 more min at the current rate"
+    )
     rules = {entry["rule"]: entry for entry in body["exclusions"]}
     assert set(rules) == {"canary-route", "mesh-local-rate-limit", "retried-attempt"}
     assert all(entry["removed"] == 0 for entry in rules.values())
