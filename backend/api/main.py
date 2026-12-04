@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI, HTTPException, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
@@ -19,6 +19,16 @@ from pydantic import BaseModel, ConfigDict, Field
 from backend.adapters.attribution_loader import load_attribution_config
 from backend.adapters.config_loader import load_slo_config
 from backend.adapters.fixture_loader import FixtureScenarioRepository
+from backend.adapters.telemetry import (
+    tracer,
+    metrics_output,
+    INCIDENT_COUNT,
+    ACTION_COUNT,
+    BURN_RATE,
+    BUDGET_REMAINING,
+    REQUEST_COUNT,
+    REQUEST_LATENCY,
+)
 from backend.api.serialize import (
     serialize_attribution,
     serialize_scenario,
@@ -73,6 +83,12 @@ def _scenario_or_404(repo: FixtureScenarioRepository, scenario_id: str):
 @router.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@router.get("/metrics")
+def prometheus_metrics():
+    body, content_type = metrics_output()
+    return Response(content=body, media_type=content_type)
 
 
 @router.get("/evidence/rules")
@@ -491,6 +507,21 @@ def platform_status(request: Request):
 
     api_key_configured = bool(_os.environ.get("ANTHROPIC_API_KEY"))
 
+    # Export live values to Prometheus gauges/counters
+    for status, count in status_counts.items():
+        INCIDENT_COUNT.labels(status=status).set(count)
+    for outcome_key, outcome_label in (
+        ("succeeded", "succeeded"),
+        ("failed", "failed"),
+        ("pending", "pending"),
+    ):
+        ACTION_COUNT.labels(outcome=outcome_label).inc(0)  # counters are cumulative; set via gauge alternative
+    for summary in burn_summaries:
+        BURN_RATE.labels(scenario=summary["scenario"]).set(summary["burn_rate"])
+        BUDGET_REMAINING.labels(scenario=summary["scenario"]).set(
+            summary["budget_remaining_fraction"]
+        )
+
     return {
         "platform": "cha-bagan-ops-ai",
         "api_key_configured": api_key_configured,
@@ -516,6 +547,13 @@ def platform_status(request: Request):
     }
 
 
+@router.get("/gitops/changes")
+def gitops_changes(limit: int = 20):
+    """GitOps integration: config/ git history as desired-state change events."""
+    from backend.adapters.gitops_adapter import config_change_events
+    return {"changes": config_change_events(limit=limit)}
+
+
 @router.post("/demo/reset")
 def reset_demo(request: Request):
     repo = _repo()
@@ -535,6 +573,7 @@ def reset_demo(request: Request):
 
 
 def create_app(database_path=None, clock=None, recovery_path=None):
+    import time as _time
     policy = load_recovery_config(recovery_path or RECOVERY_PATH)
     path = database_path or policy.storage["sqlite_path"]
     if not Path(path).is_absolute():
@@ -546,6 +585,23 @@ def create_app(database_path=None, clock=None, recovery_path=None):
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @application.middleware("http")
+    async def _telemetry_middleware(request: Request, call_next):
+        path_str = request.url.path
+        method = request.method
+        with tracer.start_as_current_span(f"{method} {path_str}") as span:
+            span.set_attribute("http.method", method)
+            span.set_attribute("http.url", str(request.url))
+            t0 = _time.perf_counter()
+            response = await call_next(request)
+            duration = _time.perf_counter() - t0
+            status = str(response.status_code)
+            span.set_attribute("http.status_code", response.status_code)
+            REQUEST_COUNT.labels(method=method, path=path_str, status=status).inc()
+            REQUEST_LATENCY.labels(method=method, path=path_str).observe(duration)
+        return response
+
     application.add_exception_handler(HTTPException, http_exception_handler)
     application.add_exception_handler(IncidentError, incident_error_handler)
     application.add_exception_handler(RequestValidationError, validation_error_handler)
