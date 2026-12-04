@@ -466,3 +466,33 @@
 - **জাজ জিজ্ঞেস করলে:** "Platform-এর নিজের HTTP request rate, latency, incident counts, burn rate সব Prometheus-এ expose হয়। প্রতিটি API request-এ OTel span তৈরি হয়। Grafana dashboard pre-provisioned। GitOps adapter config/ git history থেকে desired-state change events পড়ে।"
 
 - **এখনো বাকি / সমস্যা:** OTel trace এখন Console-এ export হয় — real OTLP collector নেই। Grafana/Prometheus system-এ installed না থাকলে manually চালাতে হবে। GitOps adapter শুধু git log পড়ে, real GitOps controller (Flux/ArgoCD) নয়।
+
+### 2026-12-05 03:06 (+06:00) — পুরো README বর্তমান অ্যাপ অনুযায়ী নতুন করে লেখা
+
+- **কী করেছি:** পুরোনো ছোট README পুরো নতুন করে লিখেছি। এখন এতে R1–R6 workflow, architecture, install ও run করার ধাপ, A–H scenario, demo, configuration, API, observability, test এবং troubleshooting আছে। কোন কাজ simulated, কোন feature অসম্পূর্ণ, আর কোন সমস্যাগুলো আগে থেকেই আছে—সেগুলোও স্পষ্ট করেছি।
+- **কেন করেছি:** আগের README শুধু R1 ও R2 নিয়ে ছিল এবং একজনের কম্পিউটারের নির্দিষ্ট path ব্যবহার করত। Teammate বা judge যাতে নিজের কম্পিউটারে পুরো recovery demo চালাতে পারেন, তাই বর্তমান code ও configuration দেখে portable নির্দেশনা লিখেছি; চালু নেই এমন feature-কে সম্পূর্ণ বলিনি।
+- **কোন ফাইল:**
+  - `README.md` — setup, feature, demo, API, test এবং সীমাবদ্ধতার সম্পূর্ণ নির্দেশিকা।
+  - `PROGRESS.md` — এই কাজের বিবরণ শেষে যোগ করেছি; আগের entry বদলাইনি।
+- **কীভাবে চালাব / টেস্ট করব:** Repository root থেকে নিচের command চালাতে হবে। Frontend আলাদা terminal-এ চালাতে হবে।
+
+  ```bash
+  source .venv/bin/activate
+  python -m pip install -r requirements.txt
+  python -m pip install httpx
+  python -m uvicorn backend.api.main:app --reload --port 8000
+  # দ্বিতীয় terminal, repository root থেকে:
+  cd frontend
+  npm ci
+  npm run dev
+  # Backend test, repository root থেকে:
+  .venv/bin/python -m pytest -q
+  # Frontend check, repository root থেকে:
+  npm --prefix frontend run lint
+  npm --prefix frontend run build
+  git diff --check
+  ```
+
+  Backend test-এ **116 passed, 10 skipped**; dependency deprecation warning আছে। Frontend build pass করেছে। Lint সফল হয়েছে, তবে আগে থেকে থাকা React ও unused-import warning আছে। README-র local link ও code fence পরীক্ষা করেছি। Temporary SQLite database দিয়ে health, platform status, metrics, evidence rules ও Git history endpoint-এ HTTP 200 পেয়েছি; PIR endpoint-এ HTTP 500 পেয়েছি। চলমান demo reset করিনি।
+- **জাজ জিজ্ঞেস করলে:** “README-তে বর্তমান R1–R6 demo শুরু থেকে শেষ পর্যন্ত চালানোর ধাপ আছে। Recovery simulated, আর অসম্পূর্ণ feature ও পরীক্ষার ফল আলাদা করে লেখা আছে, তাই কোন দাবি কতটা যাচাই করা হয়েছে বোঝা যায়।”
+- **এখনো বাকি / সমস্যা:** PIR route history-কে `events`-সহ object ধরে, কিন্তু service list দেয়; তাই AI বা fallback চালুর আগেই HTTP 500 হয়। `run.sh` সব telemetry dependency install করে না, এবং TestClient-এর `httpx` requirements-এ নেই; README-তে সমাধানের command আছে। এই কাজ documentation-এর মধ্যে রেখেছি; application code পরিবর্তন করিনি।
