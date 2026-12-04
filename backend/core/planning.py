@@ -82,14 +82,14 @@ def allowed_actions(incident):
     state, actions = incident['status'], incident['plan']['actions']
     allowed = []
     if state in ('AWAITING_APPROVAL', 'PLANNING', 'EXECUTING'):
-        if any(a['decision'] == 'HELD_FOR_APPROVAL' and not a.get('rejected') for a in actions):
+        if state != 'EXECUTING' and any(a['decision'] == 'HELD_FOR_APPROVAL' and not a.get('rejected') for a in actions):
             allowed += ['approve', 'reject']
         if any(a['decision'] == 'ALLOWED' and not a['executed'] and not a.get('rejected') for a in actions):
             allowed += ['execute']
     if state == 'VERIFYING':
         if incident.get('verification') is None:
             allowed += ['verify']
-        elif incident['verification']['symptom_resolved']:
+        elif incident['verification']['symptom_resolved'] and incident['verification']['cause_removed']:
             allowed += ['close']
     return allowed
 

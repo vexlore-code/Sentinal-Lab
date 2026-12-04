@@ -1,5 +1,5 @@
 """SQLite transactional incident/action projections and append-only audit events."""
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 import json
 from pathlib import Path
 import sqlite3
@@ -9,7 +9,7 @@ class SQLiteStore:
     def __init__(self, path):
         self.path = str(path)
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as conn:
+        with closing(self._connect()) as conn:
             conn.executescript('''
                 CREATE TABLE IF NOT EXISTS incidents (
                     incident_id TEXT PRIMARY KEY, scenario TEXT UNIQUE NOT NULL, data TEXT NOT NULL);

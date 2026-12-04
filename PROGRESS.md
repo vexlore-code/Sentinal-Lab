@@ -301,3 +301,12 @@
 - **কীভাবে চালাব / টেস্ট করব:** `.venv/bin/python -m pytest -q` → 95 passed, 10 skipped। GET `/scenarios/A/incident`, তারপর response-এর incident_id দিয়ে GET `/incidents/{id}/history`। Database `backend/data/demo.db`; এটি gitignored runtime data।
 - **জাজ জিজ্ঞেস করলে:** “App restart হলেও একই incident ও একই action ID ফেরত আসে। Refused transition-ও history-তে পাওয়া যায়; কোনো ভুল transition snapshot-এ ঢোকে না।”
 - **এখনো বাকি / সমস্যা:** Approve/execute/verify/close পরের checkpoint-এ; H-এর আগের remediation import ও reset শেষ ধাপে। Frontend ছোঁয়া হয়নি।
+
+### 2026-12-04 — R3–R6 backend checkpoint 3: approve, execute, verify ও human close
+
+- **কী করেছি:** Contract অনুযায়ী approve/reject/execute/verify/close endpoints যোগ করেছি। Simulated cluster নিজের persisted field store-এ change প্রয়োগ করে এবং সেখানকার value দেখে cause removed ও symptom resolved আলাদা মাপে। Verified recovery-র পরও human closure ছাড়া RESOLVED হয় না; closure-এ user-visible budget consumption লেখা হয়।
+- **কেন করেছি:** R5-তে approval, replay ও partial failure নিরাপদ হতে হবে এবং R6-তে HTTP success-কে recovery বলা যাবে না। একই key-র concurrent request-এ একটি effect হয়; command savepoint rollback করলে refusal event থেকে যায়। সাম্প্রতিক human/emergency change স্বয়ংক্রিয়ভাবে revert হয় না এবং GitOps refusal human approval দিয়েও override হয় না।
+- **কোন ফাইল:** `backend/core/commands.py`, `incidents.py`, `planning.py` — command, decisions ও verification lifecycle; `backend/adapters/simulated_cluster.py` — simulated effects/observation/compensation; `backend/adapters/sqlite_store.py`, `backend/ports/incident.py` — transactional boundaries ও port contracts; `backend/api/main.py` — exact POST routes ও validated request models; `tests/test_execution_verification.py` — end-to-end, replay, concurrency, crash, refusal এবং restart tests।
+- **কীভাবে চালাব / টেস্ট করব:** `.venv/bin/python -m pytest -q` → 104 passed, 10 skipped। A incident GET করে roll_back action-এর approve ও execute POST, তারপর verify, শেষে actor/role/note দিয়ে close POST। Execute body: `{"idempotency_key":"demo-a"}`। Human body: `{"actor":"demo-operator","role":"operator","note":"Evidence reviewed"}`।
+- **জাজ জিজ্ঞেস করলে:** “Execution successful হলেও indicator না ফিরলে incident বন্ধ হয় না। একই request replay বা adapter crash-এ effect দ্বিগুণ হয় না; database ও audit একই transaction-এ থাকে।”
+- **এখনো বাকি / সমস্যা:** H-এর পূর্বের ব্যর্থ rollback import এবং `/demo/reset` পরের checkpoint-এ। সব action simulated; বাস্তব cluster বদলানো হয় না। Frontend অপরিবর্তিত।

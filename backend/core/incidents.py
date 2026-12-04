@@ -16,6 +16,8 @@ class IncidentService:
         with self.store.transaction() as tx:
             incident = tx.find_scenario(fixture.scenario)
             if incident:
+                if self.remediation:
+                    self.remediation.seed(tx, incident)
                 return public_incident(incident)
             incident = build_incident(fixture, evaluation, attribution, impact, self.policy)
             desired = incident['status']
@@ -45,6 +47,8 @@ class IncidentService:
                     if action['decision'] == 'HELD_FOR_APPROVAL':
                         self.event(tx, incident, 'approval_requested', action['reason'],
                                    after={'status': incident['status'], 'evidence': action['evidence']}, record_id=action['action_id'])
+            if self.remediation:
+                self.remediation.seed(tx, incident)
             tx.save(incident)
             return public_incident(incident)
 
@@ -93,3 +97,139 @@ class IncidentService:
             self.event(tx, incident, 'state_changed', f'Moved to {destination}.', before={'status': previous}, after={'status': destination})
             return public_incident(incident)
         return self.command(incident_id, operation)
+
+    def _action(self, incident, action_id):
+        action = next((a for a in incident['plan']['actions'] if a['action_id'] == action_id), None)
+        if action is None:
+            raise IncidentError('NOT_FOUND', f"Action '{action_id}' was not found in this incident.", 404)
+        return action
+
+    def _human(self, actor, role):
+        if not actor.strip() or role not in self.policy.safety['approval_roles']:
+            raise IncidentError('FORBIDDEN', 'An authorized human approval role is required.', 403)
+
+    def _assess(self, incident, action):
+        from backend.core.safety import SafetyChain, SafetyContext
+        action.update(SafetyChain().assess(SafetyContext(action, incident['_context'], incident['_revision'], self.policy, incident['_decision_time'])))
+
+    def approve(self, incident_id, action_id, actor, role, note):
+        def operation(tx, incident):
+            action = self._action(incident, action_id)
+            self._human(actor, role)
+            if incident['status'] not in ('AWAITING_APPROVAL', 'PLANNING') or action['decision'] != 'HELD_FOR_APPROVAL' or action.get('rejected'):
+                raise IncidentError('APPROVAL_REFUSED', 'Only a held action in a pending plan can be approved; a safety refusal cannot be overridden.')
+            previous = {'decision': action['decision'], 'evidence': deepcopy(action['evidence']), 'status': incident['status']}
+            action['approval_evidence'] = deepcopy(action['evidence'])
+            action['approved_by'] = actor
+            action['approval'] = {'actor': actor, 'role': role, 'note': note, 'at': self.clock.now()}
+            self._assess(incident, action)
+            if action['decision'] != 'ALLOWED':
+                raise IncidentError('ACTION_REFUSED', action['reason'])
+            if incident['status'] == 'PLANNING':
+                transition(incident, 'AWAITING_APPROVAL')
+            transition(incident, 'EXECUTING')
+            self.event(tx, incident, 'action_approved', note, before=previous,
+                       after={'decision': action['decision'], 'status': incident['status'], 'approved_by': actor},
+                       actor=actor, role=role, record_id=action_id)
+            return public_incident(incident)
+        return self.command(incident_id, operation, actor, role, action_id)
+
+    def reject(self, incident_id, action_id, actor, role, note):
+        def operation(tx, incident):
+            action = self._action(incident, action_id)
+            self._human(actor, role)
+            if incident['status'] not in ('AWAITING_APPROVAL', 'PLANNING') or action['executed'] or action['decision'] != 'HELD_FOR_APPROVAL':
+                raise IncidentError('REJECTION_REFUSED', 'Only a pending held action can be rejected.')
+            previous = {'status': incident['status'], 'decision': action['decision']}
+            action.update(rejected=True, decision='REFUSED', guard='human-decision', reason=note)
+            if incident['status'] == 'PLANNING':
+                transition(incident, 'AWAITING_APPROVAL')
+            transition(incident, 'NEEDS_REVIEW')
+            self.event(tx, incident, 'action_rejected', note, before=previous,
+                       after={'status': incident['status'], 'decision': 'REFUSED'}, actor=actor, role=role, record_id=action_id)
+            return public_incident(incident)
+        return self.command(incident_id, operation, actor, role, action_id)
+
+    def execute(self, incident_id, action_id, key):
+        from backend.core.commands import RecoveryCommand
+        def operation(tx, incident):
+            action = self._action(incident, action_id)
+            existing = tx.execution(key)
+            if existing:
+                if existing['incident_id'] != incident_id or existing['action_id'] != action_id:
+                    raise IncidentError('IDEMPOTENCY_CONFLICT', 'This idempotency key belongs to a different incident or action.')
+                self.event(tx, incident, 'action_replayed', 'The existing effect was returned without applying it again.', record_id=action_id,
+                           after={'idempotency_key': key, 'simulation': 'simulated'})
+                return {'result': 'replayed', 'incident': public_incident(incident)}
+            self._assess(incident, action)
+            command = RecoveryCommand(action)
+            command.precondition()
+            if incident['status'] not in ('PLANNING', 'AWAITING_APPROVAL', 'EXECUTING'):
+                raise IncidentError('INVALID_TRANSITION', f"Cannot execute from {incident['status']}.")
+            previous = incident['status']
+            if previous == 'AWAITING_APPROVAL' and action['decision'] == 'ALLOWED':
+                transition(incident, 'EXECUTING')
+            elif previous == 'PLANNING':
+                transition(incident, 'EXECUTING')
+            self.remediation.seed(tx, incident)
+            if action['ladder_level'] == 'escalate':
+                result = {'simulation': 'simulated', 'action_id': action_id, 'changes': []}
+                transition(incident, 'ESCALATED')
+                incident['evidence_bundle'] = self.evidence_bundle(incident)
+                self.event(tx, incident, 'incident_escalated', action['description'], after=incident['evidence_bundle'])
+            else:
+                try:
+                    result = command.execute(self.remediation, tx, incident)
+                except IncidentError:
+                    raise
+                except Exception as error:
+                    raise IncidentError('EXECUTION_FAILED', f'Simulated adapter failed ({type(error).__name__}); no mutation was committed.', 503) from error
+                transition(incident, 'VERIFYING')
+            action['executed'] = True
+            action['execution'] = result
+            incident['_last_action_id'] = action_id
+            incident['verification'] = None
+            tx.record_execution(key, incident_id, action_id, result)
+            approval = action.get('approval') or {'actor': 'system', 'role': 'automation'}
+            self.event(tx, incident, 'action_executed', 'Simulated command completed; recovery has not yet been assumed.',
+                       before={'status': previous, 'values': [{'target': c['target'], 'field': c['field'], 'value': c['before']} for c in result['changes']]},
+                       after={'status': incident['status'], **result, 'idempotency_key': key},
+                       actor=approval['actor'], role=approval['role'], record_id=action_id)
+            return {'result': 'applied', 'incident': public_incident(incident)}
+        return self.command(incident_id, operation, record_id=action_id)
+
+    def verify(self, incident_id):
+        def operation(tx, incident):
+            if incident['status'] != 'VERIFYING' or not incident.get('_last_action_id') or incident['verification'] is not None:
+                raise IncidentError('VERIFICATION_REFUSED', 'Verification requires a new completed execution in VERIFYING.')
+            verification = self.remediation.observe(tx, incident, self.policy)
+            incident['_verification_attempts'] += 1
+            incident['verification'] = verification
+            self.event(tx, incident, 'verification_recorded', verification['note'], after={**verification, 'attempt': incident['_verification_attempts']})
+            if not (verification['cause_removed'] and verification['symptom_resolved']):
+                if incident['_verification_attempts'] >= self.policy.verification['max_verification_attempts']:
+                    transition(incident, 'ESCALATED')
+                    incident['evidence_bundle'] = self.evidence_bundle(incident)
+                    self.event(tx, incident, 'incident_escalated', 'Verification attempt limit reached; a human must review the failed recovery.',
+                               before={'status': 'VERIFYING'}, after={'status': 'ESCALATED', 'evidence_bundle': incident['evidence_bundle']})
+                else:
+                    transition(incident, 'PLANNING')
+                    self.event(tx, incident, 'plan_proposed', verification['note'], before={'status': 'VERIFYING'}, after={'status': 'PLANNING'})
+            return public_incident(incident)
+        return self.command(incident_id, operation)
+
+    def close(self, incident_id, actor, role, note):
+        def operation(tx, incident):
+            self._human(actor, role)
+            verification = incident.get('verification')
+            if incident['status'] != 'VERIFYING' or not verification or not verification['cause_removed'] or not verification['symptom_resolved']:
+                raise IncidentError('CLOSE_REFUSED', 'A completed, recovered verification is required before a human can close the incident.')
+            incident['closure'] = {'actor': actor, 'role': role, 'note': note, 'at': self.clock.now(), 'verification': deepcopy(verification)}
+            incident['budget_consumed'] = incident['_budget_fraction']
+            incident['budget_consumed_failures'] = incident['_indicator']['errors']
+            transition(incident, 'RESOLVED')
+            self.event(tx, incident, 'incident_closed', note, before={'status': 'VERIFYING', 'budget_consumed': None},
+                       after={'status': 'RESOLVED', 'budget_consumed': incident['budget_consumed'], 'budget_consumed_failures': incident['budget_consumed_failures'], 'closure': incident['closure']},
+                       actor=actor, role=role)
+            return public_incident(incident)
+        return self.command(incident_id, operation, actor, role)

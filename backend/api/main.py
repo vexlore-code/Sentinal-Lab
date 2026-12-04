@@ -13,6 +13,8 @@ from pathlib import Path
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, ConfigDict, Field
 
 from backend.adapters.attribution_loader import load_attribution_config
 from backend.adapters.config_loader import load_slo_config
@@ -114,11 +116,12 @@ def slo_config():
 
 # Additive incident command API. Existing R1/R2 routes and response fields stay intact.
 from backend.adapters.recovery_loader import load_recovery_config
-from backend.adapters.scenario_analysis import analyze, propose
+from backend.adapters.scenario_analysis import analyze
 from backend.core.incidents import IncidentService
 from backend.core.lifecycle import IncidentError
 from backend.adapters.clock import SystemClock
 from backend.adapters.sqlite_store import SQLiteStore
+from backend.adapters.simulated_cluster import SimulatedCluster
 
 RECOVERY_PATH = REPO_ROOT / 'config/agent.yaml'
 
@@ -155,6 +158,50 @@ async def incident_error_handler(_request: Request, error: IncidentError):
     return JSONResponse(status_code=error.status, content=body)
 
 
+class HumanDecision(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra='forbid')
+    actor: str = Field(min_length=1, max_length=200, strict=True)
+    role: str = Field(min_length=1, max_length=100, strict=True)
+    note: str = Field(min_length=1, max_length=4000, strict=True)
+
+
+class ExecuteRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra='forbid')
+    idempotency_key: str = Field(min_length=1, max_length=256, strict=True)
+
+
+@router.post('/incidents/{incident_id}/actions/{action_id}/approve')
+def approve_action(incident_id: str, action_id: str, body: HumanDecision, request: Request):
+    return request.app.state.incidents.approve(incident_id, action_id, body.actor, body.role, body.note)
+
+
+@router.post('/incidents/{incident_id}/actions/{action_id}/reject')
+def reject_action(incident_id: str, action_id: str, body: HumanDecision, request: Request):
+    return request.app.state.incidents.reject(incident_id, action_id, body.actor, body.role, body.note)
+
+
+@router.post('/incidents/{incident_id}/actions/{action_id}/execute')
+def execute_action(incident_id: str, action_id: str, body: ExecuteRequest, request: Request):
+    return request.app.state.incidents.execute(incident_id, action_id, body.idempotency_key)
+
+
+@router.post('/incidents/{incident_id}/verify')
+@router.post('/incidents/{incident_id}/verification')
+def verify_incident(incident_id: str, request: Request):
+    return request.app.state.incidents.verify(incident_id)
+
+
+@router.post('/incidents/{incident_id}/close')
+@router.post('/incidents/{incident_id}/closure')
+def close_incident(incident_id: str, body: HumanDecision, request: Request):
+    return request.app.state.incidents.close(incident_id, body.actor, body.role, body.note)
+
+
+async def validation_error_handler(_request: Request, error: RequestValidationError):
+    return JSONResponse(status_code=422, content={'error': 'INVALID_INPUT', 'message': 'Request validation failed.',
+                        'detail': '; '.join(f"{'.'.join(str(p) for p in item['loc'])}: {item['msg']}" for item in error.errors())})
+
+
 def create_app(database_path=None, clock=None, recovery_path=None):
     policy = load_recovery_config(recovery_path or RECOVERY_PATH)
     path = database_path or policy.storage['sqlite_path']
@@ -164,7 +211,8 @@ def create_app(database_path=None, clock=None, recovery_path=None):
     application.add_middleware(CORSMiddleware, allow_origins=['http://localhost:5173'], allow_methods=['*'], allow_headers=['*'])
     application.add_exception_handler(HTTPException, http_exception_handler)
     application.add_exception_handler(IncidentError, incident_error_handler)
-    application.state.incidents = IncidentService(SQLiteStore(path), policy, clock or SystemClock())
+    application.add_exception_handler(RequestValidationError, validation_error_handler)
+    application.state.incidents = IncidentService(SQLiteStore(path), policy, clock or SystemClock(), SimulatedCluster())
     application.include_router(router)
     return application
 
