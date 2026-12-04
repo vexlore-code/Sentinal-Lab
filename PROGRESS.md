@@ -1,5 +1,48 @@
 # Progress log
 
+### 2026-12-04 19:30 (+06:00) — Enterprise frontend redesign: incident command center
+
+- **কী করেছি:** পুরো frontend redesign করা হয়েছে — Datadog/Grafana/Linear স্টাইলে enterprise-grade incident command center। Collapsible left sidebar navigation (Overview, Incidents, Service Map, SLO & Error Budgets, Evidence Explorer — enabled; Remediation/Agent/Audit/Settings — "soon" badge, disabled), top bar-এ scenario selector + health indicator + light/dark theme toggle, compact lifecycle stepper (Detected → Attributed → Planning… faded), ৪টা KPI card (error rate, burn rate, objective, error budget progress bar), attribution panel (cause card with field change, commit, author, merge/sync times, evidence chain metric→log→span, ruled-out), service dependency SVG map (failing edge highlight, root-cause node লাল), LadderTable (mini burn bar + threshold tick per tier), Timeline strip (change → incident window axis), Exclusions accordion (bar chart per rule), Evidence Explorer (tabbed Metrics/Logs/Spans with chip labels), Incidents page, SLO page। Dark mode: `html.dark` class toggle, সব CSS token override। পুরো rebuild-এ ০ warning।
+
+- **কেন করেছি:** আগের design ছিল vertically stacked report — judge ৫ সেকেন্ডে বুঝতে পারতেন না কী ভাঙল। নতুন layout-এ headline banner + sidebar nav দিয়ে information hierarchy স্পষ্ট। Backend/API/tests-এ কোনো পরিবর্তন করা হয়নি; সব calculation same API থেকে।
+
+- **কোন ফাইল:**
+  - `frontend/index.html` — Inter + JetBrains Mono fonts, updated title
+  - `frontend/src/index.css` — নতুন CSS token system (neutral ramp, accent, status, dark-mode `html.dark` overrides, nav-link, card, seg, table.data classes)
+  - `frontend/src/lib/format.js` — unchanged (format helpers same)
+  - `frontend/src/App.jsx` — নতুন app shell: sidebar + topbar + page router, theme/health/scenario state
+  - `frontend/src/components/Sidebar.jsx` — নতুন collapsible sidebar with nav
+  - `frontend/src/components/TopBar.jsx` — নতুন top bar with scenario selector, health, theme toggle
+  - `frontend/src/components/StatusBadge.jsx` — reusable StatusBadge + SeverityBadge
+  - `frontend/src/components/IncidentHeadline.jsx` — incident banner (replaces IncidentBanner)
+  - `frontend/src/components/LifecycleStepper.jsx` — compact stepper (replaces LifecycleBar)
+  - `frontend/src/components/KpiRow.jsx` — ৪ KPI card + budget bar (replaces KeyNumbers)
+  - `frontend/src/components/LadderTable.jsx` — full table with mini bars (replaces Ladder)
+  - `frontend/src/components/AttributionPanel.jsx` — redesigned cause card + evidence chain
+  - `frontend/src/components/TimelineStrip.jsx` — timeline (updated styling)
+  - `frontend/src/components/ExclusionsPanel.jsx` — accordion with bar chart (replaces Exclusions)
+  - `frontend/src/components/ServiceMap.jsx` — নতুন SVG service dependency map
+  - `frontend/src/components/EvidencePage.jsx` — নতুন tabbed evidence explorer
+  - `frontend/src/pages/OverviewPage.jsx` — Overview page assembly
+  - `frontend/src/pages/IncidentsPage.jsx` — Incidents page
+  - `frontend/src/pages/SloPage.jsx` — SLO & Error Budgets page
+  - `frontend/src/pages/ServiceMapPage.jsx` — Service Map page
+  - `frontend/src/pages/EvidencePageRoute.jsx` — Evidence Explorer route
+  - পুরনো files মুছেছি: `SloPanel.jsx`, `KeyNumbers.jsx`, `Ladder.jsx`, `LifecycleBar.jsx`, `IncidentBanner.jsx`, `Exclusions.jsx`
+
+- **কীভাবে চালাব / টেস্ট করব:**
+  ```bash
+  cd /Users/abdurrahmanmamun/Sentinal-Lab
+  uvicorn backend.api.main:app --reload --port 8000   # terminal 1
+  cd frontend && npm run dev                           # terminal 2 → http://localhost:5173
+  npm run build                                        # production build (0 warnings, 35 modules)
+  .venv/bin/python -m pytest -q                        # 77 passed, 10 skipped
+  ```
+
+- **জাজ জিজ্ঞেস করলে:** "Left sidebar-এ ৫টা active page — Overview, Incidents, Service Map, SLO, Evidence Explorer। Scenario selector top bar-এ; A–H সব কাজ করে। Dark mode toggle উপরে ডানে। Scenario H-তে NEEDS_REVIEW badge, কোনো cause card নেই, missing evidence warning দেখা যায়। সব সংখ্যা আগের মতো backend API থেকে আসছে — কোনো fabrication নেই। Backend tests 77/77 pass।"
+
+- **এখনো বাকি / সমস্যা:** Service map-এ node positions hardcoded (fixture-এর service list থেকে dynamic layout R3-এ করা যাবে)। Remediation/Agent/Audit/Settings pages "soon" label দিয়ে disabled — R4–R17 আসলে enable হবে। Dark mode-এ SVG service map text color CSS variable-dependent, কিছু browser-এ SVG fill inheritance কাজ নাও করতে পারে।
+
 ### 2026-12-04 15:02 (+06:00) — Step 0 + Task 1: back-end foundation এবং R1
 
 - **কী করেছি:** চার স্তরের back-end ফোল্ডার (`core`, `ports`, `adapters`, `api`), Python venv এবং `requirements.txt` বানিয়েছি। `problem/starter/config/slo.example.yaml` কপি করে `config/slo.yaml` বানিয়েছি, যাতে objective, exclusion rule আর burn-rate ladder সব configuration থেকে আসে, কোডে লেখা না থাকে। Fixture adapter `fixtures/corrected/` থেকে আটটা scenario (A–H) লোড করে, আর `core`-এ pure function হিসেবে R1 হিসাব করে: প্রতিটা exclusion rule কত request সরাল, সব rule সহ SLI, প্রতিটা rule বাদ দিলে SLI কেমন হতো, error budget, প্রতিটা ladder tier-এর long/short burn rate, আর single-window burn rate। ৩৯টা pytest এর মধ্যে ৩৬টা pass, ৩টা skip (যে scenario-র corrected burn rate দেওয়া নেই)।
@@ -126,3 +169,57 @@
   ```
 - **জাজ জিজ্ঞেস করলে:** "উপরের বাক্যটাই পুরো ইনসিডেন্ট — কোডে লেখা নয়, প্রতিটা শব্দ API ফিল্ড থেকে আসে; তাই fixture বদলালেও মিথ্যা হয় না। তারপর ক্রমে দেখা যায় cause error-এর আগে, burn কত গুণ, ladder fire করেছে কি না, আর কোন evidence দিয়ে attribution হল। H-এর মতো case-এ cause বানানো হয় না — লাল বর্ডার আর missing evidence দেখানো হয়।"
 - **এখনো বাকি / সমস্যা:** backend/API/tests কিছুই বদলানো হয়নি (নির্দেশ অনুযায়ী)। পুরোনো `SloPanel.jsx` আর import হয় না, ফাইলটা এখনো ডিস্কে আছে। Lifecycle-এর Attributing/Plan/Execute ধাপগুলো backend-এ এখনো বাস্তব নয়, তাই faded দেখানো হয়। Google Fonts ইন্টারনেট দরকার; না পেলে system font-এ পড়া যাবে।
+
+### 2026-12-04 17:45 (+06:00) — রেফারেন্সের মতো dashboard design
+
+- **কী করেছি:** দেওয়া dashboard ছবির মতো হালকা ধূসর sidebar, বড় গোলাকার সাদা workspace, orange accent, চারটি stat card, area chart, donut chart এবং নিচে table ও quick review সাজিয়েছি। Search, scenario selector, refresh, dark mode, sidebar collapse, alert filter/sort এবং evidence search কাজ করে। Incident headline, attribution, lifecycle, timeline ও exclusions এখনো দেখা যায়; dashboard-এর নিচে details খুললেই আগের তথ্য পাওয়া যাবে। Scenario URL-এ থাকে, তাই reload করলেও নির্বাচিত scenario থাকে।
+- **কেন করেছি:** ব্যবহারকারীর দেওয়া visual reference-এর সঙ্গে frontend মিলিয়েছি, এবং R1/R2-এর আসল SLO ও attribution তথ্য দিয়েই design পূর্ণ করেছি। API-তে historical time series নেই, তাই area chart-এ আসল short/long alert-window burn তুলনা করা হয়েছে; বানানো historical trend দেখানো হয়নি। Donut-এ সফল request, user-visible failure এবং excluded request-এর আসল অনুপাত দেখায়।
+- **কোন ফাইল:**
+  - `frontend/src/App.jsx` — নতুন sidebar/content shell, refresh, scenario URL এবং page navigation।
+  - `frontend/src/index.css` — reference অনুযায়ী light/dark palette, cards, charts, tables ও responsive layout।
+  - `frontend/src/components/Icon.jsx` — reusable SVG icons।
+  - `frontend/src/components/Sidebar.jsx` — branding, navigation, connection status, theme control ও collapse।
+  - `frontend/src/components/TopBar.jsx` — welcome header, page search, notification navigation ও scenario selector।
+  - `frontend/src/components/KpiRow.jsx` — API থেকে চারটি stat card ও evaluated burn-এর ছোট visuals।
+  - `frontend/src/pages/OverviewPage.jsx` — interactive burn chart, request donut, alert table, searchable quick review ও incident details।
+  - `frontend/src/components/ExclusionsPanel.jsx` — disclosure-এর accessible state ও ছোট পর্দায় table scrolling।
+  - `frontend/src/pages/IncidentsPage.jsx` — ছোট পর্দায় table horizontal scrolling।
+  - `frontend/src/pages/SloPage.jsx` — ছোট পর্দায় budget table horizontal scrolling।
+  - `frontend/public/favicon.svg` — sidebar-এর সঙ্গে মিলিয়ে orange brand mark।
+  - `frontend/index.html` — dashboard description metadata।
+- **কীভাবে চালাব / টেস্ট করব:**
+  ```bash
+  cd /Users/abdurrahmanmamun/Sentinal-Lab
+  .venv/bin/python -m uvicorn backend.api.main:app --reload --port 8000
+  # আলাদা terminal:
+  cd /Users/abdurrahmanmamun/Sentinal-Lab/frontend
+  npm run dev
+  # খুলুন: http://localhost:5173
+  npm run build
+  # repository root থেকে:
+  .venv/bin/python -m pytest -q
+  ```
+  Production build পাস করেছে; backend test ফল 77 passed, 10 skipped। Local headless browser-এ A–H scenario-র error rate ও donut total API-এর সঙ্গে মিলেছে। Chart selector, keyboard focus, alert filter/sort, evidence search, page search, theme persistence, collapse/expand, scenario persistence, refresh, details এবং API failure/retry পরীক্ষা করা হয়েছে; কোনো JavaScript page error পাওয়া যায়নি। পাঁচটি page 320/390/768/1024/1200/1440px viewport-এ page-এর বাইরে horizontal overflow ছাড়া চলে। Light, dark ও mobile screenshot দেখে layout যাচাই করেছি। Browser smoke script এবং screenshots `/tmp/sentinal-dashboard-qa/`-এ রাখা আছে; script চালাতে `node /tmp/sentinal-dashboard-qa/smoke.mjs`।
+- **জাজ জিজ্ঞেস করলে:** “ছবির মতো পরিচ্ছন্ন dashboard, কিন্তু প্রতিটি মূল সংখ্যা API থেকে আসে। Chart-এ window comparison স্পষ্ট লেখা আছে, আর evidence না থাকলে review status-ই দেখানো হয়।”
+- **এখনো বাকি / সমস্যা:** Remediation, agent activity ও audit history আগের মতো disabled/soon; সেগুলোর backend workflow এই design task-এর মধ্যে যোগ করা হয়নি। Backend/API বা problem pack বদলানো হয়নি। Google Fonts না এলে system font ব্যবহৃত হবে।
+
+### 2026-12-04 18:22 (+06:00) — Desktop dashboard এক screen-এ রাখা ও বাইরের gap কমানো
+
+- **কী করেছি:** Workspace-এর বাইরের gap ৮px করেছি এবং আগের maximum width সরিয়েছি, তাই screen-এর দুই পাশের জায়গা বেশি ব্যবহার হয়। Desktop-এ browser-এর height অনুযায়ী header, stat cards, charts এবং নিচের panels ছোট-বড় হয়; 1280×677 viewport-এ পুরো মূল dashboard scroll ছাড়াই দেখা যায়। Incident details ও exclusion controls পাশাপাশি রেখেছি; ছোট height-এ donut-এর পাশে legend দেখায়।
+- **কেন করেছি:** ব্যবহারকারী চেয়েছেন container নিচে চলে না যাক এবং পাশের border-এর gap কম থাকুক। R1/R2-এর তথ্য কেটে বা লুকিয়ে scroll বন্ধ না করে layout-এর spacing ও panel size কমিয়েছি।
+- **কোন ফাইল:**
+  - `frontend/src/index.css` — ৮px outer gap, viewport অনুযায়ী desktop height, compact header/cards/charts/table এবং ছোট height-এর অতিরিক্ত spacing rules।
+  - `frontend/src/App.jsx` — overview-এর নিজস্ব layout class।
+  - `frontend/src/pages/OverviewPage.jsx` — নিচের দুইটি details control-এর shared layout container।
+- **কীভাবে চালাব / টেস্ট করব:**
+  ```bash
+  cd /Users/abdurrahmanmamun/Sentinal-Lab/frontend
+  npm run dev
+  npm run build
+  # local browser checks:
+  node /tmp/sentinal-dashboard-qa/compact.mjs
+  node /tmp/sentinal-dashboard-qa/smoke.mjs
+  ```
+  খুলুন `http://localhost:5173/?scenario=H`। Browser-এ 1100×600, 1366×600, 1280×677, 1440×750, 1536×864 ও 1920×1080-এ document, dashboard content, charts এবং table-এ vertical overflow নেই; সব alert row দেখা যায়। Production build পাস করেছে।
+- **জাজ জিজ্ঞেস করলে:** “Desktop dashboard browser-এর available height ব্যবহার করে, তাই মূল overview এক screen-এ থাকে; incident details খুললে অতিরিক্ত তথ্য স্বাভাবিকভাবে scroll করে দেখা যায়।”
+- **এখনো বাকি / সমস্যা:** Mobile ও ছোট tablet-এ পড়ার সুবিধার জন্য আগের মতো vertical scrolling আছে। Desktop-এ details ইচ্ছা করে খুললে এবং অন্য বিস্তারিত page-এ অতিরিক্ত content থাকলে workspace-এর ভেতরে scrolling হয়।

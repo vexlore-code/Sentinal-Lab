@@ -1,35 +1,100 @@
 import { useEffect, useState } from 'react'
 import { getJson } from './api'
-import LifecycleBar from './components/LifecycleBar'
-import IncidentBanner from './components/IncidentBanner'
-import TimelineStrip from './components/TimelineStrip'
-import KeyNumbers from './components/KeyNumbers'
-import Ladder from './components/Ladder'
-import AttributionPanel from './components/AttributionPanel'
-import Exclusions from './components/Exclusions'
-import { dateShort } from './lib/format'
+import Sidebar from './components/Sidebar'
+import { TopBar } from './components/TopBar'
+import OverviewPage from './pages/OverviewPage'
+import IncidentsPage from './pages/IncidentsPage'
+import SloPage from './pages/SloPage'
+import ServiceMapPage from './pages/ServiceMapPage'
+import EvidencePageRoute from './pages/EvidencePageRoute'
+import Icon from './components/Icon'
 
-function Message({ title, children, action }) {
+function PlaceholderPage({ title, description }) {
   return (
-    <section className="border-y border-line bg-surface px-5 py-4">
-      <h2 className="text-[18px] font-semibold">{title}</h2>
-      <div className="mt-1 text-[16px] text-muted">{children}</div>
-      {action}
-    </section>
+    <div className="card flex h-64 flex-col items-center justify-center gap-2 text-center">
+      <p className="text-[16px] font-semibold text-[var(--color-ink)]">
+        {title}
+      </p>
+      <p className="max-w-md text-[13.5px] text-[var(--color-muted)]">
+        {description}
+      </p>
+      <span className="mt-2 rounded-full border border-[var(--color-line)] px-3 py-1 text-[12px] text-[var(--color-muted)]">
+        Not yet built — arrives with R3–R17
+      </span>
+    </div>
+  )
+}
+
+function ErrorBanner({ message, onRetry }) {
+  return (
+    <div className="card border-[var(--color-bad)]/40 bg-[var(--color-bad-2)] px-5 py-4">
+      <p className="font-semibold text-[var(--color-bad)]">
+        Backend not reachable
+      </p>
+      <p className="mt-1 text-[13.5px] text-[var(--color-ink-2)]">{message}</p>
+      <p className="mt-1 text-[13px] text-[var(--color-muted)]">
+        Start it with{' '}
+        <span className="font-mono">
+          uvicorn backend.api.main:app --reload --port 8000
+        </span>
+      </p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="mt-3 rounded-md border border-[var(--color-bad)]/40 bg-[var(--color-surface)] px-3 py-1.5 text-[13.5px] font-medium text-[var(--color-bad)]"
+      >
+        Try again
+      </button>
+    </div>
   )
 }
 
 export default function App() {
   const [scenarios, setScenarios] = useState([])
   const [selected, setSelected] = useState(
-    () => new URLSearchParams(window.location.search).get('scenario')?.toUpperCase() || '',
+    () =>
+      new URLSearchParams(window.location.search)
+        .get('scenario')
+        ?.toUpperCase() || '',
   )
   const [slo, setSlo] = useState(null)
   const [attribution, setAttribution] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
+  const [page, setPage] = useState('overview')
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [theme, setTheme] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('theme') || 'light'
+    }
+    return 'light'
+  })
+  const [health, setHealth] = useState(null)
 
+  useEffect(() => {
+    if (!selected) return
+    const url = new URL(window.location.href)
+    url.searchParams.set('scenario', selected)
+    window.history.replaceState(null, '', url)
+  }, [selected])
+
+  // Apply theme class to <html>
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+    localStorage.setItem('theme', theme)
+  }, [theme])
+
+  const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
+
+  // Check health
+  useEffect(() => {
+    getJson('/health')
+      .then(() => setHealth('ok'))
+      .catch(() => setHealth('down'))
+  }, [reloadKey])
+
+  // Load scenario list
   useEffect(() => {
     let cancelled = false
     getJson('/scenarios')
@@ -49,6 +114,7 @@ export default function App() {
     }
   }, [reloadKey])
 
+  // Load selected scenario
   useEffect(() => {
     if (!selected) return undefined
     let cancelled = false
@@ -58,10 +124,10 @@ export default function App() {
       getJson(`/scenarios/${selected}/slo`),
       getJson(`/scenarios/${selected}/attribution`),
     ])
-      .then(([sloBody, attributionBody]) => {
+      .then(([sloBody, attrBody]) => {
         if (cancelled) return
         setSlo(sloBody)
-        setAttribution(attributionBody)
+        setAttribution(attrBody)
         setLoading(false)
       })
       .catch((err) => {
@@ -75,68 +141,126 @@ export default function App() {
     }
   }, [selected, reloadKey])
 
+  function renderPage() {
+    if (error)
+      return (
+        <ErrorBanner
+          message={error}
+          onRetry={() => setReloadKey((k) => k + 1)}
+        />
+      )
+    if (loading || !slo || !attribution) {
+      return (
+        <div className="card flex h-64 items-center justify-center gap-3 text-[var(--color-muted)]">
+          <span className="animate-spin">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+            </svg>
+          </span>
+          <span className="text-[14px]">Loading scenario {selected}…</span>
+        </div>
+      )
+    }
+    switch (page) {
+      case 'overview':
+        return (
+          <OverviewPage slo={slo} attribution={attribution} setPage={setPage} />
+        )
+      case 'incidents':
+        return <IncidentsPage slo={slo} attribution={attribution} />
+      case 'service-map':
+        return <ServiceMapPage slo={slo} attribution={attribution} />
+      case 'slo':
+        return <SloPage slo={slo} />
+      case 'evidence':
+        return <EvidencePageRoute attribution={attribution} />
+      default:
+        return (
+          <PlaceholderPage
+            title={
+              page.charAt(0).toUpperCase() + page.slice(1).replace(/-/g, ' ')
+            }
+            description="This module is not yet implemented — it will be added with the corresponding R-stage."
+          />
+        )
+    }
+  }
+
+  const PAGE_TITLES = {
+    overview: 'Highlights',
+    incidents: 'Incidents',
+    'service-map': 'Service map',
+    slo: 'SLO & Error budgets',
+    evidence: 'Evidence explorer',
+  }
+
   return (
-    <div className="mx-auto max-w-[1280px] px-6 pb-14 pt-4">
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 pb-3">
-        <div className="flex items-baseline gap-4">
-          <h1 className="text-[21px] font-semibold">Incident console</h1>
-          <p className="text-[16px] text-muted">CHA-BAGAN OPS AI, payments team</p>
+    <div className="app-backdrop">
+      <a className="skip-link" href="#main-content">
+        Skip to dashboard
+      </a>
+      <div className="app-shell">
+        <Sidebar
+          activePage={page}
+          setPage={setPage}
+          collapsed={sidebarCollapsed}
+          setCollapsed={setSidebarCollapsed}
+          theme={theme}
+          toggleTheme={toggleTheme}
+          health={health}
+        />
+        <div className="app-main">
+          <TopBar
+            scenarios={scenarios}
+            selected={selected}
+            setSelected={setSelected}
+            health={health}
+            slo={slo}
+            setPage={setPage}
+          />
+          <main
+            id="main-content"
+            className={`main-content ${page === 'overview' ? 'overview-content' : ''}`}
+            tabIndex={-1}
+          >
+            <div className="page-heading">
+              <h2>{PAGE_TITLES[page] || page}</h2>
+              {slo && (
+                <span className="window-caption">
+                  Scenario {slo.scenario} · {slo.window.start.slice(0, 10)} ·{' '}
+                  {slo.window.start.slice(11, 16)}–
+                  {slo.window.end.slice(11, 16)}
+                </span>
+              )}
+              <button
+                type="button"
+                className="button refresh-button"
+                onClick={() => setReloadKey((k) => k + 1)}
+                disabled={loading}
+              >
+                <Icon
+                  name="refresh"
+                  size={15}
+                  className={loading ? 'animate-spin' : ''}
+                />
+                {loading ? 'Refreshing…' : 'Refresh data'}
+              </button>
+            </div>
+            {renderPage()}
+            <footer className="main-footer">
+              <span>CHA-BAGAN OPS AI</span>
+              <span>Clarity at every stage of the incident.</span>
+            </footer>
+          </main>
         </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          {slo && <p className="text-[16px] text-muted">{dateShort(slo.window.start)}</p>}
-          <label className="flex items-center gap-2 text-[16px]">
-            <span className="text-muted">Scenario</span>
-            <select
-              className="rounded border border-line bg-surface px-2 py-1 text-[16px] text-ink"
-              value={selected}
-              onChange={(event) => setSelected(event.target.value)}
-              disabled={scenarios.length === 0}
-            >
-              {scenarios.length === 0 && <option>Loading…</option>}
-              {scenarios.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.id} — {item.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </header>
-
-      {error && (
-        <Message
-          title="The backend is not reachable"
-          action={
-            <button
-              type="button"
-              className="mt-3 rounded border border-bad/50 bg-surface px-3 py-1.5 text-[16px] font-medium text-bad"
-              onClick={() => setReloadKey((key) => key + 1)}
-            >
-              Try again
-            </button>
-          }
-        >
-          <p>{error}</p>
-          <p className="mt-1">
-            Start it with{' '}
-            <span className="font-mono">uvicorn backend.api.main:app --reload --port 8000</span>.
-          </p>
-        </Message>
-      )}
-
-      {loading && !error && <Message title="Loading">Reading the indicator and attribution…</Message>}
-
-      {!loading && !error && slo && attribution && (
-        <main className="space-y-4">
-          <IncidentBanner slo={slo} attribution={attribution} />
-          <LifecycleBar status={attribution.status} />
-          <TimelineStrip attribution={attribution} window={slo.window} />
-          <KeyNumbers slo={slo} />
-          <Ladder slo={slo} />
-          <AttributionPanel attribution={attribution} />
-          <Exclusions slo={slo} />
-        </main>
-      )}
+      </div>
     </div>
   )
 }
