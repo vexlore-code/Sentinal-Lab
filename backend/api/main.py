@@ -267,17 +267,16 @@ async def validation_error_handler(_request: Request, error: RequestValidationEr
     )
 
 
-def _rules_based_pir(incident: dict, history: dict) -> str:
+def _rules_based_pir(incident: dict, history: list[dict]) -> str:
     """Fallback PIR built from structured incident data when Claude API is unavailable."""
-    events = history.get("events") or []
     timeline_lines = [
-        f"  - [{e.get('timestamp', '')}] {e.get('event', '')}: {e.get('note', '') or e.get('reason', '')}"
-        for e in events
+        f"  - [{e.get('at', '')}] {e.get('event_type', '')}: {e.get('note', '')}"
+        for e in history
     ]
     timeline = "\n".join(timeline_lines) or "  - (no events recorded)"
 
     actions = incident.get("plan", {}).get("actions") or []
-    succeeded = [a for a in actions if a.get("status") == "DONE"]
+    succeeded = [a for a in actions if a.get("executed")]
     failed = [a for a in actions if a.get("status") == "FAILED"]
 
     action_items = []
@@ -289,7 +288,7 @@ def _rules_based_pir(incident: dict, history: dict) -> str:
     return f"""## Post-Incident Review (rules-based fallback — AI unavailable)
 
 ### 1. Summary
-Incident {incident.get("id", "")} in scenario {incident.get("scenario", "unknown")} reached status {incident.get("status", "unknown")}.
+Incident {incident.get("incident_id", "")} in scenario {incident.get("scenario", "unknown")} reached status {incident.get("status", "unknown")}.
 Failure mode: {incident.get("failure_mode", "unknown")}. Mechanism: {incident.get("mechanism", "unknown")}.
 {incident.get("summary", "") or "No summary available."}
 
@@ -305,7 +304,7 @@ Error budget consumed. Consult /slo for exact burn-rate figures.
 
 ### 5. What Went Well
 - {len(succeeded)} of {len(actions)} recovery actions completed successfully.
-- Incident lifecycle (observe → attribute → plan → execute → verify → close) followed.
+- Current incident status: {incident.get("status", "unknown")}.
 
 ### 6. What Went Wrong
 - {len(failed)} action(s) failed during recovery.
@@ -325,13 +324,13 @@ async def post_incident_review(incident_id: str, request: Request):
     history = service.history(incident_id)
 
     history_text = "\n".join(
-        f"[{e.get('timestamp', '')}] {e.get('event', '')} — {e.get('note', '') or e.get('reason', '')}"
-        for e in (history.get("events") or [])
+        f"[{e.get('at', '')}] {e.get('event_type', '')} — {e.get('note', '')}"
+        for e in history
     )
 
     prompt = f"""You are writing a post-incident review (PIR) for an SRE team.
 
-Incident ID: {incident.get("id", incident_id)}
+Incident ID: {incident.get("incident_id", incident_id)}
 Scenario: {incident.get("scenario", "unknown")}
 Status: {incident.get("status", "unknown")}
 Failure mode: {incident.get("failure_mode", "unknown")}
@@ -432,14 +431,15 @@ def platform_status(request: Request):
         status_counts[s] = status_counts.get(s, 0) + 1
 
     # Action outcome counts
-    action_success = sum(1 for a in actions if a.get("status") == "DONE")
+    action_success = sum(1 for a in actions if a.get("executed"))
     action_failed = sum(1 for a in actions if a.get("status") == "FAILED")
     action_pending = sum(
-        1 for a in actions if a.get("status") in ("PENDING", "AWAITING_APPROVAL")
+        1 for a in actions
+        if not a.get("executed") and a.get("decision") in ("ALLOWED", "HELD_FOR_APPROVAL")
     )
 
     total_incidents = len(incidents)
-    closed = status_counts.get("CLOSED", 0)
+    closed = status_counts.get("RESOLVED", 0)
     open_count = total_incidents - closed
 
     # Burn rate summary across all scenarios (best-effort: read from last SLO evaluation)

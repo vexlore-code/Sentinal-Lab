@@ -16,7 +16,7 @@ if [ ! -f ".venv/bin/python" ]; then
 fi
 
 echo "[setup] installing Python deps..."
-.venv/bin/pip install -q "fastapi==0.115.6" "uvicorn[standard]" pyyaml pydantic anthropic pytest
+.venv/bin/python -m pip install -q -r requirements.txt
 
 # Frontend deps
 if [ ! -d "frontend/node_modules" ]; then
