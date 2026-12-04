@@ -64,6 +64,7 @@ def analysis_bundle(fixture, incident, policy, task="analysis", history=()):
         "known_fields": sorted({str(r.get("field")) for r in revisions}),
         "known_commits": sorted({str(r.get("commit_sha")) for r in revisions}),
         "history": list(history)[-int(cfg["max_history_events"]):] if task == "pir" else [],
+        "operator_review": _bounded(incident.get("analysis_review"), int(cfg["max_record_characters"])),
     }
     # Discard extra quoted records before exceeding the provider budget; preserve claim keys.
     limit = int(cfg["max_input_characters"])

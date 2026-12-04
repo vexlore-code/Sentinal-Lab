@@ -54,7 +54,7 @@ class NeedsReview(IncidentState):
 
 
 class Planning(IncidentState):
-    destinations = ("AWAITING_APPROVAL", "EXECUTING", "ESCALATED")
+    destinations = ("AWAITING_APPROVAL", "EXECUTING", "ESCALATED", "NEEDS_REVIEW")
 
 
 class AwaitingApproval(IncidentState):

@@ -19,6 +19,47 @@ class SettingsUpdate(BaseModel):
     kill_switch: bool | None = None
 
 
+class ReviewInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+    actor: str = Field(min_length=1, max_length=200)
+    role: str = Field(min_length=1, max_length=100)
+    note: str = Field(min_length=1, max_length=4000)
+    change_intent: Literal["likely_mistake", "deliberate_mitigation", "unclear"] | None = None
+    candidate_change_id: str | None = Field(default=None, max_length=200)
+    object_kind: str | None = Field(default=None, max_length=100)
+    object_name: str | None = Field(default=None, max_length=200)
+    field: str | None = Field(default=None, max_length=300)
+
+
+@router.post("/incidents/{incident_id}/analysis/accept")
+def accept_analysis(incident_id: str, body: ReviewInput, request: Request):
+    return request.app.state.incidents.review_analysis(incident_id, body.actor, body.role, body.note)
+
+
+@router.post("/incidents/{incident_id}/analysis/correct")
+def correct_analysis(incident_id: str, body: ReviewInput, request: Request):
+    return request.app.state.incidents.review_analysis(incident_id, body.actor, body.role, body.note, body.change_intent, correct=True)
+
+
+def attribution_review(incident_id, body, state, correct):
+    incident = state.incidents.get(incident_id)
+    fixture = state.fixture_repository.load(incident["scenario"])
+    _, attribution, impact = analyze(fixture, load_slo_config(state.repo_root / "config/slo.yaml"),
+                                     load_attribution_config(state.repo_root / "config/attribution.yaml"), state.incidents.policy)
+    return state.incidents.review_attribution(incident_id, body.actor, body.role, body.note, fixture, attribution, impact,
+                                              body.candidate_change_id, body.object_kind, body.object_name, body.field, correct)
+
+
+@router.post("/incidents/{incident_id}/attribution/confirm")
+def confirm_attribution(incident_id: str, body: ReviewInput, request: Request):
+    return attribution_review(incident_id, body, request.app.state, False)
+
+
+@router.post("/incidents/{incident_id}/attribution/correct")
+def correct_attribution(incident_id: str, body: ReviewInput, request: Request):
+    return attribution_review(incident_id, body, request.app.state, True)
+
+
 @router.get("/agent/settings")
 def get_settings(request: Request):
     return request.app.state.reasoning.settings()

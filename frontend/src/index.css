@@ -11,6 +11,8 @@
 .ai-evidence-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
 .ai-evidence-chips .button { font-family: var(--font-mono, monospace); font-size: 12px; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
 .ai-footnote { font-size: 12px; color: var(--color-muted); margin-top: 12px; }
+.ai-review-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.recovery-dialog select { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); color: var(--color-ink); }
 .ai-intent-context { overflow-wrap: anywhere; }
 @media (max-width: 760px) { .ai-analysis-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; } .ai-analysis-panel { padding: 16px; } }
 

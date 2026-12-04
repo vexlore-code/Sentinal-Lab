@@ -477,6 +477,7 @@ export default function OverviewPage({
   sloResource,
   attributionResource,
   analysisResource,
+  reviewControls,
   impactResource,
   incidentResource,
   historyResource,
@@ -525,7 +526,7 @@ export default function OverviewPage({
         </ResourceState>
       </div>
       <ImpactPanel resource={impactResource} />
-      <AnalysisPanel resource={analysisResource} onOpenEvidence={onOpenEvidence} />
+      <AnalysisPanel resource={analysisResource} onOpenEvidence={onOpenEvidence} controls={reviewControls} />
       <div className="overview-details">
         {(slo?.canary || slo?.shed) && (
           <details className="incident-details scenario-context">

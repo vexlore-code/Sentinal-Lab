@@ -13,6 +13,7 @@ import AuditHistoryPage from './pages/AuditHistoryPage'
 import ResourceState from './components/ResourceState'
 import { Modal } from './components/DecisionDialog'
 import Icon from './components/Icon'
+import HumanReview from './components/HumanReview'
 
 export default function App() {
   const [selected, setSelected] = useState(
@@ -115,6 +116,7 @@ export default function App() {
             sloResource={slo}
             attributionResource={attribution}
             analysisResource={analysis}
+            reviewControls={<HumanReview incident={incident.data} analysis={analysis.data} attribution={attribution.data} identity={identity} onIdentity={setIdentity} onChange={value => { onIncidentChange(value); attribution.reload(); analysis.reload() }} />}
             impactResource={impact}
             incidentResource={incident}
             historyResource={history}

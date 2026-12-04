@@ -530,3 +530,12 @@
 - **কীভাবে চালাব / টেস্ট করব:** `.venv/bin/python -m pytest -q` — 131 pass/10 skip; `npm --prefix frontend run build` pass। Rules ও mocked failure দিয়ে tests চলে; কোনো key/network লাগে না।
 - **জাজ জিজ্ঞেস করলে:** Model logs/diffs/cited records থেকে narrative, intent ও owner assessment দেয়; structured claims evidence ও deterministic attribution-এর সঙ্গে না মিললে reject হয়। Rules/safety chain-ই execution অনুমতি দেয়।
 - **এখনো বাকি / সমস্যা:** Live model result এখনো মাপা হয়নি; operator correction, raw evidence dialog ও agent controls পরের phases-এ। PIR artifact persisted হয়, compatibility রক্ষায় PIR call পুরোনো incident history বদলায় না।
+
+
+### 2026-12-05 04:54 (+06:00) — Phase 2: human review ও correction
+- **কী করেছি:** analysis Accept/Correct ও attribution Confirm/Correct API এবং dashboard dialog যোগ করেছি। প্রতিটি সিদ্ধান্তে person/role/rationale/before-after history থাকে; correction পরের rules analysis-এ ব্যবহৃত হয়।
+- **কেন করেছি:** NEEDS_REVIEW থেকে evidenced candidate বেছে ATTRIBUTING→ATTRIBUTED→PLANNING যাওয়া যায়; নতুন plan-এ নতুন action IDs ও fresh approval লাগে। Unknown target ও nonhuman role refuse হয়; original missing-evidence তথ্য লুকানো হয় না।
+- **কোন ফাইল:** backend/core/incidents.py ও lifecycle.py; backend/ports/incident.py; attribution_loader.py, reasoning_input.py, rules_reasoning.py; backend/api/main.py ও reasoning.py; frontend HumanReview/AnalysisPanel/App/Overview/index.css; tests/test_human_review.py।
+- **কীভাবে চালাব / টেস্ট করব:** pytest 135 pass/10 skip; frontend build pass। Browser-এ AI panel দেখা গেছে, 1366px-এ horizontal overflow নেই।
+- **জাজ জিজ্ঞেস করলে:** মানুষের correction audit-এ থাকে এবং পরের ব্যাখ্যা বদলায়, কিন্তু safety gate বা পুরোনো approval reuse করে না।
+- **এখনো বাকি / সমস্যা:** raw evidence ও agent controls পরের phases; full bounded autonomous agent এখনো তৈরি হয়নি।

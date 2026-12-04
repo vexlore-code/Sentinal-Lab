@@ -11,6 +11,9 @@ def analysis_output(bundle):
     intent = "deliberate_mitigation" if emergency else "unclear"
     reason = ("The revision is explicitly marked as an emergency; ask the recorded operator before changing it."
               if emergency else "A numeric diff does not establish human intent; the author must confirm it.")
+    if bundle.get("operator_review"):
+        intent = bundle["operator_review"]["change_intent"]
+        reason = "Operator review recorded: " + bundle["operator_review"]["note"]
     subject = f"{cause['object']['kind']}/{cause['object']['name']} field {cause['field']}" if cause else "no specific configuration change"
     rate = bundle["indicator"]["error_rate"]
     narrative = (f"The supplied observations show {rate:.2%} user-visible errors and the {attr['mechanism']} mechanism. "

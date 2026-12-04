@@ -17,7 +17,7 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field
 from dotenv import load_dotenv
 
-from backend.adapters.attribution_loader import load_attribution_config
+from backend.adapters.attribution_loader import load_attribution_config, stored_attribution
 from backend.adapters.config_loader import load_slo_config
 from backend.adapters.fixture_loader import FixtureScenarioRepository
 from backend.adapters.telemetry import (
@@ -141,11 +141,15 @@ def scenario_slo(scenario_id: str):
 
 
 @router.get("/scenarios/{scenario_id}/attribution")
-def scenario_attribution(scenario_id: str):
+def scenario_attribution(scenario_id: str, request: Request):
     repo = _repo()
     fixture = _scenario_or_404(repo, scenario_id)
     attribution_config = load_attribution_config(ATTRIBUTION_PATH)
     result = attribute(fixture, attribution_config)
+    with request.app.state.incidents.store.transaction() as tx:
+        saved = tx.find_scenario(fixture.scenario)
+        if saved and saved.get("_operator_attribution"):
+            result = stored_attribution(saved["_attribution"])
     return serialize_attribution(fixture, result)
 
 

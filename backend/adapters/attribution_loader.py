@@ -6,7 +6,16 @@ from pathlib import Path
 
 import yaml
 
-from backend.core.attribution import AttributionConfig
+from backend.core.attribution import AttributionConfig, Attribution, Candidate, EvidenceRef, RuledOut
+
+
+def stored_attribution(raw):
+    return Attribution(**{
+        **raw,
+        "candidates": tuple(Candidate(**value) for value in raw["candidates"]),
+        "evidence": tuple(EvidenceRef(**value) for value in raw["evidence"]),
+        "ruled_out": tuple(RuledOut(**value) for value in raw["ruled_out"]),
+    })
 
 DEFAULT_ATTRIBUTION_PATH = Path("config/attribution.yaml")
 

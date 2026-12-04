@@ -1,8 +1,10 @@
 """Driving incident commands, independent of FastAPI and SQLite."""
 
 from copy import deepcopy
+from dataclasses import asdict, replace
 from backend.core.lifecycle import IncidentError, transition
 from backend.core.planning import build_incident, public_incident
+from backend.core.planning import plan_recovery
 
 
 class IncidentService:
@@ -239,6 +241,73 @@ class IncidentService:
             raise IncidentError(
                 "FORBIDDEN", "An authorized human approval role is required.", 403
             )
+
+    def review_analysis(self, incident_id, actor, role, note, intent=None, correct=False):
+        def operation(tx, incident):
+            self._human(actor, role)
+            records = tx.analyses(incident_id)
+            if not records:
+                raise IncidentError("ANALYSIS_REQUIRED", "Generate an advisory analysis before reviewing it.")
+            latest = records[-1]
+            allowed = ("likely_mistake", "deliberate_mitigation", "unclear")
+            if correct and intent not in allowed:
+                raise IncidentError("INVALID_INPUT", "Choose a supported change intent.", 422)
+            previous = deepcopy(incident.get("analysis_review")) or {"change_intent": latest["output"]["change_intent"]}
+            record = {"analysis_id": latest["analysis_id"], "decision": "corrected" if correct else "accepted",
+                      "change_intent": intent if correct else latest["output"]["change_intent"],
+                      "actor": actor, "role": role, "note": note, "at": self.clock.now()}
+            incident["analysis_review"] = record
+            self.event(tx, incident, "analysis_corrected" if correct else "analysis_accepted", note,
+                       before=previous, after=record, actor=actor, role=role, record_id=latest["analysis_id"])
+            return public_incident(incident)
+        return self.command(incident_id, operation, actor, role)
+
+    def review_attribution(self, incident_id, actor, role, note, fixture, attribution, impact,
+                           candidate_id=None, object_kind=None, object_name=None, field=None, correct=False):
+        def operation(tx, incident):
+            self._human(actor, role)
+            if incident["status"] not in ("NEEDS_REVIEW", "PLANNING", "AWAITING_APPROVAL") or any(a["executed"] for a in incident["plan"]["actions"]):
+                raise IncidentError("REVIEW_REFUSED", "Attribution can only be reviewed before execution; existing recovery history is preserved.")
+            candidates = list(attribution.candidates)
+            if candidate_id:
+                matches = [c for c in candidates if c.change_id == candidate_id]
+            elif object_kind or object_name or field:
+                matches = [c for c in candidates if c.object_kind == object_kind and c.object_name == object_name and c.field == field]
+            elif not correct and candidates:
+                stored = incident["_attribution"]["candidates"]
+                selected_id = stored[0]["change_id"] if stored else candidates[0].change_id
+                matches = [c for c in candidates if c.change_id == selected_id]
+            else:
+                matches = []
+            if not matches:
+                raise IncidentError("UNKNOWN_CANDIDATE", "Choose an evidenced candidate or enter its exact known object and field; invented targets are refused.", 404)
+            chosen = matches[0]
+            updated = replace(attribution, status="ATTRIBUTED", candidates=tuple([chosen] + [c for c in candidates if c != chosen]))
+            previous = {"status": incident["status"], "attribution": deepcopy(incident["_attribution"])}
+            if incident["status"] in ("PLANNING", "AWAITING_APPROVAL"):
+                transition(incident, "NEEDS_REVIEW")
+            transition(incident, "ATTRIBUTING")
+            transition(incident, "ATTRIBUTED")
+            incident["_attribution"] = asdict(updated)
+            incident["_operator_attribution"] = True
+            incident["_impact"] = deepcopy(impact)
+            incident["plan"], incident["_revision"] = plan_recovery(fixture, updated, impact, self.policy)
+            transition(incident, "PLANNING")
+            if any(a["guard"] == "self-heal-ownership" for a in incident["plan"]["actions"]):
+                transition(incident, "ESCALATED")
+                incident["evidence_bundle"] = self.evidence_bundle(incident)
+            elif any(a["decision"] == "HELD_FOR_APPROVAL" for a in incident["plan"]["actions"]):
+                transition(incident, "AWAITING_APPROVAL")
+            review = {"decision": "corrected" if correct else "confirmed", "candidate_change_id": chosen.change_id,
+                      "actor": actor, "role": role, "note": note, "at": self.clock.now()}
+            incident["attribution_review"] = review
+            self.event(tx, incident, "attribution_corrected" if correct else "attribution_confirmed", note,
+                       before=previous, after={"status": incident["status"], "attribution": incident["_attribution"], **review},
+                       actor=actor, role=role, record_id=chosen.change_id)
+            self.event(tx, incident, "plan_proposed", "Replanned from the human-reviewed attribution; previous approval cannot authorize new arguments.",
+                       after={"status": incident["status"]}, actor=actor, role=role)
+            return public_incident(incident)
+        return self.command(incident_id, operation, actor, role)
 
     def _assess(self, incident, action):
         from backend.core.safety import SafetyChain, SafetyContext

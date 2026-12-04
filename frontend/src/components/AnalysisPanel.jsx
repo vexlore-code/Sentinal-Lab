@@ -6,7 +6,7 @@ const intentLabel = {
   unclear: 'Intent unclear',
 }
 
-export default function AnalysisPanel({ resource, onOpenEvidence }) {
+export default function AnalysisPanel({ resource, onOpenEvidence, controls }) {
   const result = resource?.data
   const output = result?.output
   return (
@@ -48,6 +48,7 @@ export default function AnalysisPanel({ resource, onOpenEvidence }) {
             {output.cited_evidence_ids.map(id => <button key={id} className="button evidence-id" onClick={() => onOpenEvidence?.({ kind: 'all', query: id })}>{id}</button>)}
           </div>
           <p className="ai-footnote">Rules and safety guards decide what may run. This explanation cannot grant approval or weaken a refusal.</p>
+          {controls}
         </section>
       )}
     </ResourceState>
