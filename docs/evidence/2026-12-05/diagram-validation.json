@@ -1,0 +1,22 @@
+[
+  {
+    "index": 0,
+    "type": "C4Context",
+    "ok": true
+  },
+  {
+    "index": 1,
+    "type": "C4Container",
+    "ok": true
+  },
+  {
+    "index": 2,
+    "type": "flowchart TB",
+    "ok": true
+  },
+  {
+    "index": 3,
+    "type": "sequenceDiagram",
+    "ok": true
+  }
+]

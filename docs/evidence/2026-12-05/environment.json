@@ -1,0 +1,41 @@
+{
+  "timestamp": "2026-12-05T03:32:50.589983+06:00",
+  "source_commit": "35f6aca94f2765e9167ed096ef339115e15ec400",
+  "machine": "x86_64",
+  "os_release": "PRETTY_NAME=\"Ubuntu 26.04.1 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"26.04\"\nVERSION=\"26.04.1 LTS (Resolute Raccoon)\"\nVERSION_CODENAME=resolute\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=resolute\nLOGO=ubuntu-logo\n",
+  "kernel": "7.0.0-44-generic",
+  "python": "3.14.4",
+  "node": "v24.23.0",
+  "npm": "11.21.3",
+  "sqlite": "3.46.1",
+  "fixture_seed": 20261203,
+  "workload": "Corrected A-H snapshot replay, no load benchmark",
+  "server_port": 18080,
+  "database": "Temporary SQLite, discarded after measurements",
+  "live_objective_change": "Temporary YAML copy, repository config unchanged",
+  "anthropic_key": "Empty in evidence server; no model call made",
+  "package_versions": {
+    "fastapi": "0.115.6",
+    "uvicorn": "0.55.0",
+    "pydantic": "2.14.4",
+    "PyYAML": "6.0.4",
+    "anthropic": "2.17.0",
+    "pytest": "9.2.0",
+    "httpx": "0.29.0",
+    "prometheus-client": "0.26.0",
+    "opentelemetry-api": "1.46.0",
+    "opentelemetry-sdk": "1.46.0",
+    "opentelemetry-instrumentation-fastapi": "0.67b0"
+  },
+  "fixture_sha256": {
+    "index.json": "2d00f1eb04a85df3ee49cea09dede040b4fd57b1eeedb7b0bff628442e9bda64",
+    "scenario-A.compact.json": "6360e131aa3c28e6dbe564c0268c7a2acd0f1c099e0be56a6f0a3a836f0f0ea7",
+    "scenario-B.compact.json": "1cc7ad0310c6ef778fd2633f397ff54d724af955857a40bd8bc0079722bc0a43",
+    "scenario-C.compact.json": "4fc247a651ffa4f368f6a02de5982ebe6212511ced28e8ba62dea1716bbc5952",
+    "scenario-D.compact.json": "4645e354be17a8d4bebcbb7e39a972d10e1cc92a99f4455b95d83236fd88be22",
+    "scenario-E.compact.json": "ad9ea291cc4094f2739b45333c4a990289f8b25daa56ecc94cbdb6fe0d74f449",
+    "scenario-F.compact.json": "f9b6e65a1ab62984b778c681a376c19dffd7b114f3fdfeeac5acca166800833a",
+    "scenario-G.compact.json": "4c1e21b788f518841ca860066600978dc4bc73a06682df96c225be5618e1cac7",
+    "scenario-H.compact.json": "abaa1ef1321588bc139a16b01857abc3718a8eac23507a4f87937884b5602511"
+  }
+}

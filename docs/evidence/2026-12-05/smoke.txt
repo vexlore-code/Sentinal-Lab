@@ -1,0 +1,11 @@
+{
+  "A": "RESOLVED",
+  "A_budget_consumed": 0.01643518518518517,
+  "F": "AWAITING_APPROVAL",
+  "F_human_age_minutes": 22.0,
+  "G": "ESCALATED",
+  "H": "ESCALATED",
+  "H_observed_error_rate": 0.6568,
+  "simulation": "simulated",
+  "demo_store": "reseeded for a fresh demo"
+}

@@ -1,0 +1,14 @@
+
+> frontend@0.0.0 build
+> vite build
+
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 47 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.98 kB │ gzip:  0.52 kB
+dist/assets/index-DUYiCLPi.css   66.67 kB │ gzip: 13.41 kB
+dist/assets/index-N0cjgY1d.js   312.63 kB │ gzip: 91.82 kB
+
+✓ built in 153ms

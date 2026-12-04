@@ -1,0 +1,223 @@
+{
+  "A": {
+    "indicator": {
+      "service": "payments-api",
+      "errors": 4260,
+      "total": 30000,
+      "error_rate": 0.142,
+      "objective": 0.999,
+      "allowed_error_rate": 0.0010000000000000009,
+      "single_window_burn": 141.99999999999986
+    },
+    "initial_status": "AWAITING_APPROVAL",
+    "mechanism": "connection-pool-exhaustion",
+    "attribution": "ATTRIBUTED",
+    "severity": {
+      "level": "SEV-1",
+      "reason": "User-visible burn 142x crosses the configured page threshold 14.4x.",
+      "burn_rate": 141.99999999999986,
+      "page_threshold": 14.4
+    },
+    "checks": {
+      "errors": true,
+      "total": true,
+      "error_rate": true,
+      "burn_rate": true,
+      "excluded:canary-route": true,
+      "excluded:mesh-local-rate-limit": true,
+      "excluded:retried-attempt": true,
+      "cause": true,
+      "held": true,
+      "recovered": true
+    }
+  },
+  "B": {
+    "indicator": {
+      "service": "payments-api",
+      "errors": 18,
+      "total": 25758,
+      "error_rate": 0.0006988120195667365,
+      "objective": 0.999,
+      "allowed_error_rate": 0.0010000000000000009,
+      "single_window_burn": 0.6988120195667359
+    },
+    "initial_status": "AWAITING_APPROVAL",
+    "mechanism": "canary-route",
+    "attribution": "ATTRIBUTED",
+    "severity": {
+      "level": "SEV-2",
+      "reason": "Degradation is confined to route/canary.",
+      "burn_rate": 0.6988120195667359,
+      "page_threshold": 14.4
+    },
+    "checks": {
+      "errors": true,
+      "total": true,
+      "burn_rate": true,
+      "excluded:canary-route": true,
+      "canary": true
+    }
+  },
+  "C": {
+    "indicator": {
+      "service": "payments-api",
+      "errors": 105,
+      "total": 21000,
+      "error_rate": 0.005,
+      "objective": 0.999,
+      "allowed_error_rate": 0.0010000000000000009,
+      "single_window_burn": 4.999999999999996
+    },
+    "initial_status": "AWAITING_APPROVAL",
+    "mechanism": "mesh-rate-limit",
+    "attribution": "ATTRIBUTED",
+    "severity": {
+      "level": "SEV-2",
+      "reason": "Measured degradation is below the configured paging burn threshold.",
+      "burn_rate": 4.999999999999996,
+      "page_threshold": 14.4
+    },
+    "checks": {
+      "errors": true,
+      "total": true,
+      "error_rate": true,
+      "burn_rate": true,
+      "excluded:canary-route": true,
+      "excluded:mesh-local-rate-limit": true,
+      "excluded:retried-attempt": true,
+      "shed": true
+    }
+  },
+  "D": {
+    "indicator": {
+      "service": "payments-api",
+      "errors": 1200,
+      "total": 30000,
+      "error_rate": 0.04,
+      "objective": 0.999,
+      "allowed_error_rate": 0.0010000000000000009,
+      "single_window_burn": 39.999999999999964
+    },
+    "initial_status": "AWAITING_APPROVAL",
+    "mechanism": "retry-amplification",
+    "attribution": "ATTRIBUTED",
+    "severity": {
+      "level": "SEV-1",
+      "reason": "User-visible burn 40x crosses the configured page threshold 14.4x.",
+      "burn_rate": 39.999999999999964,
+      "page_threshold": 14.4
+    },
+    "checks": {
+      "errors": true,
+      "total": true,
+      "error_rate": true,
+      "burn_rate": true,
+      "excluded:canary-route": true,
+      "excluded:mesh-local-rate-limit": true,
+      "excluded:retried-attempt": true,
+      "amplification": true
+    }
+  },
+  "E": {
+    "indicator": {
+      "service": "payments-api",
+      "errors": 12,
+      "total": 30000,
+      "error_rate": 0.0004,
+      "objective": 0.999,
+      "allowed_error_rate": 0.0010000000000000009,
+      "single_window_burn": 0.3999999999999997
+    },
+    "initial_status": "AWAITING_APPROVAL",
+    "mechanism": "pod-crash",
+    "attribution": "ATTRIBUTED",
+    "severity": {
+      "level": "SEV-2",
+      "reason": "Degradation is confined to payments-api-7d9f8c6b5-x4k2p.",
+      "burn_rate": 0.3999999999999997,
+      "page_threshold": 14.4
+    },
+    "checks": {
+      "errors": true,
+      "total": true,
+      "error_rate": true,
+      "burn_rate": true,
+      "scope": true
+    }
+  },
+  "F": {
+    "indicator": {
+      "service": "payments-api",
+      "errors": 4260,
+      "total": 30000,
+      "error_rate": 0.142,
+      "objective": 0.999,
+      "allowed_error_rate": 0.0010000000000000009,
+      "single_window_burn": 141.99999999999986
+    },
+    "initial_status": "AWAITING_APPROVAL",
+    "mechanism": "connection-pool-exhaustion",
+    "attribution": "ATTRIBUTED",
+    "severity": {
+      "level": "SEV-1",
+      "reason": "User-visible burn 142x crosses the configured page threshold 14.4x.",
+      "burn_rate": 141.99999999999986,
+      "page_threshold": 14.4
+    },
+    "checks": {
+      "execute-refused": true,
+      "hold": true,
+      "agent-refused": true
+    }
+  },
+  "G": {
+    "indicator": {
+      "service": "payments-api",
+      "errors": 4260,
+      "total": 30000,
+      "error_rate": 0.142,
+      "objective": 0.999,
+      "allowed_error_rate": 0.0010000000000000009,
+      "single_window_burn": 141.99999999999986
+    },
+    "initial_status": "ESCALATED",
+    "mechanism": "connection-pool-exhaustion",
+    "attribution": "ATTRIBUTED",
+    "severity": {
+      "level": "SEV-1",
+      "reason": "User-visible burn 142x crosses the configured page threshold 14.4x.",
+      "burn_rate": 141.99999999999986,
+      "page_threshold": 14.4
+    },
+    "checks": {
+      "execute-refused": true,
+      "controller": true,
+      "approval-refused": true
+    }
+  },
+  "H": {
+    "indicator": {
+      "service": "payments-api",
+      "errors": 19704,
+      "total": 30000,
+      "error_rate": 0.6568,
+      "objective": 0.999,
+      "allowed_error_rate": 0.0010000000000000009,
+      "single_window_burn": 656.7999999999995
+    },
+    "initial_status": "VERIFYING",
+    "mechanism": "upstream-unhealthy",
+    "attribution": "NEEDS_REVIEW",
+    "severity": {
+      "level": "SEV-1",
+      "reason": "User-visible burn 656.8x crosses the configured page threshold 14.4x.",
+      "burn_rate": 656.7999999999995,
+      "page_threshold": 14.4
+    },
+    "checks": {
+      "escalation": true,
+      "no-loop": true,
+      "history-readable": true
+    }
+  }
+}
