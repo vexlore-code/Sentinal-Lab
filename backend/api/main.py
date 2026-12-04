@@ -118,3 +118,27 @@ def scenario_attribution(scenario_id: str):
 @app.get("/config/slo")
 def slo_config():
     return serialize_slo_config(load_slo_config(CONFIG_PATH))
+
+
+# Additive R3/R4 endpoints; the persistent command service replaces this cache
+# in the next checkpoint without changing the public contract.
+from backend.adapters.recovery_loader import load_recovery_config
+from backend.adapters.scenario_analysis import analyze, propose
+from backend.core.planning import public_incident
+
+RECOVERY_PATH = REPO_ROOT / 'config/agent.yaml'
+_preview_incidents = {}
+
+
+@app.get('/scenarios/{scenario_id}/impact')
+def scenario_impact(scenario_id: str):
+    fixture = _scenario_or_404(_repo(), scenario_id)
+    return analyze(fixture, load_slo_config(CONFIG_PATH), load_attribution_config(ATTRIBUTION_PATH), load_recovery_config(RECOVERY_PATH))[2]
+
+
+@app.get('/scenarios/{scenario_id}/incident')
+def scenario_incident(scenario_id: str):
+    fixture = _scenario_or_404(_repo(), scenario_id)
+    if fixture.scenario not in _preview_incidents:
+        _preview_incidents[fixture.scenario] = propose(fixture, load_slo_config(CONFIG_PATH), load_attribution_config(ATTRIBUTION_PATH), load_recovery_config(RECOVERY_PATH))
+    return public_incident(_preview_incidents[fixture.scenario])
