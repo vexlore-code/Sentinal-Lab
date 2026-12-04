@@ -16,6 +16,19 @@
 .evidence-id:hover { color: var(--color-ink); }
 .source-record { max-height: 56dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; margin: 14px 0; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface-2); font-size: 12px; line-height: 1.65; }
 .review-text { font-family: var(--font-sans); font-size: 14px; }
+.agent-settings-panel, .trajectory-panel { padding: 20px; min-width: 0; }
+.agent-settings-panel h2, .trajectory-panel h2 { font-size: 18px; font-weight: 600; }
+.agent-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+.agent-settings-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.agent-settings-grid input, .agent-settings-grid select { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); color: var(--color-ink); }
+.agent-kill-control { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 22px; padding: 18px 0; border-top: 1px solid var(--color-line); }
+.agent-kill-control p, .trajectory-panel > p { font-size: 13px; color: var(--color-muted); }
+.trajectory-list { display: grid; gap: 12px; margin-top: 18px; }
+.trajectory-list > li { min-width: 0; padding: 14px; border: 1px solid var(--color-line); border-radius: 10px; }
+.trajectory-list > li > div { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.trajectory-list p, .trajectory-list code { font-size: 12px; overflow-wrap: anywhere; }
+.trajectory-list details { margin-top: 10px; font-size: 13px; }
+@media (max-width: 760px) { .agent-settings-grid { grid-template-columns: minmax(0, 1fr); } }
 .recovery-dialog select { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); color: var(--color-ink); }
 .ai-intent-context { overflow-wrap: anywhere; }
 @media (max-width: 760px) { .ai-analysis-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; } .ai-analysis-panel { padding: 16px; } }

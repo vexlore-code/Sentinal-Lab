@@ -548,3 +548,12 @@
 - **কীভাবে চালাব / টেস্ট করব:** pytest 143 pass/10 skip; frontend build pass।
 - **জাজ জিজ্ঞেস করলে:** citation শুধু label নয়, exact original fixture record খোলে; config change হলে retry কেন cause fix নয় তা plan-এ দেখা যায়।
 - **এখনো বাকি / সমস্যা:** live query backend নেই; evidence supplied fixtures থেকে। Agent controls ও Q/R পরের phases-এ।
+
+
+### 2026-12-05 05:03 (+06:00) — Phase 4: agent controls ও kill switch
+- **কী করেছি:** Agent activity চালু করেছি; adapter/model/autonomy selectors, global kill switch ও persisted reasoning trajectory দেখা যায়। Settings change সব বর্তমান incident history-তে লেখা হয়।
+- **কেন করেছি:** execute-এর একই transaction-এ kill switch ও autonomy চেক হয়; L0/L1 execute করে না, L2-তে প্রতিটি action-এর named approval লাগে, L3 পুরোনো safety refusal bypass করে না। Control update restart-এর পরও থাকে।
+- **কোন ফাইল:** sqlite_store.py, reasoning_runtime.py, ports/incident.py, core/incidents.py, api/reasoning.py; frontend AgentActivityPage/App/Sidebar/Remediation/index.css; tests/test_agent_controls.py।
+- **কীভাবে চালাব / টেস্ট করব:** pytest 149 pass/10 skip; build pass। Multiple incident kill refusal, persisted audit, L2/L3 পার্থক্য ও controller refusal test আছে।
+- **জাজ জিজ্ঞেস করলে:** kill switch শুধু button disable নয়; API-তেও `kill switch on` refusal audit হয়।
+- **এখনো বাকি / সমস্যা:** এটি advisory step runner ও execution gate; পূর্ণ autonomous agent, separate worker বা সম্পূর্ণ Section 20 compliance নয়।

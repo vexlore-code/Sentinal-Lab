@@ -43,13 +43,18 @@ class ReasoningRuntime:
         return {**value, "effective_autonomy_level": "L0" if value["kill_switch"] else value["autonomy_level"],
                 "provider_configured": bool(os.environ.get("ANTHROPIC_API_KEY")) if value["adapter"] == "claude" else True}
 
-    def update_settings(self, updates):
+    def update_settings(self, updates, actor="system", role="platform", note="Operator controls updated."):
+        if actor != "system":
+            self.incidents._human(actor, role)
         with self.incidents.store.transaction() as tx:
             previous = tx.settings()
             updated = {**previous, **updates, "revision": previous["revision"] + 1}
             if "adapter" in updates and "model" not in updates:
                 updated["model"] = self.models[updated["adapter"]]
             tx.save_settings(updated)
+            for incident in tx.all_incidents():
+                self.incidents.event(tx, incident, "agent_settings_changed", note,
+                                     before=previous, after=updated, actor=actor, role=role)
         return self.settings()
 
     def provider(self, settings):

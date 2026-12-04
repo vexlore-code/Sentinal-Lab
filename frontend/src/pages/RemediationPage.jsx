@@ -109,6 +109,7 @@ export default function RemediationPage({
   incidentResource,
   historyResource,
   analysisResource,
+  agentSettings,
   onIncidentChange,
   busy,
   setBusy,
@@ -256,12 +257,16 @@ export default function RemediationPage({
                   keys[action.action_id] ||
                   storedKey(incident.incident_id, action.action_id)
                 const canExecute =
+                  !agentSettings?.kill_switch &&
+                  !['L0', 'L1'].includes(agentSettings?.autonomy_level) &&
+                  (agentSettings?.autonomy_level !== 'L2' || action.approved_by) &&
                   incident.allowed_actions.includes('execute') &&
                   action.decision === 'ALLOWED' &&
                   !action.executed
                 const canApprove =
-                  incident.allowed_actions.includes('approve') &&
-                  action.decision === 'HELD_FOR_APPROVAL'
+                  ['AWAITING_APPROVAL', 'PLANNING'].includes(incident.status) &&
+                  ((incident.allowed_actions.includes('approve') && action.decision === 'HELD_FOR_APPROVAL') ||
+                    (agentSettings?.autonomy_level === 'L2' && action.decision === 'ALLOWED' && !action.approved_by && !action.executed))
                 const canReject =
                   incident.allowed_actions.includes('reject') &&
                   action.decision === 'HELD_FOR_APPROVAL'
@@ -327,7 +332,7 @@ export default function RemediationPage({
                         </p>
                       )}
                       <div className="action-controls">
-                        {action.decision === 'HELD_FOR_APPROVAL' && (
+                        {(action.decision === 'HELD_FOR_APPROVAL' || (agentSettings?.autonomy_level === 'L2' && action.decision === 'ALLOWED' && !action.approved_by && !action.executed)) && (
                           <>
                             <button
                               className="button button-dark"

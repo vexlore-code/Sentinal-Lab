@@ -328,9 +328,11 @@ class IncidentService:
         def operation(tx, incident):
             action = self._action(incident, action_id)
             self._human(actor, role)
+            controls = tx.settings() or self.policy.reasoning
+            autonomy_hold = controls.get("autonomy_level") == "L2" and action["decision"] == "ALLOWED" and not action.get("executed")
             if (
                 incident["status"] not in ("AWAITING_APPROVAL", "PLANNING")
-                or action["decision"] != "HELD_FOR_APPROVAL"
+                or (action["decision"] != "HELD_FOR_APPROVAL" and not autonomy_hold)
                 or action.get("rejected")
             ):
                 raise IncidentError(
@@ -415,6 +417,13 @@ class IncidentService:
         def operation(tx, incident):
             action = self._action(incident, action_id)
             existing = tx.execution(key)
+            controls = tx.settings() or self.policy.reasoning
+            if controls.get("kill_switch"):
+                raise IncidentError("KILL_SWITCH_ON", "kill switch on")
+            if controls.get("autonomy_level", "L3") in ("L0", "L1"):
+                raise IncidentError("AUTONOMY_REFUSED", "Observe/suggest mode does not permit execution; an operator must choose L2 or L3.")
+            if controls.get("autonomy_level") == "L2" and not action.get("approved_by"):
+                raise IncidentError("APPROVAL_REQUIRED", "L2 requires a named human to approve this exact action.")
             if existing:
                 if (
                     existing["incident_id"] != incident_id

@@ -7,7 +7,7 @@ const NAV = [
   { id: 'slo', label: 'SLO & error budgets', icon: 'gauge' },
   { id: 'evidence', label: 'Evidence explorer', icon: 'search' },
   { id: 'remediation', label: 'Remediation', icon: 'tool' },
-  { id: 'agent', label: 'Agent activity', icon: 'cpu', disabled: true },
+  { id: 'agent', label: 'Agent activity', icon: 'cpu' },
   { id: 'audit', label: 'Audit history', icon: 'history' },
 ]
 

@@ -15,6 +15,7 @@ import { Modal } from './components/DecisionDialog'
 import Icon from './components/Icon'
 import HumanReview from './components/HumanReview'
 import { EvidenceProvider } from './components/EvidenceDialog'
+import AgentActivityPage from './pages/AgentActivityPage'
 
 export default function App() {
   const [selected, setSelected] = useState(
@@ -39,6 +40,7 @@ export default function App() {
   const [resetError, setResetError] = useState('')
   const scenarios = useResource('/scenarios', reloadKey)
   const health = useResource('/health', reloadKey)
+  const agentSettings = useResource('/agent/settings', reloadKey)
   const base = selected ? `/scenarios/${encodeURIComponent(selected)}` : null
   const slo = useResource(base && `${base}/slo`, reloadKey)
   const attribution = useResource(base && `${base}/attribution`, reloadKey)
@@ -106,6 +108,7 @@ export default function App() {
     evidence: 'Evidence explorer',
     remediation: 'Remediation',
     audit: 'Audit history',
+    agent: 'Agent activity',
   }
   function renderPage() {
     switch (page) {
@@ -134,6 +137,7 @@ export default function App() {
             onIncidentChange={onIncidentChange}
             analysisResource={analysis}
             busy={busy}
+            agentSettings={agentSettings.data}
             setBusy={setBusy}
             identity={identity}
             setIdentity={setIdentity}
@@ -146,6 +150,8 @@ export default function App() {
             historyResource={history}
           />
         )
+      case 'agent':
+        return <AgentActivityPage scenario={selected} incidentResource={incident} analysisResource={analysis} settingsResource={agentSettings} identity={identity} onIdentity={setIdentity} onSettingsChange={value => { agentSettings.setData(value); analysis.reload(); history.reload() }} onAnalysisChange={value => { analysis.setData(value); history.reload() }} />
       case 'slo':
         return (
           <ResourceState title="SLO & error budgets" resource={slo}>
@@ -213,7 +219,7 @@ export default function App() {
         Skip to dashboard
       </a>
       <div
-        className={`app-shell ${['overview', 'remediation', 'audit'].includes(page) ? 'recovery-shell' : ''}`}
+        className={`app-shell ${['overview', 'remediation', 'audit', 'agent'].includes(page) ? 'recovery-shell' : ''}`}
       >
         <Sidebar
           activePage={page}
@@ -274,6 +280,7 @@ export default function App() {
                 </button>
               </div>
             )}
+            {agentSettings.data?.kill_switch && <div className="recovery-notice warning global-kill-notice" role="status"><strong>Kill switch on.</strong> Every incident is in L0 observe mode. Execution is refused and recorded.</div>}
             {renderPage()}
             <footer className="main-footer">
               <span>Cha-Bagan Ops AI</span>

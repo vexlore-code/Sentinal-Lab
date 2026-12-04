@@ -111,6 +111,9 @@ class SQLiteTransaction:
         row = self.connection.execute("SELECT data FROM agent_settings WHERE singleton=1").fetchone()
         return json.loads(row[0]) if row else None
 
+    def all_incidents(self):
+        return [json.loads(row[0]) for row in self.connection.execute("SELECT data FROM incidents")]
+
     def save_settings(self, settings):
         self.connection.execute("INSERT INTO agent_settings VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET data=excluded.data",
                                 (json.dumps(settings, allow_nan=False),))

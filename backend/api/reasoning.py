@@ -33,6 +33,9 @@ class SettingsUpdate(BaseModel):
     model: str | None = Field(default=None, min_length=1, max_length=120)
     autonomy_level: Literal["L0", "L1", "L2", "L3"] | None = None
     kill_switch: bool | None = None
+    actor: str | None = Field(default=None, min_length=1, max_length=200)
+    role: str | None = Field(default=None, min_length=1, max_length=100)
+    note: str | None = Field(default=None, min_length=1, max_length=4000)
 
 
 class ReviewInput(BaseModel):
@@ -83,7 +86,11 @@ def get_settings(request: Request):
 
 @router.post("/agent/settings")
 def update_settings(body: SettingsUpdate, request: Request):
-    return request.app.state.reasoning.update_settings(body.model_dump(exclude_none=True))
+    updates = body.model_dump(exclude_none=True)
+    actor = updates.pop("actor", "system")
+    role = updates.pop("role", "platform")
+    note = updates.pop("note", "Operator controls updated.")
+    return request.app.state.reasoning.update_settings(updates, actor, role, note)
 
 
 @router.get("/scenarios/{scenario_id}/analysis")
