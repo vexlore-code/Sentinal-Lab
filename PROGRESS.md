@@ -66,3 +66,37 @@
   ```
 - **জাজ জিজ্ঞেস করলে:** "প্রতিটা cause claim তিনটা বাস্তব evidence আইডি (metric, log, span) দিয়ে যুক্ত; flag থেকে mechanism, mechanism থেকে candidate field — সব configuration-এ। মেলে না মানে আমরা অনুমান করি না, NEEDS_REVIEW দিই।"
 - **এখনো বাকি / সমস্যা:** এখনো rules-only, AI Reasoning adapter (R15) পরে। G-এর ক্ষেত্রে distinguishing metric ফিক্সচারে নেই, তাই aggregate `http_requests_errors_total` দেখা যায়; self-heal conflict (Argo CD) শনাক্তকরণ R4/R10-এ হবে। timeout (UT/504) আর flag-ছাড়া multi-reporters 503-এর জন্য এই ফিক্সচারে উদাহরণ নেই, শুধু config-এ ম্যাপিং আছে। R3 amplification আর R4 safety নেই।
+
+### 2026-12-04 17:30 (+06:00) — Checkpoint 1: R1/R2 API আর dashboard
+
+- **কী করেছি:** FastAPI backend আর এক পাতা React dashboard বানিয়েছি। Backend পাঁচটা endpoint দেয়: `/health`, `/scenarios` (fixture ফোল্ডার থেকে scenario তালিকা, কোডে লেখা নেই), `/scenarios/{id}/slo` (exclusion table, errors/total/rate, error budget, single-window burn, চারটা tier-এর fired/not fired আর "would page in about N min"), `/scenarios/{id}/attribution` (status, mechanism, cause-এর object/field/old→new/commit/author/time/is_emergency, metric-log-span evidence, ruled-out কারণ, NEEDS_REVIEW-এর missing evidence), আর `/config/slo` (read-only snapshot)। অজানা scenario হলে 404 আর API.md-এর error body (`error`, `message`, `detail`) ফেরে। CORS শুধু `http://localhost:5173`-কে অনুমতি দেয়। Frontend-এ scenario selector, lifecycle bar (Detected → Attributing → Attributed/Needs review; Planning থেকে সামনের ধাপগুলো "not built yet" হিসেবে ধূসর), R1 panel আর R2 panel আছে। Vite `/api` কে `localhost:8000`-এ proxy করে, তাই URL কোডে লেখা নেই। Loading আর backend-down error state-ও আছে।
+- **কেন করেছি:** checkpoint 1-এ judge-কে R1 (R1 requirement: indicator, exclusion-এর প্রভাব, budget, burn ladder) আর R2 (cause + বাস্তব evidence, নয়তো সৎ NEEDS_REVIEW) একসঙ্গে দেখানো। API.md-তে `/incidents`, `/slo` ইত্যাদি suggested endpoint আছে, কিন্তু ওগুলো R1/R2-এর scenario-ভিত্তিক ছবি কভার করে না — তাই `/scenarios/{id}/...` নাম রেখেছি (API.md নিজেই বলছে exact route scored নয়); error shape অবশ্য API.md-এর examples/api/error-body.json থেকে নেওয়া। Domain logic `core`-এই আছে, route শুধু adapter+core কল করে, তাই judge objective বদলালে (`/config/slo`-তে দেখা যায়) নতুন হিসাব একই stored data থেকে আসে।
+- **কোন ফাইল:**
+  - `backend/api/main.py` — FastAPI app, routes, CORS, API-format error handler।
+  - `backend/api/serialize.py` — core result → JSON shape (domain decision নেই)।
+  - `backend/api/__init__.py` — package marker।
+  - `tests/test_api.py` — health, disk থেকে scenario তালিকা, A-র 142×/4260/30000 ও 6 min note, A-র DestinationRule/ledger-service + maxConnections 200→20 + a41f9c2, B-র canary, H-র NEEDS_REVIEW + missing evidence, unknown id → 404 error body, `/config/slo`।
+  - `frontend/` — Vite + React (JavaScript) + Tailwind: `src/App.jsx`, `src/components/LifecycleBar.jsx`, `SloPanel.jsx`, `AttributionPanel.jsx`, `src/api.js`, `vite.config.js` (proxy), `index.html`।
+  - `README.md` — backend/frontend চালানোর的命令 আর test।
+- **কীভাবে চালাব / টেস্ট করব:**
+  ```bash
+  cd /Users/abdurrahmanmamun/Sentinal-Lab
+  source .venv/bin/activate
+  uvicorn backend.api.main:app --reload --port 8000     # terminal 1
+
+  cd frontend && npm install && npm run dev             # terminal 2
+  # browser: http://localhost:5173
+
+  .venv/bin/python -m pytest -q                         # সব টেস্ট
+  ```
+- **জাজ জিজ্ঞেস করলে:** "Dashboard-এর প্রতিটা সংখ্যা backend-এ raw fixture থেকে হিসাব হয়, frontend শুধু দেখায়; Vite proxy থাকায় URL-ও কোডে বসানো নেই। Scenario A-তে burn 142×, budget-এর 1.64% খরচ, আর কোনো tier fire করছে না কারণ ১ ঘণ্টার burn 11.8× — dashboard-এ সেটাই লেখা। R2-তে cause কার্ডে object, field, 200→20, commit a41f9c2 দেখানো, আর প্রতিটা দাবির পাশে metric/log/span id; H-তে cause নেই, শুধু missing evidence — অনুমান নয়।"
+
+  **২ মিনিটের checkpoint demo script (বাংলা):**
+  1. **প্রথমে Scenario A খুলুন** (selector-এ ডিফল্টই A থাকে)। প্রথমে বড় সংখ্যাটায় আঙুল দিন: "এই সার্ভিসের user-visible error rate 14.20%, objective 99.9%, মানে burn rate 142×।"
+  2. **Error budget-এ দেখান:** "30 দিনের budget-এর মাত্র 1.64% খরচ হয়েছে; কিন্তু একই সময়ে কোনো tier fire করেনি — কারণ ladder long+short দুটোই চায়, আর এই ৫ মিনিটের fixture-এ ১ ঘণ্টার burn 11.8×, threshold 14.4×-এর নিচে।" তারপর tier টেবিলের শেষ কলামে "would page in about 6 min" দেখান — "এই কারণেই আমরা এখনই page করছি না, কিন্তু rate চললে ৬ মিনিটে করব।"
+  3. **Exclusion টেবিলে দেখান:** "canary, mesh rate-limit, retry — প্রতিটা rule কত সরাল আর rule বাদ দিলে SLI কেমন হতো, আলাদা করে দেখানো; A-তে কোনো rule কিছু সরায়নি, B-তে দেখবেন canary rule 4,242 সরায়।"
+  4. **R2 panel-এ নামুন:** "Attribution সবুজ — cause `DestinationRule/ledger-service`, field `maxConnections` 200→20, commit `a41f9c2`।" তারপর evidence তালিকায়: "metric `upstream_rq_pending_overflow`, log-এ `UO` flag, span-এ 503 — তিনটাই fixture-এর আসল id।" Ruled-out-এ: "পুরোনো revision আর 'payments-api নিজেই নষ্ট' — দুটোর কারণসহ বাদ দেওয়া হয়েছে।"
+  5. **Selector-এ B বেছে নিন:** "B-তে মোট error বেশি, কিন্তু status তবু ATTRIBUTED — কারণ failure শুধু canary subset-এ; cause `ledger-service-canary`, আর budget-এর বাইরের service path প্রায় অক্ষত।"
+  6. **Selector-এ H বেছে নিন:** "H-তে dashboard জোর করে cause বানায়নি — badge হলুদ NEEDS_REVIEW, cause কার্ড নেই, নিচে missing evidence: candidate config change। এটাই আমাদের নিয়ম: evidence ছাড়া অনুমান নয়।"
+  7. **শেষ বাক্য:** "এই দুটো পর্দা একই API থেকে আসে — judge objective বা config বদলালে নতুন হিসাব একই stored data থেকে হবে, কোড ছুঁতে হবে না।"
+- **এখনো বাকি / সমস্যা:** R3–R6 (impact, plan, safety, execute, verify) এখনো নেই; lifecycle bar-এ ওগুলো "not built yet"। Fault/LLM reasoning adapter (R15) পরে। `/config/slo` read-only — UI থেকে config বদলানো যায় না (ইচ্ছাকৃত)। Frontend-এ scenario URL-এ সেভ হয় না; reload করলে আবার A ডিফল্ট। মোবাইলে layout কাজ করে, কিন্তু projector-এর জন্য ডিজাইন করা।
