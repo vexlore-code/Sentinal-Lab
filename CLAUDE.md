@@ -36,3 +36,17 @@ before writing code. Use fixtures/corrected/ (Section 17 reading).
 - Do not modify anything inside problem/.
 - After each task, summarise in simple Bangla: what changed, which files,
   how to run and test it.
+
+## Progress log (PROGRESS.md) — mandatory
+After every task, append a new entry to PROGRESS.md in the repo root.
+Never delete or rewrite earlier entries; only add at the end.
+Write it in simple Bangla (technical words may stay in English), so a teammate
+with no coding background can understand it. Each entry:
+### <date and time> — <short title>
+- **কী করেছি:** what was built or changed, in 2–4 plain sentences.
+- **কেন করেছি:** which requirement (R1, R2…) or scenario (A–H) it serves, and why
+  this approach was chosen over the obvious alternative.
+- **কোন ফাইল:** files created or changed, one line each, with what each does.
+- **কীভাবে চালাব / টেস্ট করব:** the exact commands.
+- **জাজ জিজ্ঞেস করলে:** 1–2 lines on how to explain this part to a judge.
+- **এখনো বাকি / সমস্যা:** known gaps, assumptions, anything not yet working.
