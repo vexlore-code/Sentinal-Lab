@@ -11,8 +11,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Sequence
 
+from backend.adapters.attribution_loader import load_attribution_config
 from backend.adapters.config_loader import load_slo_config
 from backend.adapters.fixture_loader import FixtureScenarioRepository
+from backend.core.attribution import Attribution, attribute
 from backend.core.config import SLOConfig
 from backend.core.models import FixtureScenario
 from backend.core.sli import SLOEvaluation, evaluate_service
@@ -20,6 +22,7 @@ from backend.core.sli import SLOEvaluation, evaluate_service
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_DIR = REPO_ROOT / "problem/fixtures/corrected"
 CONFIG_PATH = REPO_ROOT / "config/slo.yaml"
+ATTRIBUTION_PATH = REPO_ROOT / "config/attribution.yaml"
 SERVICE = "payments-api"
 
 
@@ -99,12 +102,63 @@ def render(fixture: FixtureScenario, result: SLOEvaluation) -> str:
     return "\n".join(lines)
 
 
+def render_attribution(attribution: Attribution) -> str:
+    a = attribution
+    lines = ["", "Attribution (R2)"]
+    lines.append(f"  status       : {a.status}")
+    flag = f" [{a.flag}]" if a.flag else ""
+    lines.append(f"  failure mode : {a.failure_mode}{flag} — {a.summary}")
+
+    if a.non_config_object:
+        lines.append(f"  cause        : {a.non_config_object}")
+        lines.append(f"                 {a.non_config_cause}")
+    if a.candidates:
+        top = a.candidates[0]
+        lines.append(f"  cause        : {top.object_kind}/{top.object_name}")
+        lines.append(
+            f"    field      : {top.field}  {top.previous_value} -> {top.current_value}"
+        )
+        lines.append(
+            f"    change     : {top.commit_sha} ({top.change_id}) by {top.author}"
+            f" at {top.committed_at}"
+        )
+        if top.merged_at or top.synced_at:
+            lines.append(
+                f"    merged/synced: {top.merged_at or '-'} / {top.synced_at or '-'}"
+            )
+        if top.is_emergency:
+            lines.append("    emergency  : yes (human-owned change)")
+        lines.append(f"    message    : {top.message}")
+        siblings = [f for f in top.fields_changed if f != top.field]
+        if siblings:
+            lines.append("    same commit also changed:")
+            for field in siblings:
+                lines.append(f"      {field}")
+    if not a.candidates and not a.non_config_object:
+        lines.append("  cause        : none supported by the evidence")
+
+    lines.append("  evidence:")
+    for ref in a.evidence:
+        lines.append(f"    {ref.kind:<7}{ref.id:<10}{ref.detail}")
+    if a.missing_evidence:
+        lines.append("  missing evidence:")
+        for gap in a.missing_evidence:
+            lines.append(f"    - {gap}")
+    if a.ruled_out:
+        lines.append("  ruled out:")
+        for item in a.ruled_out:
+            lines.append(f"    - {item.candidate}")
+            lines.append(f"      {item.reason}")
+    return "\n".join(lines)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if len(args) != 1:
         print("usage: python -m backend.cli <SCENARIO|all>", file=sys.stderr)
         return 2
     config = load_slo_config(CONFIG_PATH)
+    attribution_config = load_attribution_config(ATTRIBUTION_PATH)
     repo = FixtureScenarioRepository(FIXTURE_DIR)
     scenarios = repo.list_scenarios() if args[0].lower() == "all" else [args[0].upper()]
     missing = [s for s in scenarios if not repo.path_for(s).exists()]
@@ -116,7 +170,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     blocks = []
     for scenario in scenarios:
         fixture = repo.load(scenario)
-        blocks.append(render(fixture, evaluate(config, fixture)))
+        evaluation = evaluate(config, fixture)
+        attribution = attribute(fixture, attribution_config)
+        blocks.append(render(fixture, evaluation) + "\n" + render_attribution(attribution))
     print("\n\n".join(blocks))
     return 0
 

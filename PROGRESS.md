@@ -47,3 +47,22 @@
   ```
 - **জাজ জিজ্ঞেস করলে:** "CLI-টাই আমাদের indicator-এর সত্যতা — raw rows থেকে নিজেরাই হিসাব করি, প্রতিটা rule-এর প্রভাব আলাদা দেখাই। Long window-এর ডেটা না থাকলে কোন assumption ব্যবহার হচ্ছে তা লেখা থাকে, আর কোন tier কত মিনিটে page করবে তাও দেখানো হয়।"
 - **এখনো বাকি / সমস্যা:** `observed_only` mode-এ long window-এর বাকি অংশও observed rate ধরা হয় (sensitivity দেখানোর জন্য), এটা বাস্তব history নয়। timeslices budgeting এখনো নেই; R2 attribution Part B-তে।
+
+### 2026-12-04 15:32 (+06:00) — Part B: R2 attribution (rules only)
+
+- **কী করেছি:** ফিক্সচারের log/span-এর `response_flags` আর HTTP status দেখে failure mode ঠিক হয় (UO, UH, UT, URX, RL, UC, flag ছাড়া 503), তারপর `config/attribution.yaml`-এ লেখা mechanism অনুযায়ী candidate config field খোঁজা হয়। যে change onset-এর আগে এসেছে এবং mechanism-এর field-এর সাথে মেলে, তার মধ্যে field priority আগে আর সময় পরে — এই ক্রমে সেরা candidate বাছা হয়; একই commit-এ বদলানো সব field (যেমন `http1MaxPendingRequests`) আলাদা করে দেখানো হয়। প্রতিটা attributed cause-এর সাথে metric, log আর span — তিনটাই ফিক্সচারের আসল id দিয়ে দেখানো হয়; বাদ দেওয়া বিকল্প (পুরোনো revision, "payments-api নিজেই নষ্ট") কারণসহ লেখা হয়। কোনো metric+log+span একটা নির্দিষ্ট object/field/value সমর্থন না করলে status `NEEDS_REVIEW` আর missing evidence-এর তালিকা ফেরে — কাছাকাছি সার্ভিসের নাম অনুমান করা হয় না।
+- **কেন করেছি:** requirement R2 আর scenario A–H। config-driven রাখার কারণ: judge flag বা field বদলালে কোড না ছুঁয়ে আচরণ বদলাবে। Non-config ফলাফল আলাদা রাখা হয়েছে — B তে canary route (`route/canary`), C তে mesh limiter (`gateway-edge` + EnvoyFilter change), E তে crash করা pod (service নয়)। H-তে (`UH`) candidate config change নেই, তাই NEEDS_REVIEW — এটা ইচ্ছাকৃত, কারণ pool-cap revision (0→20) ছিল remediation attempt, cause নয়।
+- **কোন ফাইল:**
+  - `config/attribution.yaml` — flag → mechanism → candidate field ম্যাপিং, canary marker, distinguishing/leading metric, fallback metric।
+  - `backend/core/attribution.py` — classification, candidate ranking, evidence selection, ruled-out, NEEDS_REVIEW।
+  - `backend/adapters/attribution_loader.py` — YAML পড়ার adapter।
+  - `backend/cli.py` — R1 টেবিলের নিচে attribution সেকশন।
+  - `tests/test_r2_attribution.py` — acceptance values (A), mechanism per scenario, evidence id existence, corrected metric reading, sibling fields, ruled-out, B/C/E non-service causes, H decline, "no revision → NEEDS_REVIEW", CLI output।
+- **কীভাবে চালাব / টেস্ট করব:**
+  ```bash
+  .venv/bin/python -m backend.cli A
+  .venv/bin/python -m backend.cli all
+  .venv/bin/python -m pytest -q
+  ```
+- **জাজ জিজ্ঞেস করলে:** "প্রতিটা cause claim তিনটা বাস্তব evidence আইডি (metric, log, span) দিয়ে যুক্ত; flag থেকে mechanism, mechanism থেকে candidate field — সব configuration-এ। মেলে না মানে আমরা অনুমান করি না, NEEDS_REVIEW দিই।"
+- **এখনো বাকি / সমস্যা:** এখনো rules-only, AI Reasoning adapter (R15) পরে। G-এর ক্ষেত্রে distinguishing metric ফিক্সচারে নেই, তাই aggregate `http_requests_errors_total` দেখা যায়; self-heal conflict (Argo CD) শনাক্তকরণ R4/R10-এ হবে। timeout (UT/504) আর flag-ছাড়া multi-reporters 503-এর জন্য এই ফিক্সচারে উদাহরণ নেই, শুধু config-এ ম্যাপিং আছে। R3 amplification আর R4 safety নেই।

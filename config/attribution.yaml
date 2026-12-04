@@ -1,0 +1,127 @@
+# R2 attribution configuration.
+# Response flag -> failure mode -> mechanism -> candidate control-plane fields.
+# The attribution code reads this file; it contains no flag list or field name.
+
+# How a flag is read: reporter=source is the caller's sidecar, destination the callee's.
+# A flag present at reporter=source with no failing SERVER span at the callee means the
+# caller is rejecting the request, not the callee failing it.
+
+failure_modes:
+  # Checked first: failures confined to a canary subset are not service failures.
+  - id: canary-route
+    flags: ["-"]
+    statuses: [429, 500, 502, 503, 504]
+    mechanism: canary-route
+    markers:
+      - { subset: canary }
+      - { rollout: canary }
+    distinguishing_metrics: [http_requests_errors_total, istio_requests_total]
+    label_match: { rollout: canary }
+    summary: failures are confined to the canary subset
+
+  - id: upstream-pool-overflow
+    flags: [UO]
+    mechanism: connection-pool-exhaustion
+    distinguishing_metrics: [envoy_cluster_upstream_rq_pending_overflow]
+    leading_metrics: [envoy_cluster_upstream_cx_overflow]
+    summary: the caller's pool or pending-request limit refused the request (503 UO)
+
+  - id: no-healthy-host
+    flags: [UH]
+    mechanism: upstream-unhealthy
+    distinguishing_metrics:
+      - envoy_cluster_outlier_detection_ejections_active
+      - kube_deployment_status_replicas_ready
+    summary: every host was ejected or unready (503 UH)
+
+  - id: deadline-exceeded
+    flags: [UT]
+    statuses: [504]
+    mechanism: upstream-timeout
+    distinguishing_metrics: [envoy_cluster_upstream_rq_timeout]
+    summary: the deadline expired (504 UT)
+
+  - id: retries-exhausted
+    flags: [URX]
+    mechanism: retry-amplification
+    distinguishing_metrics: [envoy_cluster_upstream_rq_retry_limit_exceeded]
+    leading_metrics: [envoy_cluster_upstream_rq_retry]
+    summary: every retry attempt failed (503 URX)
+
+  - id: mesh-rate-limit
+    flags: [RL]
+    statuses: [429]
+    mechanism: mesh-rate-limit
+    distinguishing_metrics:
+      - envoy_http_local_rate_limited
+      - envoy_http_local_rate_limit_enforced
+    summary: the mesh local rate limiter shed the request (429 RL)
+
+  - id: connection-terminated
+    flags: [UC]
+    mechanism: pod-crash
+    log_patterns: [CrashLoopBackOff, terminated]
+    distinguishing_metrics:
+      - kube_pod_container_status_restarts_total
+      - kube_pod_status_ready
+    summary: a workload instance closed the connection and is restarting (503 UC)
+
+  - id: genuine-upstream-error
+    flags: ["-"]
+    statuses: [500, 502, 503, 504]
+    mechanism: upstream-error
+    distinguishing_metrics: [http_requests_errors_total]
+    summary: the dependency answered with an error of its own
+
+mechanisms:
+  connection-pool-exhaustion:
+    object_kinds: [DestinationRule]
+    fields:                        # order matters: earlier = stronger mechanism match
+      - trafficPolicy.connectionPool.tcp.maxConnections
+      - trafficPolicy.connectionPool.http.http1MaxPendingRequests
+      - trafficPolicy.connectionPool.http.http2MaxRequests
+
+  retry-amplification:
+    object_kinds: [VirtualService]
+    fields:
+      - http[0].retries.attempts
+      - http[0].retries.perTryTimeout
+
+  mesh-rate-limit:
+    object_kinds: [EnvoyFilter]
+    fields:
+      - token_bucket.tokens_per_fill
+      - token_bucket.max_tokens
+      - token_bucket.fill_interval
+
+  canary-route:
+    object_kinds: [DestinationRule]
+    fields:
+      - subsets[canary].labels.version
+
+  upstream-timeout:
+    object_kinds: [VirtualService, DestinationRule]
+    fields:
+      - http[0].timeout
+      - trafficPolicy.connectionPool.tcp.connectTimeout
+
+  # Unhealthy upstream: the cause is ejection or health, not the pool cap. A pool-cap
+  # change near the onset is a remediation attempt, not a cause.
+  upstream-unhealthy:
+    object_kinds: [DestinationRule]
+    fields:
+      - trafficPolicy.outlierDetection.consecutive5xxErrors
+      - trafficPolicy.outlierDetection.baseEjectionTime
+
+  upstream-error:
+    object_kinds: []
+    fields: []
+
+  pod-crash:
+    object_kinds: []
+    fields: []
+
+# If a failure mode names no distinguishing metric, cite this aggregate instead.
+fallback_metrics:
+  - http_requests_errors_total
+  - istio_requests_total
