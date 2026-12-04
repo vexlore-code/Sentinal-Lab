@@ -8,6 +8,8 @@ const PAGES = [
   { id: 'service-map', label: 'Service map', icon: 'network' },
   { id: 'slo', label: 'SLO & error budgets', icon: 'gauge' },
   { id: 'evidence', label: 'Evidence explorer', icon: 'search' },
+  { id: 'remediation', label: 'Remediation', icon: 'tool' },
+  { id: 'audit', label: 'Audit history', icon: 'history' },
 ]
 
 function incidentSummary(slo, selected, error) {
@@ -40,6 +42,7 @@ export function TopBar({
   slo,
   setPage,
   error,
+  busy,
 }) {
   const [query, setQuery] = useState('')
   const summary = incidentSummary(slo, selected, error)
@@ -117,7 +120,7 @@ export function TopBar({
             aria-label="Scenario"
             value={selected}
             onChange={(e) => setSelected(e.target.value)}
-            disabled={!scenarios.length}
+            disabled={!scenarios.length || Boolean(busy)}
           >
             {!scenarios.length && <option>Loading…</option>}
             {selected &&

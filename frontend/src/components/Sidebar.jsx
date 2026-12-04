@@ -6,9 +6,9 @@ const NAV = [
   { id: 'service-map', label: 'Service map', icon: 'network' },
   { id: 'slo', label: 'SLO & error budgets', icon: 'gauge' },
   { id: 'evidence', label: 'Evidence explorer', icon: 'search' },
-  { id: 'remediation', label: 'Remediation', icon: 'tool', disabled: true },
+  { id: 'remediation', label: 'Remediation', icon: 'tool' },
   { id: 'agent', label: 'Agent activity', icon: 'cpu', disabled: true },
-  { id: 'audit', label: 'Audit history', icon: 'history', disabled: true },
+  { id: 'audit', label: 'Audit history', icon: 'history' },
 ]
 
 export default function Sidebar({
@@ -19,6 +19,8 @@ export default function Sidebar({
   theme,
   toggleTheme,
   health,
+  onReset,
+  busy,
 }) {
   return (
     <aside className={`sidebar ${collapsed ? 'is-collapsed' : ''}`}>
@@ -34,7 +36,7 @@ export default function Sidebar({
             <i />
           </span>
           <span className="brand-name">
-            CHA-BAGAN<span>OPS AI</span>
+            CHA-BAGAN<span>Ops AI</span>
           </span>
         </button>
         <button
@@ -70,7 +72,7 @@ export default function Sidebar({
         <div className="workspace-card">
           <div className="workspace-title">
             <Icon name="shield" size={17} /> Your on-call workspace{' '}
-            <span>LIVE</span>
+            <span>Live</span>
           </div>
           <p>Observe. Understand. Recover.</p>
           <div className="workspace-status">
@@ -106,6 +108,16 @@ export default function Sidebar({
           >
             <i />
           </span>
+        </button>
+        <button
+          type="button"
+          className="theme-control reset-demo-button"
+          onClick={onReset}
+          disabled={Boolean(busy)}
+          aria-label="Reset demo"
+        >
+          <Icon name="refresh" size={17} />
+          <span className="nav-label">Reset demo</span>
         </button>
         <div className="workspace-caption">
           <Icon name="shield" size={16} />

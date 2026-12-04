@@ -8,6 +8,8 @@ import ExclusionsPanel from '../components/ExclusionsPanel'
 import CanaryCard from '../components/CanaryCard'
 import ShedRateCard from '../components/ShedRateCard'
 import Icon from '../components/Icon'
+import ImpactPanel from '../components/ImpactPanel'
+import ResourceState from '../components/ResourceState'
 import { StatusBadge } from '../components/StatusBadge'
 import {
   count,
@@ -471,24 +473,58 @@ function QuickReview({ attribution, onOpenEvidence }) {
 export default function OverviewPage({
   slo,
   attribution,
+  sloResource,
+  attributionResource,
+  impactResource,
+  incidentResource,
+  historyResource,
   setPage,
   onOpenEvidence,
 }) {
   return (
-    <div className="overview-layout">
-      <KpiRow slo={slo} />
+    <div className="overview-layout has-recovery-panels">
+      <ResourceState title="Service highlights" resource={sloResource}>
+        {slo && <KpiRow slo={slo} />}
+      </ResourceState>
       <div className="dashboard-grid">
-        <BurnChart key={slo.scenario} slo={slo} />
-        <RequestBreakdown slo={slo} />
-        <AlertTable slo={slo} setPage={setPage} />
-        <QuickReview
-          key={slo.scenario}
-          attribution={attribution}
-          onOpenEvidence={onOpenEvidence}
-        />
+        <ResourceState
+          title="Burn-rate overview"
+          className="dashboard-panel"
+          resource={sloResource}
+        >
+          {slo && <BurnChart key={slo.scenario} slo={slo} />}
+        </ResourceState>
+        <ResourceState
+          title="Request breakdown"
+          className="dashboard-panel"
+          resource={sloResource}
+        >
+          {slo && <RequestBreakdown slo={slo} />}
+        </ResourceState>
+        <ResourceState
+          title="Alert windows"
+          className="dashboard-panel"
+          resource={sloResource}
+        >
+          {slo && <AlertTable slo={slo} setPage={setPage} />}
+        </ResourceState>
+        <ResourceState
+          title="Quick review"
+          className="dashboard-panel"
+          resource={attributionResource}
+        >
+          {attribution && (
+            <QuickReview
+              key={attribution.scenario}
+              attribution={attribution}
+              onOpenEvidence={onOpenEvidence}
+            />
+          )}
+        </ResourceState>
       </div>
+      <ImpactPanel resource={impactResource} />
       <div className="overview-details">
-        {(slo.canary || slo.shed) && (
+        {(slo?.canary || slo?.shed) && (
           <details className="incident-details scenario-context">
             <summary>
               <span>
@@ -516,20 +552,51 @@ export default function OverviewPage({
               <Icon name="activity" size={17} /> Incident context & attribution
             </span>
             <span className="details-hint">
-              {slo.title}
+              {slo?.title || 'Scenario context'}
               <Icon name="down" size={15} />
             </span>
           </summary>
           <div className="incident-details-body">
-            <IncidentHeadline slo={slo} attribution={attribution} />
-            <LifecycleStepper status={attribution.status} />
+            {slo && attribution ? (
+              <IncidentHeadline slo={slo} attribution={attribution} />
+            ) : (
+              <ResourceState
+                title="Incident headline"
+                resource={!slo ? sloResource : attributionResource}
+              />
+            )}
+            <ResourceState
+              title="Incident lifecycle"
+              resource={incidentResource}
+            >
+              {incidentResource.data && (
+                <LifecycleStepper
+                  status={incidentResource.data.status}
+                  events={historyResource.data || []}
+                />
+              )}
+            </ResourceState>
             <div className="context-grid">
-              <AttributionPanel attribution={attribution} />
-              <TimelineStrip attribution={attribution} window={slo.window} />
+              <ResourceState
+                title="Root cause attribution"
+                resource={attributionResource}
+              >
+                {attribution && <AttributionPanel attribution={attribution} />}
+              </ResourceState>
+              {slo && attribution ? (
+                <TimelineStrip attribution={attribution} window={slo.window} />
+              ) : (
+                <ResourceState
+                  title="Change and incident timeline"
+                  resource={!slo ? sloResource : attributionResource}
+                />
+              )}
             </div>
           </div>
         </details>
-        <ExclusionsPanel slo={slo} />
+        <ResourceState title="Exclusion analysis" resource={sloResource}>
+          {slo && <ExclusionsPanel slo={slo} />}
+        </ResourceState>
       </div>
     </div>
   )
