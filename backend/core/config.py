@@ -36,6 +36,10 @@ class ServiceSLO:
     measured_at: str = ""
     exclusions: tuple[ExclusionRule, ...] = ()
     ladder: tuple[BurnTier, ...] = ()
+    long_window_mode: str = "clean_prior"
+
+
+LONG_WINDOW_MODES = ("clean_prior", "observed_only")
 
 
 @dataclass(frozen=True)
@@ -43,11 +47,17 @@ class SLOConfig:
     services: Mapping[str, ServiceSLO]
     exclusions: tuple[ExclusionRule, ...] = ()
     ladder: tuple[BurnTier, ...] = ()
+    long_window_mode: str = "clean_prior"
 
     @classmethod
     def from_mapping(cls, data: Mapping[str, Any]) -> "SLOConfig":
         exclusions = _parse_exclusions(data.get("exclusions", []))
         ladder = _parse_ladder(data.get("burn_rate_ladder", []))
+        mode = str(data.get("long_window_mode", "clean_prior"))
+        if mode not in LONG_WINDOW_MODES:
+            raise ValueError(
+                f"long_window_mode must be one of {LONG_WINDOW_MODES}, got {mode!r}"
+            )
         services: dict[str, ServiceSLO] = {}
         for name, raw in (data.get("services") or {}).items():
             services[name] = ServiceSLO(
@@ -59,10 +69,16 @@ class SLOConfig:
                 measured_at=str(raw.get("measured_at", "")),
                 exclusions=_parse_exclusions(raw.get("exclusions", [])) or exclusions,
                 ladder=_parse_ladder(raw.get("burn_rate_ladder", [])) or ladder,
+                long_window_mode=str(raw.get("long_window_mode", mode)),
             )
         if not services:
             raise ValueError("config has no services")
-        return cls(services=services, exclusions=exclusions, ladder=ladder)
+        return cls(
+            services=services,
+            exclusions=exclusions,
+            ladder=ladder,
+            long_window_mode=mode,
+        )
 
 
 def _parse_exclusions(raw_items: Any) -> tuple[ExclusionRule, ...]:

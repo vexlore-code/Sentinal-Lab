@@ -2,6 +2,8 @@
 # Copy to slo.yaml and adjust. Judges will change the objective and expect a recompute
 # from stored data without a code change or re-ingest.
 
+long_window_mode: clean_prior   # clean_prior | observed_only (Statement Section 17 item 5)
+
 services:
   payments-api:
     edge_path: true

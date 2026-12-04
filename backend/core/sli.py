@@ -92,6 +92,8 @@ class TierEvaluation:
     firing: bool
     long_window_seconds: int
     short_window_seconds: int
+    blocked_by_long_window: bool = False
+    would_page_minutes: float | None = None
 
 
 @dataclass(frozen=True)
@@ -152,7 +154,7 @@ def compute_budget(
         remaining=max(allowed - observed_failures, 0.0),
         remaining_fraction=max(1.0 - consumed, 0.0),
         detail=(
-            "occurrences: allowed = (1-objective) x rps x window; "
+            f"{method}: allowed = (1-objective) x rps x window; "
             "budget is charged on user-visible failures only"
         ),
     )
@@ -191,6 +193,11 @@ def evaluate_tiers(
         short_br = burn_rate(
             _rate_in_window(rows, short_s, observed_seconds, clean_prior), objective
         )
+        firing = long_br >= tier.factor and short_br >= tier.factor
+        blocked = not firing and short_br >= tier.factor and long_br < tier.factor
+        would_page = (
+            tier.factor / short_br * (long_s / 60.0) if blocked and short_br > 0 else None
+        )
         tiers.append(
             TierEvaluation(
                 tier=tier.tier,
@@ -200,9 +207,11 @@ def evaluate_tiers(
                 action=tier.action,
                 long_burn=long_br,
                 short_burn=short_br,
-                firing=long_br >= tier.factor and short_br >= tier.factor,
+                firing=firing,
                 long_window_seconds=long_s,
                 short_window_seconds=short_s,
+                blocked_by_long_window=blocked,
+                would_page_minutes=would_page,
             )
         )
     return tuple(tiers)
@@ -213,8 +222,10 @@ def evaluate_service(
     rows: Iterable[RequestObservation],
     requests_per_second: float,
     observed_seconds: float,
-    clean_prior: bool = True,
+    clean_prior: bool | None = None,
 ) -> SLOEvaluation:
+    if clean_prior is None:
+        clean_prior = service.long_window_mode == "clean_prior"
     sli = compute_sli(service, rows)
     kept, _ = split_excluded(list(rows), service.exclusions)
     single = burn_rate(sli.error_rate, service.objective)
