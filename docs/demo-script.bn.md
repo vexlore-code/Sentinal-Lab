@@ -1,0 +1,75 @@
+# পাঁচ মিনিটের ডেমো: CHA-BAGAN OPS AI
+
+এটি বর্তমান R1–R6 fixture demo। সব recovery simulated। কোনো real cluster, Git PR বা LLM result দেখানোর দাবি করবেন না। API এবং frontend আগে চালু রাখুন; README-তে দুই terminal-এর command আছে। Browser-এ `http://localhost:5173/?scenario=A` খুলুন।
+
+## ০:০০–০:৩০ — নতুন demo data
+
+**ক্লিক:** Sidebar-এর **Reset demo** চাপুন। Confirmation পড়ে reset নিশ্চিত করুন। উপরের selector-এ **A** নিন।
+
+**বলুন:** “আমরা Kolapata Pay-এর service mesh incident-এর supplied data নিয়ে কাজ করছি। এখন আগের demo record মুছে নতুন incident তৈরি করছি; পরের সব recovery এই অ্যাপের simulated cluster-এ হবে।”
+
+Reset পুরোনো history-ও মুছে দেয়। Judge কোনো পুরোনো record দেখতে চাইলে reset-এর আগে দেখিয়ে নিন।
+
+## ০:৩০–২:১০ — A: পুরো recovery chain
+
+**Dashboard / SLO:** Error count **4,260 / 30,000**, error rate **14.2%**, single-window burn প্রায় **142×** দেখান। Attribution-এ object, field, আগের/বর্তমান value এবং metric/log/span evidence দেখান।
+
+**বলুন:** “এখানে শুধু service restart করছি না; কোন configuration field বদলেছে এবং তার পক্ষে কী evidence আছে তা দেখাচ্ছি। পাঁচ মিনিটের data দিয়ে পুরো ঘণ্টা মাপা হয়েছে বলছি না—clean prior ধরলে এক ঘণ্টার burn প্রায় 11.83×, তাই এখনো প্রথম tier fire করেনি।”
+
+**Remediation:** **Rank 5 — Roll back** খুঁজুন। প্রথম **Retry with backoff** row-তে Execute চাপবেন না। Roll back-এর **Approve** চাপুন।
+
+**ফর্ম:** **Your name**-এ নিজের নাম, **Role**-এ `operator`, **Short reason**-এ `Evidence ও rollback target যাচাই করেছি` লিখে **Approve action** দিন। তারপর ওই rollback-এর **Execute** চাপুন।
+
+**বলুন:** “মানুষের নাম, role, কারণ এবং সময় approval-এর সঙ্গে জমা হচ্ছে। API আবার safety check করে; শুধু browser button-এর উপর ভরসা করে না।”
+
+**Replay:** **Submit again with same key** চাপুন। **Review verification**, তারপর **Verify recovery** চাপুন। **Cause removed** এবং **Symptom resolved** আলাদা ফল দেখান। **Close incident** চাপুন, কারণ লিখে নিশ্চিত করুন। Status **Resolved** এবং consumed budget দেখান। **Audit history**-তে যান।
+
+**বলুন:** “একই request key আবার পাঠালে দ্বিতীয়বার change হয় না, তবে replay history-তে থাকে। Cause ও symptom দুটো ঠিক হলেও মানুষ close না করা পর্যন্ত incident resolved হয় না; closure ও budget restart-এর পরও SQLite-এ থাকে।”
+
+## ২:১০–২:৪০ — B: canary failure আলাদা
+
+**ক্লিক:** Selector-এ **B**, তারপর Dashboard/SLO নিন। Canary card এবং exclusion দেখান; Remediation-এ target দেখাতে পারেন।
+
+**বলুন:** “Canary-র 4,242 request সব fail করেছে, কিন্তু stable path-এ 18 / 25,758 failure। তাই stable SLI-কে canary-র সঙ্গে গুলিয়ে পুরো service নষ্ট বলছি না; canary failure আলাদাভাবে দেখাচ্ছি এবং target-ও সেই route।”
+
+## ২:৪০–৩:১৫ — F: মানুষের সাম্প্রতিক emergency change
+
+**ক্লিক:** **F → Remediation → Roll back**। Guard evidence খোলা রাখুন। Human principal, **22 minutes**, emergency pattern এবং held decision দেখান। Approval ছাড়া Execute অক্ষম থাকার অবস্থাটি দেখান; এই ছোট demo-তে approve করবেন না।
+
+**বলুন:** “একজন মানুষ ২২ মিনিট আগে emergency change করেছেন। অ্যাপ চুপচাপ সেটি ফিরিয়ে দিচ্ছে না; দুইটি guard-এর কারণ দেখিয়ে human approval চাইছে। API-তে approval ছাড়া execute দিলে 409, আর `agent` role দিয়ে approve করলে 403 হয়।”
+
+## ৩:১৫–৩:৫০ — G: GitOps controller-এর সঙ্গে লড়াই নয়
+
+**ক্লিক:** **G → Remediation**। **Escalated** banner, self-heal ownership এবং refused rollback দেখান।
+
+**বলুন:** “Controller Git-এর state আবার বসিয়ে দেবে, তাই live patch বারবার করলে দুই controller লড়বে। আমরা rollback refuse করে escalate করছি; Git revert PR করার পরামর্শ দিচ্ছি, কিন্তু এই সংস্করণ নিজে PR খোলে না।”
+
+প্রশ্ন এলে বলুন: “প্রায় 0.7% থেকে 14% flapping supplied scenario-র corrected observation; real controller চালিয়ে এই ডেমোতে সেটি মাপিনি।”
+
+## ৩:৫০–৪:৩০ — H: ব্যর্থ fix আবার চালানো নয়
+
+**ক্লিক:** **H → Remediation**। Imported prior remediation এবং verification card দেখান। একবার **Verify recovery** চাপুন। **Escalated** status ও ব্যর্থ cause/symptom ফল দেখান। Audit history খুলতে পারেন।
+
+**বলুন:** “আগের rollback-এর record import হয়েছে, নতুন করে rollback চালানো হয়নি। Restored value কাজের নয়, তাই একবার verification ব্যর্থ হলে limit অনুযায়ী escalate হয়; অসীম retry চলে না। Root cause-ও নিশ্চিত বলে দাবি করা হচ্ছে না।”
+
+## ৪:৩০–৫:০০ — সীমা ও evidence
+
+**দেখান:** Repository-র `docs/evidence.md`, `docs/scope.md` এবং `docs/architecture.md`।
+
+**বলুন:** “বর্তমান test run-এ 116 pass, 10 skip; skip ও warning আলাদা করে লেখা আছে। R7–R17, advanced scenario, agent এবং working LLM contribution এখনো অসম্পূর্ণ; PIR endpoint-এর 500 error-ও evidence-তে আছে। Diagram-এর planned box-কে implemented বলছি না।”
+
+## সময় থাকলে: objective live change
+
+এটি পাঁচ মিনিটের মূল sequence-এর বাইরে, অথবা শেষ অংশের বদলে দেখান। আগে A-এর SLO খুলুন। `config/slo.yaml`-এর `services.payments-api.objective` নিজে `0.999` থেকে `0.99` করুন এবং dashboard refresh করুন। এটি demo পরিচালকের পরবর্তী পরিবর্তন; documentation লেখার সময় repository config বদলানো হয়নি।
+
+**বলুন:** “একই data রেখেই objective শিথিল করলে single-window burn 142× থেকে 14.2× হয়। Error count বা error rate বদলায় না; allowed budget দশগুণ হয়। Stored incident-এর পুরোনো plan নিজে থেকে বদলায় না।”
+
+শেষে objective `0.999` ফিরিয়ে রাখুন। পুরোনো history দরকার হলে reset করবেন না।
+
+## Demo থেমে গেলে
+
+- Backend offline হলে API terminal এবং `http://localhost:8000/health` দেখুন।
+- Local check: `.venv/bin/python -m pytest -q -ra`।
+- API smoke: `.venv/bin/python tests/smoke_recovery_api.py --base-url http://localhost:8000 --reset --reset-after`। এটি demo store মুছে দেয়; history দেখানোর মাঝখানে চালাবেন না।
+- Execute/Close-এ 409 হলে guard, allowed actions, approval ও verification দেখুন। Force করে state বদলানোর চেষ্টা করবেন না।
+- PIR generation এই build-এ কাজ করে না; সেটিকে backup AI demo হিসেবে ব্যবহার করবেন না।

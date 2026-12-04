@@ -1,120 +1,31 @@
-# Sentinal-Lab — CHA-BAGAN Ops AI
+# Sentinal-Lab — CHA-BAGAN OPS AI
 
-An incident-commander dashboard that turns service telemetry into an evidence-backed recovery workflow. Built for the **CHA-BAGAN OPS AI** hackathon problem, it computes service-level indicators, attributes failures, estimates impact, and guides operators through approval, recovery, verification, and closure.
+## What this is
 
-The application reads the supplied **corrected scenarios A–H**. Recovery commands run against a **simulated cluster**, with state and audit history persisted in SQLite. The main workflow runs locally without Kubernetes, Docker, or an AI API key.
+CHA-BAGAN OPS AI is an incident commander for Kolapata Pay's service mesh. This repository implements the R1–R6 workflow end to end with corrected fixture data, a React interface, and persistent SQLite records. Recovery and post-action verification use a simulated cluster. Advanced requirements R7–R17 are incomplete, and the current application does not demonstrate a working LLM contribution; see [scope](docs/scope.md) and [evidence](docs/evidence.md).
 
-## Contents
+## Quick start
 
-- [Features](#features)
-- [Architecture](#architecture)
-- [Local setup](#local-setup)
-- [Demo walkthrough](#demo-walkthrough)
-- [Scenarios](#scenarios)
-- [Configuration](#configuration)
-- [API reference](#api-reference)
-- [Observability](#observability)
-- [Tests and build](#tests-and-build)
-- [Current limitations](#current-limitations)
-- [Troubleshooting](#troubleshooting)
-- [Project references](#project-references)
+The documentation run used **Ubuntu 26.04.1 LTS, Python 3.14.4, Node.js 24.23.0, and npm 11.21.3**. Python 3.11 is the project's stated baseline, but this run used 3.14.4. Vite's installed engine requirement is Node `^20.19.0 || >=22.12.0`. Install Git, Python with `venv` and `pip`, Node/npm, and curl for the smoke test.
 
-## Features
+No cloud, no Docker, and no real cluster are required for the local R1–R6 demo.
 
-| Stage | Behavior |
-| --- | --- |
-| **Observe — R1** | Compute user-visible error rates, error budgets, and a four-tier burn-rate ladder. Show requests removed by each exclusion and the indicator without that rule. |
-| **Attribute — R2** | Correlate metrics, logs, spans, and configuration changes. Rank candidate causes, name affected objects and fields, and expose missing evidence when attribution is uncertain. |
-| **Assess impact — R3** | Separate internal failures from user-visible failures, identify affected routes and components, and calculate retry amplification and severity. |
-| **Plan and protect — R4** | Present an ordered recovery ladder with targets, blast radius, reversibility, approval requirements, and safety findings. |
-| **Execute — R5** | Apply approved commands to the simulated cluster. Persist idempotency keys so repeating a request does not repeat its effect, including after restart. |
-| **Verify and close — R6** | Check cause removal and symptom recovery separately. Require human closure, retain consumed error budget, and escalate failed recovery at the configured attempt limit. |
+From a checkout of this repository, open two terminals at the repository root.
 
-The React interface includes **Dashboard**, **Incidents**, **Service map**, **SLO & error budgets**, **Evidence explorer**, **Remediation**, and **Audit history**. It supports scenario selection, light and dark themes, execution replay, and confirmed demo reset. Audit times display in Bangladesh time; stored UTC timestamps remain available in tooltips.
-
-Additional backend endpoints expose platform status, Prometheus metrics, evidence claims, and configuration Git history. Post-incident review generation has a known issue described under [Current limitations](#current-limitations).
-
-## Architecture
-
-| Layer | Technology |
-| --- | --- |
-| Backend | Python, FastAPI, Pydantic, PyYAML |
-| Domain | Framework-independent Python logic and ports |
-| Persistence | SQLite transactions for incidents, actions, execution keys, simulated state, and audit events |
-| Frontend | React 19, Vite 8, Tailwind CSS 4, JavaScript |
-| Optional AI | Anthropic SDK for post-incident reviews |
-| Observability | Prometheus client, OpenTelemetry console tracing, Grafana provisioning files |
-| Optional load balancing | nginx in front of two Uvicorn instances |
-| Validation | pytest, FastAPI TestClient, curl smoke script, Vite production build |
-
-The backend follows a hexagonal architecture. The domain core depends on ports; adapters handle fixtures, storage, simulated remediation, configuration, and telemetry. FastAPI composes these pieces and exposes HTTP routes.
-
-```text
-Sentinal-Lab/
-├── backend/
-│   ├── core/                 # SLI, attribution, impact, planning, guards, lifecycle
-│   ├── ports/                # Fixture, storage, clock, and remediation interfaces
-│   ├── adapters/             # Loaders, SQLite, simulator, Git history, telemetry
-│   ├── api/                  # FastAPI application, serialization, API contract
-│   └── cli.py                # Terminal SLO and attribution reports
-├── config/                   # SLO, attribution, recovery, and evidence policies
-├── frontend/                 # React dashboard and Vite development proxy
-├── tests/                    # Application tests and running-server smoke script
-├── nginx/                    # Optional two-instance API load balancer
-├── prometheus/               # Application scrape configuration
-├── grafana/provisioning/     # Datasource, dashboard provider, and dashboard JSON
-├── problem/                  # Supplied statement, fixtures, contracts, and tools
-├── requirements.txt          # Python dependencies
-├── run.sh                    # Convenience development launcher
-└── PROGRESS.md               # Append-only development log in Bangla
-```
-
-The application loads `problem/fixtures/corrected/`. Advanced fixtures and the optional stack elsewhere in `problem/` are separate from the default workflow. Preserve the supplied problem pack when extending the application.
-
-## Local setup
-
-### Prerequisites
-
-- Python **3.11 or newer**, with `venv` and `pip`.
-- Node.js **20.19+ on the 20.x line, or 22.12+**, with npm, matching the frontend toolchain's engine requirements.
-- Git for cloning and the configuration-history endpoint.
-- `curl` for the optional running-server smoke test.
-
-These commands use Bash on Linux or macOS. Run backend commands from the repository root.
-
-### 1. Get the project
+**Terminal 1 — API:**
 
 ```bash
-git clone https://github.com/vexlore-code/Sentinal-Lab.git
-cd Sentinal-Lab
-```
-
-If you already have a checkout, use its root directory. To use the team's `Munna` branch:
-
-```bash
-git switch Munna
-```
-
-### 2. Install Python dependencies and start the API
-
-```bash
-python3 -m venv .venv
+python --version
+node -v
+python -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt httpx
 python -m uvicorn backend.api.main:app --reload --port 8000
 ```
 
-Leave this terminal running. The backend creates its database at `backend/data/demo.db` by default.
+`httpx` is required by FastAPI's TestClient but is missing from `requirements.txt`. Python requirements are unpinned. The [recorded dependency versions](docs/evidence/2026-12-05/python-dependencies.txt) describe the environment actually tested.
 
-| Resource | Address |
-| --- | --- |
-| Health check | <http://localhost:8000/health> |
-| Interactive API documentation | <http://localhost:8000/docs> |
-| OpenAPI schema | <http://localhost:8000/openapi.json> |
-
-### 3. Start the frontend in a second terminal
-
-From the repository root:
+**Terminal 2 — interface:**
 
 ```bash
 cd frontend
@@ -122,247 +33,158 @@ npm ci
 npm run dev
 ```
 
-Open **<http://localhost:5173>**, or **<http://localhost:5173/?scenario=A>** to select A directly.
+Open **<http://localhost:5173/?scenario=A>**. The health check is <http://localhost:8000/health>; interactive API documentation is <http://localhost:8000/docs>.
 
-The frontend requests `/api/...`. Vite forwards requests to `http://localhost:8000`, removing `/api`. Direct backend requests use paths such as `/health`, without that prefix.
+The browser calls `/api/*`. Vite proxies to `http://localhost:8000` and removes `/api`. A production web server must provide that routing; Vite's development proxy is not included in `frontend/dist/`.
 
-### Convenience launcher
-
-After installing the full Python requirements and frontend dependencies above, start both services from the repository root:
-
-```bash
-bash run.sh
-```
-
-The launcher creates `.venv` if needed, installs a subset of Python dependencies, and installs frontend dependencies if `frontend/node_modules/` is absent. **Install `requirements.txt` first:** the script's dependency list omits the telemetry packages.
-
-With nginx installed, it starts backends on **8001** and **8002**, with nginx on **8000**. Otherwise, it starts one backend on **8000**. The frontend runs on **5173**. It binds development servers to `0.0.0.0`, attempts to stop existing processes on these ports, and installs a Ctrl+C cleanup handler. Use the manual setup when you need control over existing services or nginx permissions.
-
-## Demo walkthrough
-
-1. Open **scenario A**, then **Remediation**. Inspect the attributed cause, rollback target, and safety evidence.
-2. Find **Roll back** at ladder rank 5. Select **Approve**, provide your name, role `operator`, and a reason.
-3. Select **Execute**. Use **Submit again with same key** to confirm that replay records another audit event without another simulated effect.
-4. Select **Review verification**, then **Verify recovery**. Inspect **Cause removed** and **Symptom resolved** independently.
-5. Select **Close incident**, enter a closure reason, and confirm. Status becomes `RESOLVED`; inspect consumed error budget and **Audit history**.
-6. Try **F** for a recent emergency human change, **G** for self-healing controller ownership, and **H** for failed recovery escalation.
-
-Use **Reset demo** in the sidebar for another run. Confirmation clears incidents, actions, execution keys, simulated state, and audit history, then reseeds the scenarios. The API equivalent is `POST /demo/reset`.
-
-See the [frontend demo guide](frontend/RECOVERY_DEMO.md) for a longer walkthrough.
-
-## Scenarios
-
-| Scenario | Situation | What to inspect |
-| --- | --- | --- |
-| A | Connection pool collapsed | Pool limits, attributed configuration change, rollback, replay, verification, and closure. |
-| B | Canary is failing | Canary exclusions, healthy stable traffic, and recovery scoped to the canary route. |
-| C | Mesh is shedding | Mesh-local rate-limit exclusions and shed requests versus the user-visible indicator. |
-| D | Retries amplified it | Logical requests versus attempts, failed-attempt rate, and load amplification. |
-| E | One pod crashed | Named failing pod and quarantine scope limited to one replica. |
-| F | A human just changed it | Human-recency and emergency-pattern guards; rollback requires human approval. |
-| G | A self-healing controller fights back | Refused out-of-band rollback and escalation recommending a Git revert PR. |
-| H | The remediation fails | Imported prior remediation, uncertain attribution, failed verification, and bounded escalation. |
-
-Scenario H imports the previous rollback as history; loading the incident does not execute it again.
+The optional `bash run.sh` launcher stops processes on ports 8000, 8001, 8002, and 5173. Its dependency list omits telemetry packages, so install the full requirements first. It uses nginx with two API instances if nginx is installed, otherwise one API instance. That configuration alone does not establish R17 failover compliance.
 
 ## Configuration
 
-| File | Controls |
+| File | Keys and behavior |
 | --- | --- |
-| [`config/slo.yaml`](config/slo.yaml) | Objective, budgeting method, SLO window, exclusions, long-window assumption, burn-rate ladder, controller ownership, and timezone. |
-| [`config/attribution.yaml`](config/attribution.yaml) | Response flags, failure mechanisms, distinguishing metrics, and candidate control-plane fields. |
-| [`config/agent.yaml`](config/agent.yaml) | SQLite path, recovery ladder, approval roles, human-change hold, blast-radius limits, and verification policy. |
-| [`config/evidence.yaml`](config/evidence.yaml) | Evidence claims, labels, test steps, and recorded limitations exposed by `/evidence/rules`. |
+| [`config/slo.yaml`](config/slo.yaml) | `services.<name>.objective`, `window_days`, `edge_path`, `measured_at`, `budgeting_method`; `exclusions[].id/enabled/match`; `burn_rate_ladder[].tier/long/short/factor/action`; `long_window_mode`. SLO analysis reads the file on each request. |
+| [`config/attribution.yaml`](config/attribution.yaml) | `failure_modes`, `mechanisms`, and `fallback_metrics` map response evidence to mechanisms, fields, and candidate revisions. Read during analysis. |
+| [`config/agent.yaml`](config/agent.yaml) | `storage.sqlite_path`; `impact` metric names and severity threshold; `recovery_ladder` rank, reversibility, idempotency and approval fields; `safety` hold, emergency pattern, suspicious history, scope limits and `approval_roles`; `verification` attempt limit, stable baseline, and mechanism-validity rules. Loaded at API startup. |
+| [`config/evidence.yaml`](config/evidence.yaml) | `environment`, `workload`, and `test_results` are served by `GET /evidence/rules`. These are historical claims, not fresh measurements. Use [docs/evidence.md](docs/evidence.md) for this run. |
+| [`.env.example`](.env.example) | Empty placeholders for the two application-read environment variables: `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`. The API does not automatically load dotenv files. |
 
-The checked-in SLO objective is **99.9%** over **30 days**. Enabled exclusions cover canary traffic, mesh-local rejection, and retried attempts. A burn-rate tier fires only when both its long and short windows meet the configured factor.
+The `safety` and `timezone` blocks in `slo.yaml` are not parsed by `SLOConfig`. Current guard policy comes from `agent.yaml`, and controller/human context comes from fixtures. The UI displays audit time in `Asia/Dhaka`. Setting `budgeting_method: timeslices` changes a label, but the budget calculation still uses the occurrence formula; full R8 timeslice evaluation is not implemented.
 
-The default `long_window_mode` is `clean_prior`: observations before the supplied snapshot are assumed clean. `observed_only` uses the observed snapshot for window estimates. These assumptions are exposed in results; the fixtures do not supply a continuous production history.
+### Change the objective live
 
-SLO and attribution configuration are read during analysis. Recovery policy is loaded at application startup; existing incidents retain stored plans. After changing recovery policy, restart the backend. Reset the demo only if you also want to discard stored incidents and generate fresh plans.
-
-### Optional AI settings
-
-Analysis and recovery use deterministic rules without LLM calls. The PIR route is intended to use Claude when these variables are exported before backend startup:
+For a demo, change `services.payments-api.objective` in `config/slo.yaml` from `0.999` to `0.99`. Request the SLO again and refresh the dashboard:
 
 ```bash
-export ANTHROPIC_API_KEY='your-api-key'
-export ANTHROPIC_MODEL='claude-sonnet-4-5'
-```
-
-`ANTHROPIC_MODEL` is optional; the value above is the code's default. The application reads process environment variables and does not automatically load `.env`. Keep keys out of committed files. The known PIR issue below currently prevents both AI generation and the fallback from running.
-
-## API reference
-
-All paths are relative to `http://localhost:8000`. See `/docs` for schemas.
-
-### Analysis and platform
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/health` | Basic API health. |
-| GET | `/scenarios` | Discover scenarios from fixtures. |
-| GET | `/scenarios/{scenario_id}/slo` | Indicator, exclusions, budget, and burn-rate tiers. |
-| GET | `/scenarios/{scenario_id}/attribution` | Cause, ranked candidates, evidence, change sources, and missing evidence. |
-| GET | `/scenarios/{scenario_id}/impact` | Impact, severity, affected routes, and amplification. |
-| GET | `/config/slo` | Current SLO configuration snapshot. |
-| GET | `/platform/status` | Incident/action aggregates, audit counts, burn rates, and alert definitions. |
-| GET | `/metrics` | Prometheus text exposition. |
-| GET | `/evidence/rules` | Structured evidence claims. |
-| GET | `/gitops/changes?limit=20` | Git-derived changes to `config/`. |
-
-### Incident workflow
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/scenarios/{scenario_id}/incident` | Create an incident once or return its persisted snapshot. |
-| GET | `/incidents/{incident_id}` | Read an existing incident. |
-| GET | `/incidents/{incident_id}/history` | Read ordered audit events. |
-| POST | `/incidents/{incident_id}/actions/{action_id}/approve` | Record human approval. |
-| POST | `/incidents/{incident_id}/actions/{action_id}/reject` | Record human rejection. |
-| POST | `/incidents/{incident_id}/actions/{action_id}/execute` | Apply or replay one simulated command. |
-| POST | `/incidents/{incident_id}/verify` | Verify cause removal and symptom recovery. |
-| POST | `/incidents/{incident_id}/close` | Record human closure after successful verification. |
-| POST | `/incidents/{incident_id}/post-incident-review` | PIR generation; currently affected by the history-format issue. |
-| POST | `/demo/reset` | Clear and reseed the demo store. |
-
-Aliases: `GET /history/{incident_id}`, `POST /incidents/{incident_id}/verification`, and `POST /incidents/{incident_id}/closure`.
-
-Approval, rejection, and closure accept:
-
-```json
-{
-  "actor": "demo-oncall",
-  "role": "operator",
-  "note": "Reviewed the evidence, target, and recovery scope."
-}
-```
-
-Execution accepts:
-
-```json
-{
-  "idempotency_key": "a-unique-client-request-key"
-}
-```
-
-Obtain incident and action IDs from responses. Reuse the same key when retrying the same execution request; using it for another action produces a conflict. Approval does not override a refused guard, and successful execution alone does not permit closure.
-
-```bash
-curl http://localhost:8000/health
 curl http://localhost:8000/scenarios/A/slo
-curl http://localhost:8000/scenarios/A/attribution
-curl http://localhost:8000/scenarios/A/incident
 ```
 
-See the [recovery API contract](backend/api/RECOVERY_API.md) for fields, errors, and replay behavior.
+No backend restart or fixture re-ingest is required for this endpoint. Scenario A retains **4,260 errors / 30,000 requests** and a **14.2% error rate**. The allowed error rate rises from 0.1% to 1%; single-window burn falls from **142× to 14.2×**. The allowed 30-day budget rises from **259,200 to 2,592,000 failures**, and its consumed fraction falls tenfold. Burn-rate tiers and page estimates recompute from the same observations. This was measured with a temporary YAML copy without modifying repository configuration.
 
-## Observability
+Restore `0.999` after the demonstration. Existing incidents retain stored indicator and plan snapshots; changing the objective does not rewrite those records. Restart after changing `agent.yaml`. Reset demo data if new plans are needed and the previous history can be discarded.
 
-- **Platform status:** `/platform/status` reads aggregates from SQLite and evaluates fixture-based SLO summaries.
-- **Prometheus:** `/metrics` exposes HTTP request counts and latency, plus incident, action, burn-rate, and remaining-budget metric families. The supplied scrape configuration targets `localhost:8000` every five seconds.
-- **OpenTelemetry:** Request spans record method, URL, and response status. Traces export to the backend console; no OTLP collector is configured.
-- **Grafana:** Provisioning files define a Prometheus datasource and a dashboard for request rate, latency, incidents, burn rate, and budget.
-- **Git history:** `/gitops/changes` reads commits touching `config/`. It does not operate a GitOps controller or write to a cluster.
+## Demo roles and data
 
-If Prometheus is installed on the same host, run from the repository root:
+The on-call engineer investigates evidence and chooses a recovery action. The approver supplies **Your name**, **Role**, and **Short reason** in the approval dialog. Valid role labels are `operator`, `oncall`, `incident_commander`, `human`, and `admin`. The approval record stores actor, role, note, and UTC time; audit events also retain the decision and before/after state. Human closure requires another reason. These are caller-supplied demo identities, not authenticated accounts, and no separate-person approval rule is enforced.
+
+The default database is **`backend/data/demo.db`**, configured by `storage.sqlite_path`. Incidents, actions, execution keys, simulated values, closure budget, and audit history survive refresh and backend restart. An incident is created on its first `GET /scenarios/{id}/incident` request.
+
+Select **Reset demo** in the sidebar and confirm to clear and reseed the demo store. The API equivalent is:
 
 ```bash
-prometheus --config.file=prometheus/prometheus.yml
+curl -X POST http://localhost:8000/demo/reset
 ```
 
-Install or mount `grafana/provisioning/` into your Grafana provisioning directories. The datasource assumes Prometheus at `http://localhost:9090`; the dashboard provider expects dashboard files at `/etc/grafana/provisioning/dashboards`. Adjust these for your installation or container network. The launcher does not start Prometheus or Grafana.
+Reset deliberately deletes demo history and execution keys. It is not a normal recovery step. The [Bangla demo script](docs/demo-script.bn.md) begins with reset and uses **ladder rank 5, Roll back**, for A.
 
-Incident and SLO gauges refresh when `/platform/status` is requested; scraping `/metrics` alone does not refresh them. Metrics live in each backend process, so nginx alternates between separate registries. The action counter currently receives only zero increments and does not track execution outcomes; use `/platform/status` for action totals.
+## How it works
 
-## Tests and build
+**R1 — Observe.** The fixture adapter loads requests, metrics, logs, spans, revisions, and context. Configured exclusions remove canary requests, mesh-rejected requests, and retry attempts from the indicator. Each exclusion shows its removed count and the indicator without it. Both windows must exceed a tier's factor. With a five-minute fixture, the default `clean_prior` assumes earlier traffic was clean; A's one-hour burn is about 11.83×, so tier 1 is not yet firing. The estimated additional delay is two minutes, conditional on the rate continuing. See [ADR 0004](docs/adr/0004-long-window-assumption.md).
 
-### Backend tests
+**R2 — Attribute.** Rules classify response flags and supporting evidence, select a mechanism, rank matching object/field revisions, and cite metric, log, and span IDs. Caller CLIENT spans and missing callee SERVER spans help rule out an upstream-application explanation. Reporter-aware classification is incomplete for the advanced cases. An incident passes through `DETECTED → ATTRIBUTING → ATTRIBUTED`; unsupported attribution uses `NEEDS_REVIEW` rather than inventing a cause.
+
+**R3 — Impact.** Measured edge routes determine affected journeys and severity. Internal failed attempts are separated from user-visible failures. Retry amplification is derived from the supplied total/retry counters. Canary and rate-limited requests remain visible in separate health/shed reports even though the SLI excludes them. One crashed pod produces a replica-scoped SEV-2 incident.
+
+**R4 — Plan and protect.** `PLANNING` builds the configured ladder: retry, refresh, circuit break, fall back, roll back, quarantine, escalate. Separate guard classes assess human recency, emergency changes, self-heal ownership, idempotency, blast radius, and approval. Results are `ALLOWED`, `HELD_FOR_APPROVAL`, or `REFUSED`. Human approval can move `AWAITING_APPROVAL → EXECUTING`; rejecting a pending action routes to `NEEDS_REVIEW`. A refused controller-owned rollback remains refused. See [ADRs 0001](docs/adr/0001-gitops-ownership.md) and [0002](docs/adr/0002-guardrails-outside-model.md).
+
+**R5 — Execute.** `RecoveryCommand` checks preconditions and calls the simulated remediation adapter inside a SQLite transaction/savepoint. A completed command records its execution key and audit event, then enters `VERIFYING`. Repeating the same key returns `replayed` without another effect. Reusing the key for a different action produces HTTP 409. Simulated target changes prevent stale overwrites; adapter failures roll back the effect and preserve a refusal event.
+
+**R6 — Verify and close.** Verification reads simulated post-action state and records `cause_removed` and `symptom_resolved` separately. Success leaves the incident in `VERIFYING` until a human closes it as `RESOLVED`. Failed verification reaches `ESCALATED` at the default one-attempt limit. Scenario H imports a previous failed rollback and verifies it once without re-executing it. Closure records consumed budget using user-visible failures; history and budget persist across restart.
+
+The [architecture document](docs/architecture.md) contains C4 context/container views, the actual port/adapter inventory, and A's request sequence. Existing [SVG](docs/architecture/project-architecture.svg) and [editable Excalidraw](docs/architecture/project-architecture.excalidraw) diagrams are visual aids, not evidence of recovery.
+
+## Scenarios A–H
+
+| Scenario | What happens and what the platform does |
+| --- | --- |
+| A | Pool and pending limits collapse; attribute the configuration change, hold rollback for approval, execute once, verify, and require human closure. |
+| B | Canary fails while stable traffic stays within objective; exclude canary from the SLI, show its 100% failure rate, and target the canary route. |
+| C | Mesh sheds 9,000 of 30,000 requests; report a 30% shed rate separately from the retained 105 / 21,000 indicator. |
+| D | Retries amplify failure; show 1,200 / 30,000 user-visible failures, three attempts per failed request, and 1.08× load amplification. |
+| E | One pod crashes; name that pod, assign SEV-2, and limit quarantine to one replica. |
+| F | A human made an emergency change 22 minutes ago; retain both guard findings and refuse rollback execution without approval. |
+| G | A self-healing controller owns the target; refuse out-of-band rollback, escalate, and recommend a Git revert PR. No PR is opened. |
+| H | A prior rollback restored an invalid value; preserve uncertain attribution, verify once, and escalate with the evidence bundle. |
+
+## AI approach
+
+The incident core is deterministic by design today. No working LLM adapter is wired into attribution, planning, execution, or verification. A **`Reasoning` port and Claude, Ollama, rules, and fault adapters are proposed; the port itself is not yet defined**. See [ADR 0005](docs/adr/0005-rules-first-llm-second.md).
+
+The API contains an optional Claude PIR call and a rules-based fallback. However, `POST /incidents/{id}/post-incident-review` returns **HTTP 500** because it expects a history object while the service returns a list. That error occurs before the model call or fallback. No successful LLM invocation was measured. Configuring a key alone does not resolve it, and the statement's substantive AI contribution is still a gap.
+
+The code reads `ANTHROPIC_API_KEY` and optional `ANTHROPIC_MODEL` from process environment variables. An unset model uses the code default `claude-sonnet-4-5`; an empty exported model is not the same as unset. No model availability or live API result is claimed.
+
+## Testing
 
 From the repository root:
 
 ```bash
-source .venv/bin/activate
-python -m pip install httpx
-python -m pytest -q
+.venv/bin/python -m pytest -q -ra
+.venv/bin/python -m backend.cli A
+.venv/bin/python -m backend.cli all
+npm --prefix frontend run lint
+npm --prefix frontend run build
 ```
 
-`httpx` is needed by FastAPI's TestClient and is currently absent from `requirements.txt`.
+The current run produced **116 passed, 10 skipped, 1,281 deprecation warnings**. Skips cover expected values absent from acceptance data, not completed advanced tests. Frontend build passed; lint completed with nine existing warnings. Full results and dependency versions are in [Rules of evidence](docs/evidence.md).
 
-Tests cover corrected scenario calculations, attribution, configuration changes, impact, safety, lifecycle transitions, persistence, replay, concurrent requests with the same key, verification, escalation, reset, CLI output, and domain dependency boundaries. Some acceptance checks skip scenarios without corresponding expected values in the supplied cases.
-
-### CLI reports
+With a backend running, the smoke script performs a reset, tests A/F/G/H, and resets again:
 
 ```bash
-python -m backend.cli A
-python -m backend.cli all
+.venv/bin/python tests/smoke_recovery_api.py --base-url http://localhost:8000 --reset --reset-after
 ```
 
-Reports include exclusion effects, user-visible error rate, budget, burn-rate tiers, attribution, and evidence. The CLI does not need a running backend.
+Use only a demo store you intend to clear. The recorded run used port **18080** and a temporary database. It observed A `RESOLVED`, F `AWAITING_APPROVAL`, and G/H `ESCALATED`. A's stored budget and same-key replay also survived an actual API process restart.
 
-### Frontend checks
+## API entry points
 
-```bash
-cd frontend
-npm run lint
-npm run build
-```
-
-The production build goes to `frontend/dist/`. A deployed frontend needs an HTTP server routing `/api` to the backend with the prefix removed; Vite's development proxy is not included in built assets.
-
-### Running-server smoke test
-
-With a backend running, execute from the repository root:
-
-```bash
-.venv/bin/python tests/smoke_recovery_api.py --reset --reset-after
-```
-
-The script clears the connected demo store, exercises A's recovery and replay, F's hold, G's refusal, and H's escalation, then leaves a freshly seeded store. Use `--base-url http://localhost:8000` to select the backend explicitly. Run only against demo data you intend to reset.
-
-### Latest local verification
-
-On **5 December 2026**, using Python **3.14.4** and Node.js **24.23.0**:
-
-- Backend suite: **116 passed, 10 skipped**; dependency deprecation warnings remain.
-- Frontend production build: passed.
-- Frontend lint: completed successfully with existing React and unused-import warnings.
-- Isolated API checks: health, platform status, metrics, evidence rules, and Git history returned HTTP 200; PIR generation returned HTTP 500 as documented below.
-
-## Current limitations
-
-- **Fixture-based analysis:** The default API exposes corrected A–H fixtures. Advanced scenarios I–Q are supplied but not connected to the default loader. Continuous production telemetry ingestion is outside this workflow.
-- **Simulated recovery:** Execution and post-action verification use persisted simulated state. No live Kubernetes, Argo CD, or Flux remediation is performed.
-- **Demo identities:** Approval and closure validate caller-supplied role labels against policy. Production authentication and authorization are not implemented.
-- **PIR history mismatch:** The review route expects history as an object containing `events`, while the incident service returns a list. A local API check returned HTTP 500 before Claude or the rules-based fallback could run. This contract needs reconciliation before the feature is usable.
-- **Agent activity:** The sidebar page is disabled. An autonomous LLM incident-control loop is not implemented.
-- **Observability:** Traces use a console exporter, metrics are per process, and refresh/outcome limitations apply as described above. Platform alert definitions do not install Prometheus alert rules or notification delivery.
-- **Evidence labels:** Attribution quality is inferred from evidence kind. Claims in `config/evidence.yaml` are recorded documentation, not newly executed checks on each request.
-- **Dependencies:** Python requirements are unpinned; `run.sh` separately pins FastAPI and installs only part of the required dependencies.
-
-## Troubleshooting
-
-| Symptom | Check or fix |
+| Purpose | Routes |
 | --- | --- |
-| Dashboard shows “Not available” or backend offline | Check `/health`, port 8000, and backend logs. Run Vite from `frontend/` so its proxy is active. |
-| Missing `prometheus_client` or `opentelemetry` | Activate `.venv` and install the full `requirements.txt`. |
-| Tests report missing `httpx` | Run `python -m pip install httpx` in `.venv`. |
-| Unsupported Node engine | Use a version satisfying the prerequisite above, then rerun `npm ci`. |
-| Port 8000 or 5173 is occupied | Stop the intended old server, or choose another port and update the proxy accordingly. |
-| Policy changes do not update stored plans | Restart for recovery-policy changes; reset demo data if fresh plans are required. |
-| Execute or Close returns HTTP 409 | Inspect `allowed_actions`, safety findings, verification, and history for the required next step. |
-| PIR returns HTTP 500 | See the known history-format issue; setting an API key does not resolve it. |
-| `/gitops/changes` is empty | Confirm the checkout has history and commits touching `config/`. |
-| nginx fails in `run.sh` | Check configuration, permissions, and port use, or start one backend manually. |
+| Discovery | `GET /health`, `/scenarios`, `/config/slo` |
+| Analysis | `GET /scenarios/{id}/slo`, `GET /scenarios/{id}/attribution`, `GET /scenarios/{id}/impact`, `GET /scenarios/{id}/incident` |
+| Incident records | `GET /incidents/{id}`, `/incidents/{id}/history` |
+| Human decisions | `POST /incidents/{id}/actions/{action_id}/approve` or `/reject` with `{actor, role, note}` |
+| Execution | `POST /incidents/{id}/actions/{action_id}/execute` with `{idempotency_key}` |
+| Verification and closure | `POST /incidents/{id}/verify`; `POST /incidents/{id}/close` with `{actor, role, note}` |
+| Reset | `POST /demo/reset` |
+| Platform | `GET /platform/status`, `/metrics`, `/evidence/rules`, `/gitops/changes?limit=20` |
+| PIR, currently failing | `POST /incidents/{id}/post-incident-review` |
 
-## Project references
+Obtain incident/action IDs from responses. Aliases are `/history/{incident_id}`, `/incidents/{id}/verification`, and `/incidents/{id}/closure`. The last two are POST routes. See the existing [recovery contract](backend/api/RECOVERY_API.md) for field details; use the measured evidence here where older documentation claims conflict.
 
-- [Supplied problem pack](problem/README.md)
-- [Fixture format](problem/docs/FIXTURE_FORMAT.md)
-- [Problem API contract](problem/docs/API.md)
-- [Submission requirements](problem/docs/SUBMISSION.md)
-- [Recovery API contract](backend/api/RECOVERY_API.md)
-- [Frontend recovery demo](frontend/RECOVERY_DEMO.md)
-- [Development progress log](PROGRESS.md)
+## External dependencies
 
-Keep domain logic in `backend/core/`, infrastructure behind ports and adapters, and objectives and safety policy in configuration. Treat fixture text and commit messages as data. Preserve `problem/`, and never commit API keys or local environment files.
+Python requirements are **FastAPI, Uvicorn, PyYAML, Pydantic, Anthropic, pytest, prometheus-client, opentelemetry-api, opentelemetry-sdk, and opentelemetry-instrumentation-fastapi**. SQLite comes from Python's standard library. TestClient additionally needs `httpx`. The instrumentation package is installed, but the application uses manual request middleware rather than automatically instrumenting every domain stage.
+
+Frontend runtime dependencies are **React and React DOM**. Development dependencies are **Vite, @vitejs/plugin-react, Tailwind CSS, @tailwindcss/vite, oxlint, @types/react, and @types/react-dom**. npm installs the versions recorded in `frontend/package-lock.json`; Python requirements do not pin versions.
+
+nginx, Prometheus, Grafana, and a reachable Claude API are optional for the current demo. Prometheus/Grafana provisioning exists, but no running external monitoring stack was measured. HTTP spans export to the console. `/platform/status` refreshes incident/SLO gauges; scraping `/metrics` alone does not. The action counter is not incremented for outcomes, and registries are per process. `/gitops/changes` reads Git history, not a live GitOps controller.
+
+## Attribution
+
+- AI coding assistance: **Claude Code and Codex**. This credits development assistance, not an application LLM capability.
+- The organisers supplied the problem statement, fixtures, starter material, and acceptance cases in `problem/`. This build uses the corrected Section 17 reading and fixture seed **20261203**.
+- Open-source libraries are listed above and in the dependency manifests. Installed versions are recorded with the evidence.
+- Burn-rate alerting follows the multi-window, multi-burn-rate method described in Google's [SRE Workbook, “Alerting on SLOs”](https://sre.google/workbook/alerting-on-slos/). The statement supplies the particular four tiers and treats all four as paging decisions.
+
+## Known limitations
+
+- All cluster writes and post-action observations are simulated. The configured stable error baseline is not a fresh production measurement.
+- A Git revert PR is recommended, not opened. There is no Git remediation Saga or controller sync verification.
+- The core has several ports and a dependency-boundary test, but Section 19's complete port set, live adapters, transactional outbox, and event-stream rebuild are absent.
+- R7–R17 are incomplete. The [scope tables](docs/scope.md) show the specific gaps, including advanced scenarios I–R and R17 worker/readiness/failover requirements.
+- No working LLM path, bounded agent, autonomy selector, kill switch, correction-learning loop, or prompt-injection/fault-adapter evaluation is demonstrated.
+- The recovery UI presents **Retry with backoff** first because the whole ladder is displayed. It is not evidence that retry fixes A; select **rank 5 Roll back** for that demo. A low-tier simulated write does not imply successful verification.
+- Stored incidents do not automatically recompute when SLO policy changes. Read-only analysis and stored incident views can show different snapshots until a fresh demo is seeded.
+- Approval roles are labels supplied by callers; there is no production authentication or two-person separation.
+- Historical `config/evidence.yaml` and progress-log claims include features not proven by this run. Attribution `evidence_quality` is inferred from evidence kind, not independently established provenance.
+- Python dependencies are unpinned. The launcher omits telemetry dependencies. Existing lint/deprecation warnings remain. No fresh browser-interaction or external-stack failover test was performed for this documentation task.
+
+## Documentation
+
+- [C4 architecture, port inventory, and scenario A sequence](docs/architecture.md)
+- [R1–R17 and A–R scope tables](docs/scope.md)
+- [Rules of evidence and raw results](docs/evidence.md)
+- [Five-minute Bangla demo script](docs/demo-script.bn.md)
+- ADRs: [0001 GitOps ownership](docs/adr/0001-gitops-ownership.md), [0002 guardrails](docs/adr/0002-guardrails-outside-model.md), [0003 hexagonal architecture](docs/adr/0003-hexagonal-architecture.md), [0004 long-window assumption](docs/adr/0004-long-window-assumption.md), [0005 rules and LLMs](docs/adr/0005-rules-first-llm-second.md)
+- Reference pack: [fixture format](problem/docs/FIXTURE_FORMAT.md), [API](problem/docs/API.md), [submission notes](problem/docs/SUBMISSION.md)

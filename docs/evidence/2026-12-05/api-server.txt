@@ -1,0 +1,2926 @@
+{
+    "name": "GET /health",
+    "context": {
+        "trace_id": "0x1917e1c6c65897bf2818896c9d4c8753",
+        "span_id": "0x9167b0df683c5e48",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:38.412214Z",
+    "end_time": "2026-12-04T21:32:38.412749Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/health",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /demo/reset",
+    "context": {
+        "trace_id": "0x924e35b04c9998ab90c19824a166907a",
+        "span_id": "0x28ab0345ae453a00",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:38.444649Z",
+    "end_time": "2026-12-04T21:32:40.149160Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/demo/reset",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/A/incident",
+    "context": {
+        "trace_id": "0x4848e27ecefa207d4a330d7c9f5c3ebf",
+        "span_id": "0xc207938708612b8f",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:40.154703Z",
+    "end_time": "2026-12-04T21:32:40.378845Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/A/incident",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/ae2930c0-c32e-4f12-a720-10f8c09bacc1/close",
+    "context": {
+        "trace_id": "0x3fe2a058c3e853f986d176d011c48297",
+        "span_id": "0x5915b6eb70713cd2",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:40.384471Z",
+    "end_time": "2026-12-04T21:32:40.385801Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/ae2930c0-c32e-4f12-a720-10f8c09bacc1/close",
+        "http.status_code": 409
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/ae2930c0-c32e-4f12-a720-10f8c09bacc1/actions/82237773-c44a-4044-b7e3-7ad5f96370a7/approve",
+    "context": {
+        "trace_id": "0x82d06f5d7ee2425d2fb77eff674d6b07",
+        "span_id": "0x2cec36fcb6efc089",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:40.390461Z",
+    "end_time": "2026-12-04T21:32:40.391598Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/ae2930c0-c32e-4f12-a720-10f8c09bacc1/actions/82237773-c44a-4044-b7e3-7ad5f96370a7/approve",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/ae2930c0-c32e-4f12-a720-10f8c09bacc1/actions/82237773-c44a-4044-b7e3-7ad5f96370a7/execute",
+    "context": {
+        "trace_id": "0xb914e6807895f30f2eca6bf5706547c0",
+        "span_id": "0xbafb45d69d4bacd4",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:40.395704Z",
+    "end_time": "2026-12-04T21:32:40.397619Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/ae2930c0-c32e-4f12-a720-10f8c09bacc1/actions/82237773-c44a-4044-b7e3-7ad5f96370a7/execute",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/ae2930c0-c32e-4f12-a720-10f8c09bacc1/actions/82237773-c44a-4044-b7e3-7ad5f96370a7/execute",
+    "context": {
+        "trace_id": "0x452efdeb574a96563083849bb25fdbcc",
+        "span_id": "0x29134c4b78fa045a",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:40.402058Z",
+    "end_time": "2026-12-04T21:32:40.403113Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/ae2930c0-c32e-4f12-a720-10f8c09bacc1/actions/82237773-c44a-4044-b7e3-7ad5f96370a7/execute",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/ae2930c0-c32e-4f12-a720-10f8c09bacc1/verify",
+    "context": {
+        "trace_id": "0x694f5a059deda9181883864e70d10856",
+        "span_id": "0x99c8931a277f69ed",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:40.407119Z",
+    "end_time": "2026-12-04T21:32:40.408180Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/ae2930c0-c32e-4f12-a720-10f8c09bacc1/verify",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/ae2930c0-c32e-4f12-a720-10f8c09bacc1/close",
+    "context": {
+        "trace_id": "0x9981d1b479c3a54a07d36a9e0b313c89",
+        "span_id": "0x9da8ad9bc27ad471",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:40.412198Z",
+    "end_time": "2026-12-04T21:32:40.413548Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/ae2930c0-c32e-4f12-a720-10f8c09bacc1/close",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/F/incident",
+    "context": {
+        "trace_id": "0x1342050e2c20ebf8ea733350b3fa2d82",
+        "span_id": "0x3c6917d1eaf7d166",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:40.418073Z",
+    "end_time": "2026-12-04T21:32:40.621050Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/F/incident",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/b124aec4-d8a9-4d26-bb99-d0bc5e24f367/actions/b1a02698-17ca-4ad2-9189-0fed07fbd4df/execute",
+    "context": {
+        "trace_id": "0x8648db5acc1f72ccbf153a731bffa727",
+        "span_id": "0x894a9824bc5ba0bf",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:40.626188Z",
+    "end_time": "2026-12-04T21:32:40.627071Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/b124aec4-d8a9-4d26-bb99-d0bc5e24f367/actions/b1a02698-17ca-4ad2-9189-0fed07fbd4df/execute",
+        "http.status_code": 409
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/G/incident",
+    "context": {
+        "trace_id": "0x35765349de8943118e0731bb902c04dc",
+        "span_id": "0xd360e6313f7e9054",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:40.631113Z",
+    "end_time": "2026-12-04T21:32:40.831740Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/G/incident",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/H/incident",
+    "context": {
+        "trace_id": "0x88c9593f4afa844ffd1ca11388ea702f",
+        "span_id": "0x8e4a0be33166f77f",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:40.836628Z",
+    "end_time": "2026-12-04T21:32:41.048186Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/H/incident",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/9fc0c92d-12e2-4b03-a021-f0054bfa98ca/verify",
+    "context": {
+        "trace_id": "0xef5fe16d850c40e0c8208b49611370ce",
+        "span_id": "0x6c591c2f7f81e915",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:41.053631Z",
+    "end_time": "2026-12-04T21:32:41.055434Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/9fc0c92d-12e2-4b03-a021-f0054bfa98ca/verify",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /incidents/9fc0c92d-12e2-4b03-a021-f0054bfa98ca/history",
+    "context": {
+        "trace_id": "0x50bc7a8457d130eeaccfd194bbe198f6",
+        "span_id": "0x7199edbe104b1e27",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:41.059934Z",
+    "end_time": "2026-12-04T21:32:41.061162Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/incidents/9fc0c92d-12e2-4b03-a021-f0054bfa98ca/history",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /health",
+    "context": {
+        "trace_id": "0xd5583b69ed784e27372505606e07404b",
+        "span_id": "0xdd50eb932c1770bb",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:41.065403Z",
+    "end_time": "2026-12-04T21:32:41.065585Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/health",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /demo/reset",
+    "context": {
+        "trace_id": "0x932456136d48941ac453d74e3dbc7146",
+        "span_id": "0x2d8f972397b6f570",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:41.069479Z",
+    "end_time": "2026-12-04T21:32:42.734174Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/demo/reset",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/A/slo",
+    "context": {
+        "trace_id": "0xaa7c58a0f81e7b408febf1b543abdaf4",
+        "span_id": "0x95b223dcd1c04ea4",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:42.740547Z",
+    "end_time": "2026-12-04T21:32:42.905114Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/A/slo",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/A/attribution",
+    "context": {
+        "trace_id": "0x1eb33370da0451d08c8a3e84d2fd35cf",
+        "span_id": "0x559d6f56c457f511",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:42.905910Z",
+    "end_time": "2026-12-04T21:32:42.954886Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/A/attribution",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/A/impact",
+    "context": {
+        "trace_id": "0xafc372feeb20707a9b34a19f7ce6d2ae",
+        "span_id": "0x8452316ec7a579f4",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:42.955449Z",
+    "end_time": "2026-12-04T21:32:43.161380Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/A/impact",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/A/incident",
+    "context": {
+        "trace_id": "0x1e66383059938f79313d743ec70d3b4c",
+        "span_id": "0xbe9e4fcd5a1b832b",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:43.162027Z",
+    "end_time": "2026-12-04T21:32:43.362791Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/A/incident",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/B/slo",
+    "context": {
+        "trace_id": "0xf01b32dba78441a50298169951558fb9",
+        "span_id": "0x3c8c4f5b511f90b8",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:43.363380Z",
+    "end_time": "2026-12-04T21:32:43.505056Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/B/slo",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/B/attribution",
+    "context": {
+        "trace_id": "0x2ef53cb03ef934e6a0bb3592eb98b163",
+        "span_id": "0xee15a0c941c06881",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:43.505741Z",
+    "end_time": "2026-12-04T21:32:43.553899Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/B/attribution",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/B/impact",
+    "context": {
+        "trace_id": "0x3a357378402f7bbc38a455b4648f003a",
+        "span_id": "0xc57f0ca0db173279",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:43.554470Z",
+    "end_time": "2026-12-04T21:32:43.748110Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/B/impact",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/B/incident",
+    "context": {
+        "trace_id": "0xdec0deb80d0ab45da14faed8a7b55046",
+        "span_id": "0x65f0bdd8339056d9",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:43.748652Z",
+    "end_time": "2026-12-04T21:32:43.954044Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/B/incident",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/C/slo",
+    "context": {
+        "trace_id": "0xd32e34362ca342fbe11c7bc5fb640767",
+        "span_id": "0x67890e3064bd006a",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:43.955005Z",
+    "end_time": "2026-12-04T21:32:44.099675Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/C/slo",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/C/attribution",
+    "context": {
+        "trace_id": "0x1a2cc8af673431acc4829a0616befead",
+        "span_id": "0xbf0f6221e415f941",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:44.100400Z",
+    "end_time": "2026-12-04T21:32:44.159529Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/C/attribution",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/C/impact",
+    "context": {
+        "trace_id": "0xdf2bd72df684a35c25e7ed49a4d22700",
+        "span_id": "0x097267edcdff7f6e",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:44.160208Z",
+    "end_time": "2026-12-04T21:32:44.364945Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/C/impact",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/C/incident",
+    "context": {
+        "trace_id": "0xa473a64561076e91317a282415f01450",
+        "span_id": "0xa3283409eb3639c1",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:44.365653Z",
+    "end_time": "2026-12-04T21:32:44.564287Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/C/incident",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/D/slo",
+    "context": {
+        "trace_id": "0xe5c8cf4a4797b26d774b3addc40b747d",
+        "span_id": "0x67ec8af1457c3aa5",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:44.565030Z",
+    "end_time": "2026-12-04T21:32:44.724540Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/D/slo",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/D/attribution",
+    "context": {
+        "trace_id": "0xbb21b0452823a874889c324693af5832",
+        "span_id": "0xe8f07f66e3d8724e",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:44.725248Z",
+    "end_time": "2026-12-04T21:32:44.783149Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/D/attribution",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/D/impact",
+    "context": {
+        "trace_id": "0x979e464a949361e7c32d891d030b673b",
+        "span_id": "0x652f4cb7c91d4dd3",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:44.783788Z",
+    "end_time": "2026-12-04T21:32:45.001460Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/D/impact",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/D/incident",
+    "context": {
+        "trace_id": "0xbdf1bd8d6622bfd8b2e422b107a630b0",
+        "span_id": "0x4ca75158e13fad86",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:45.002162Z",
+    "end_time": "2026-12-04T21:32:45.228394Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/D/incident",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/E/slo",
+    "context": {
+        "trace_id": "0xfbdd0f733c15fd97a4b95f846cce7e35",
+        "span_id": "0x319963a2bd841537",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:45.229050Z",
+    "end_time": "2026-12-04T21:32:45.382551Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/E/slo",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/E/attribution",
+    "context": {
+        "trace_id": "0xa64d703d44229ef2726acbd036ca8973",
+        "span_id": "0x94a8c215e070f6a0",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:45.383212Z",
+    "end_time": "2026-12-04T21:32:45.429135Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/E/attribution",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/E/impact",
+    "context": {
+        "trace_id": "0x6c4315be6ee7badf18d915db7c819454",
+        "span_id": "0x88494e50f645c2a3",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:45.429573Z",
+    "end_time": "2026-12-04T21:32:45.632422Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/E/impact",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/E/incident",
+    "context": {
+        "trace_id": "0x424d319bef32515389063ac20440b09a",
+        "span_id": "0xa57ea3b7a96b9bc6",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:45.633096Z",
+    "end_time": "2026-12-04T21:32:45.839915Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/E/incident",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/F/slo",
+    "context": {
+        "trace_id": "0x7b264bd89cd2c9c26164987ec5f7c78a",
+        "span_id": "0x835d778b7291f5ee",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:45.840623Z",
+    "end_time": "2026-12-04T21:32:45.987577Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/F/slo",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/F/attribution",
+    "context": {
+        "trace_id": "0xfb4529d5bc1568863eac0228e4aebc80",
+        "span_id": "0x9a217711e2269c4b",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:45.988292Z",
+    "end_time": "2026-12-04T21:32:46.047446Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/F/attribution",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/F/impact",
+    "context": {
+        "trace_id": "0x8249d9005e8dc97f188ad0dd864e5fde",
+        "span_id": "0x43d58a94a92fd166",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:46.048088Z",
+    "end_time": "2026-12-04T21:32:46.267252Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/F/impact",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/F/incident",
+    "context": {
+        "trace_id": "0xe651325325fa9f1a34dec0d24c5c9473",
+        "span_id": "0x0f7a30e3a347ab3a",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:46.267921Z",
+    "end_time": "2026-12-04T21:32:46.483805Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/F/incident",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/G/slo",
+    "context": {
+        "trace_id": "0xa09b51c9bd0add19ed99910eb2dacc5c",
+        "span_id": "0x753e5f095743040e",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:46.484436Z",
+    "end_time": "2026-12-04T21:32:46.631006Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/G/slo",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/G/attribution",
+    "context": {
+        "trace_id": "0x2300a10b35b5f6c4c7aef255c080a41e",
+        "span_id": "0x6f8a844b7c8d7d44",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:46.631602Z",
+    "end_time": "2026-12-04T21:32:46.684401Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/G/attribution",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/G/impact",
+    "context": {
+        "trace_id": "0x073753b74afa6f58f08c41f06c725593",
+        "span_id": "0x6714c6e5667a5d62",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:46.685001Z",
+    "end_time": "2026-12-04T21:32:46.886441Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/G/impact",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/G/incident",
+    "context": {
+        "trace_id": "0x3646b709160e09e0e01cb7148356cd9a",
+        "span_id": "0x7508d5bf14d3a061",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:46.887082Z",
+    "end_time": "2026-12-04T21:32:47.092649Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/G/incident",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/H/slo",
+    "context": {
+        "trace_id": "0xb325258fbbfe798a6949e289e33f8db9",
+        "span_id": "0xfa0c970ab5a50345",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.093333Z",
+    "end_time": "2026-12-04T21:32:47.280856Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/H/slo",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/H/attribution",
+    "context": {
+        "trace_id": "0x895e84cc4ea0ecce8699ccde7b87f29f",
+        "span_id": "0x1f9ab18f9bb12223",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.281474Z",
+    "end_time": "2026-12-04T21:32:47.326584Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/H/attribution",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/H/impact",
+    "context": {
+        "trace_id": "0x8eeb61579414eeae1801beb1b278a3dd",
+        "span_id": "0x13ebba1f79531194",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.327161Z",
+    "end_time": "2026-12-04T21:32:47.540006Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/H/impact",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/H/incident",
+    "context": {
+        "trace_id": "0xdf30b42955615b03c65edbe6f34c71d4",
+        "span_id": "0x92fa3c9c2e5e2495",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.540651Z",
+    "end_time": "2026-12-04T21:32:47.752037Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/H/incident",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/582a4557-335f-4d4b-87e3-947db48fc4c2/close",
+    "context": {
+        "trace_id": "0x5b4e940239d17dd4b71ec23c69bb8f77",
+        "span_id": "0xf2e66105b8936385",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.752742Z",
+    "end_time": "2026-12-04T21:32:47.753616Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/582a4557-335f-4d4b-87e3-947db48fc4c2/close",
+        "http.status_code": 409
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/582a4557-335f-4d4b-87e3-947db48fc4c2/actions/0082f617-b7aa-4853-bd1b-80648fbae7d1/approve",
+    "context": {
+        "trace_id": "0x73e5ff35f7fe3921709573aadbc44c81",
+        "span_id": "0x93ba6971ab6bae6f",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.754049Z",
+    "end_time": "2026-12-04T21:32:47.755153Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/582a4557-335f-4d4b-87e3-947db48fc4c2/actions/0082f617-b7aa-4853-bd1b-80648fbae7d1/approve",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/582a4557-335f-4d4b-87e3-947db48fc4c2/actions/0082f617-b7aa-4853-bd1b-80648fbae7d1/execute",
+    "context": {
+        "trace_id": "0x8d1ca094fe88f6a4af204f43dfb279ef",
+        "span_id": "0xa6d2e07ea42c786c",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.755569Z",
+    "end_time": "2026-12-04T21:32:47.756762Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/582a4557-335f-4d4b-87e3-947db48fc4c2/actions/0082f617-b7aa-4853-bd1b-80648fbae7d1/execute",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/582a4557-335f-4d4b-87e3-947db48fc4c2/actions/0082f617-b7aa-4853-bd1b-80648fbae7d1/execute",
+    "context": {
+        "trace_id": "0x61c3bff8522e544a57050aadca21b9e7",
+        "span_id": "0x581cfb142d9579f8",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.757178Z",
+    "end_time": "2026-12-04T21:32:47.758272Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/582a4557-335f-4d4b-87e3-947db48fc4c2/actions/0082f617-b7aa-4853-bd1b-80648fbae7d1/execute",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/582a4557-335f-4d4b-87e3-947db48fc4c2/verify",
+    "context": {
+        "trace_id": "0xffa2ee3e189ab56fed30401ef7b3973b",
+        "span_id": "0x1fde28149f54dc66",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.758675Z",
+    "end_time": "2026-12-04T21:32:47.759666Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/582a4557-335f-4d4b-87e3-947db48fc4c2/verify",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/582a4557-335f-4d4b-87e3-947db48fc4c2/close",
+    "context": {
+        "trace_id": "0xc41aa5cf46bde6b660ffc970ce16fea6",
+        "span_id": "0x4660d56d94d3972e",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.760056Z",
+    "end_time": "2026-12-04T21:32:47.761139Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/582a4557-335f-4d4b-87e3-947db48fc4c2/close",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/c7ab321f-211e-442d-a8dc-69f5988f7cd5/actions/7ab7aec3-86f3-47a8-b70c-43422421141e/execute",
+    "context": {
+        "trace_id": "0x6b6f2d80e9ca5726c2287ce07347a0d1",
+        "span_id": "0x0f1e53f344ac5038",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.761567Z",
+    "end_time": "2026-12-04T21:32:47.762304Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/c7ab321f-211e-442d-a8dc-69f5988f7cd5/actions/7ab7aec3-86f3-47a8-b70c-43422421141e/execute",
+        "http.status_code": 409
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/c7ab321f-211e-442d-a8dc-69f5988f7cd5/actions/7ab7aec3-86f3-47a8-b70c-43422421141e/approve",
+    "context": {
+        "trace_id": "0xac1ca8b32002882ba0c02f31b3d50d5c",
+        "span_id": "0xa87de20aef2c00bd",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.762720Z",
+    "end_time": "2026-12-04T21:32:47.763446Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/c7ab321f-211e-442d-a8dc-69f5988f7cd5/actions/7ab7aec3-86f3-47a8-b70c-43422421141e/approve",
+        "http.status_code": 403
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/84cc1978-6334-446c-b5c9-d7f8d5b9fa39/actions/098a23b0-0e1f-4bbc-be31-ba65f314ff7e/execute",
+    "context": {
+        "trace_id": "0x7565fa8422413304632e836cf44bad89",
+        "span_id": "0x5047bdc635cc6710",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.763829Z",
+    "end_time": "2026-12-04T21:32:47.764665Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/84cc1978-6334-446c-b5c9-d7f8d5b9fa39/actions/098a23b0-0e1f-4bbc-be31-ba65f314ff7e/execute",
+        "http.status_code": 409
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/84cc1978-6334-446c-b5c9-d7f8d5b9fa39/actions/098a23b0-0e1f-4bbc-be31-ba65f314ff7e/approve",
+    "context": {
+        "trace_id": "0xa8ba1de44e08af5cd8168d96f168114e",
+        "span_id": "0x02354038a91e2be9",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.765050Z",
+    "end_time": "2026-12-04T21:32:47.765850Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/84cc1978-6334-446c-b5c9-d7f8d5b9fa39/actions/098a23b0-0e1f-4bbc-be31-ba65f314ff7e/approve",
+        "http.status_code": 409
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/c5794ef6-0e2c-4178-8ef6-51bba35e6a36/verify",
+    "context": {
+        "trace_id": "0x9861cca1e34a34331eb5bdf3f637b2fd",
+        "span_id": "0x9210b8b72d2917cd",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.766219Z",
+    "end_time": "2026-12-04T21:32:47.767676Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/c5794ef6-0e2c-4178-8ef6-51bba35e6a36/verify",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/c5794ef6-0e2c-4178-8ef6-51bba35e6a36/verify",
+    "context": {
+        "trace_id": "0xadc7fffe22f5c368582f89af8e0a5fc0",
+        "span_id": "0x45b79da8432583b5",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.768086Z",
+    "end_time": "2026-12-04T21:32:47.768752Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/c5794ef6-0e2c-4178-8ef6-51bba35e6a36/verify",
+        "http.status_code": 409
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /incidents/c5794ef6-0e2c-4178-8ef6-51bba35e6a36/history",
+    "context": {
+        "trace_id": "0xf46279a818c929e2f3741f9476218fe0",
+        "span_id": "0x26532334fcf2db8b",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.769115Z",
+    "end_time": "2026-12-04T21:32:47.770193Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/incidents/c5794ef6-0e2c-4178-8ef6-51bba35e6a36/history",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/A/slo",
+    "context": {
+        "trace_id": "0x809c356171c17834d9a07c58c6afd361",
+        "span_id": "0x05e7d4e5282a1707",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.770616Z",
+    "end_time": "2026-12-04T21:32:47.918965Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/A/slo",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/A/slo",
+    "context": {
+        "trace_id": "0x9bf6b4d657ed3c911e328d8cbf0eea1b",
+        "span_id": "0x1f5ce6cb5dab7454",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:47.919692Z",
+    "end_time": "2026-12-04T21:32:48.071962Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/A/slo",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /health",
+    "context": {
+        "trace_id": "0xbca4ee70967fb0664afb4f7120af0f99",
+        "span_id": "0x699bf041ffe611e1",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:48.072620Z",
+    "end_time": "2026-12-04T21:32:48.072840Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/health",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios",
+    "context": {
+        "trace_id": "0xbb600293922187a3086edc01a1be494f",
+        "span_id": "0x3886f6159b999d23",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:48.073277Z",
+    "end_time": "2026-12-04T21:32:48.440243Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /config/slo",
+    "context": {
+        "trace_id": "0x78ca3bf2066f7b375d3fda4724c9b677",
+        "span_id": "0x1329ef0ad8445a5a",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:48.440924Z",
+    "end_time": "2026-12-04T21:32:48.442859Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/config/slo",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /platform/status",
+    "context": {
+        "trace_id": "0xe7565c48ce9d2168e0d5931e9018ea50",
+        "span_id": "0xe5f6feafeb06fc78",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:48.443225Z",
+    "end_time": "2026-12-04T21:32:49.630744Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/platform/status",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /evidence/rules",
+    "context": {
+        "trace_id": "0xa278edb618fa7f7f004a7fe5b13abddc",
+        "span_id": "0x46ece9b213853a2c",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:49.631416Z",
+    "end_time": "2026-12-04T21:32:49.635892Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/evidence/rules",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /gitops/changes",
+    "context": {
+        "trace_id": "0x5278c58a4c3c9c5ec9cd18d53fd2d7d1",
+        "span_id": "0x4083cea2d64013da",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:49.636290Z",
+    "end_time": "2026-12-04T21:32:49.646662Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/gitops/changes",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /metrics",
+    "context": {
+        "trace_id": "0xc7a344137f01a3b069b592a86703024a",
+        "span_id": "0x03a52355e0e88296",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:49.647035Z",
+    "end_time": "2026-12-04T21:32:49.652497Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/metrics",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /openapi.json",
+    "context": {
+        "trace_id": "0x3328105b8dae14ee3e667e55a3ceee04",
+        "span_id": "0x87298d7a29a9391a",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:49.652981Z",
+    "end_time": "2026-12-04T21:32:49.655581Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/openapi.json",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/582a4557-335f-4d4b-87e3-947db48fc4c2/post-incident-review",
+    "context": {
+        "trace_id": "0xca384c9158000b4f9c0feacc5250dbda",
+        "span_id": "0x69e26b7c1ead7eec",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:49.656135Z",
+    "end_time": "2026-12-04T21:32:50.151187Z",
+    "status": {
+        "status_code": "ERROR",
+        "description": "AttributeError: 'list' object has no attribute 'get'"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/582a4557-335f-4d4b-87e3-947db48fc4c2/post-incident-review"
+    },
+    "events": [
+        {
+            "name": "exception",
+            "timestamp": "2026-12-04T21:32:50.151175Z",
+            "attributes": {
+                "exception.type": "AttributeError",
+                "exception.message": "'list' object has no attribute 'get'",
+                "exception.stacktrace": "Traceback (most recent call last):\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/base.py\", line 157, in call_next\n    message = await recv_stream.receive()\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/anyio/streams/memory.py\", line 119, in receive\n    return self.receive_nowait()\n           ~~~~~~~~~~~~~~~~~~~^^\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/anyio/streams/memory.py\", line 112, in receive_nowait\n    raise EndOfStream\nanyio.EndOfStream\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/opentelemetry/trace/__init__.py\", line 634, in use_span\n    yield span\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/opentelemetry/sdk/trace/__init__.py\", line 1252, in start_as_current_span\n    yield span\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/backend/api/main.py\", line 597, in _telemetry_middleware\n    response = await call_next(request)\n               ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/base.py\", line 163, in call_next\n    raise app_exc\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/base.py\", line 149, in coro\n    await self.app(scope, receive_or_disconnect, send_no_error)\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py\", line 85, in __call__\n    await self.app(scope, receive, send)\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/exceptions.py\", line 62, in __call__\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/routing.py\", line 715, in __call__\n    await self.middleware_stack(scope, receive, send)\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/routing.py\", line 735, in app\n    await route.handle(scope, receive, send)\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/routing.py\", line 288, in handle\n    await self.app(scope, receive, send)\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/routing.py\", line 76, in app\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/routing.py\", line 73, in app\n    response = await f(request)\n               ^^^^^^^^^^^^^^^^\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/fastapi/routing.py\", line 301, in app\n    raw_response = await run_endpoint_function(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<3 lines>...\n    )\n    ^\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/fastapi/routing.py\", line 212, in run_endpoint_function\n    return await dependant.call(**values)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/vexlore/Documents/Hackathon/Sentinal-Lab/backend/api/main.py\", line 329, in post_incident_review\n    for e in (history.get(\"events\") or [])\n              ^^^^^^^^^^^\nAttributeError: 'list' object has no attribute 'get'\n",
+                "exception.escaped": "False"
+            }
+        }
+    ],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+ERROR:    Exception in ASGI application
+  + Exception Group Traceback (most recent call last):
+  |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/_utils.py", line 76, in collapse_excgroups
+  |     yield
+  |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 186, in __call__
+  |     async with anyio.create_task_group() as task_group:
+  |                ~~~~~~~~~~~~~~~~~~~~~~~^^
+  |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 871, in __aexit__
+  |     raise BaseExceptionGroup(
+  |         "unhandled errors in a TaskGroup", self._exceptions
+  |     ) from None
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/uvicorn/protocols/http/httptools_impl.py", line 420, in run_asgi
+    |     result = await app(  # type: ignore[func-returns-value]
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         self.scope, self.receive, self.send
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
+    |     return await self.app(scope, receive, send)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/fastapi/applications.py", line 1054, in __call__
+    |     await super().__call__(scope, receive, send)
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/applications.py", line 113, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/errors.py", line 187, in __call__
+    |     raise exc
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/errors.py", line 165, in __call__
+    |     await self.app(scope, receive, _send)
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 185, in __call__
+    |     with collapse_excgroups():
+    |          ~~~~~~~~~~~~~~~~~~^^
+    |   File "/usr/lib/python3.14/contextlib.py", line 162, in __exit__
+    |     self.gen.throw(value)
+    |     ~~~~~~~~~~~~~~^^^^^^^
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/_utils.py", line 82, in collapse_excgroups
+    |     raise exc
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 187, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/backend/api/main.py", line 597, in _telemetry_middleware
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 163, in call_next
+    |     raise app_exc
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 85, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/exceptions.py", line 62, in __call__
+    |     await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/routing.py", line 715, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/routing.py", line 735, in app
+    |     await route.handle(scope, receive, send)
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/routing.py", line 288, in handle
+    |     await self.app(scope, receive, send)
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/routing.py", line 76, in app
+    |     await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/routing.py", line 73, in app
+    |     response = await f(request)
+    |                ^^^^^^^^^^^^^^^^
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 301, in app
+    |     raw_response = await run_endpoint_function(
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     ...<3 lines>...
+    |     )
+    |     ^
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 212, in run_endpoint_function
+    |     return await dependant.call(**values)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/backend/api/main.py", line 329, in post_incident_review
+    |     for e in (history.get("events") or [])
+    |               ^^^^^^^^^^^
+    | AttributeError: 'list' object has no attribute 'get'
+    +------------------------------------
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/uvicorn/protocols/http/httptools_impl.py", line 420, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        self.scope, self.receive, self.send
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/fastapi/applications.py", line 1054, in __call__
+    await super().__call__(scope, receive, send)
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/applications.py", line 113, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/errors.py", line 187, in __call__
+    raise exc
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/errors.py", line 165, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 185, in __call__
+    with collapse_excgroups():
+         ~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/_utils.py", line 82, in collapse_excgroups
+    raise exc
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 187, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/backend/api/main.py", line 597, in _telemetry_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 163, in call_next
+    raise app_exc
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/cors.py", line 85, in __call__
+    await self.app(scope, receive, send)
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/middleware/exceptions.py", line 62, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/routing.py", line 715, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/routing.py", line 735, in app
+    await route.handle(scope, receive, send)
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/routing.py", line 288, in handle
+    await self.app(scope, receive, send)
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/routing.py", line 76, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/routing.py", line 73, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 301, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 212, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vexlore/Documents/Hackathon/Sentinal-Lab/backend/api/main.py", line 329, in post_incident_review
+    for e in (history.get("events") or [])
+              ^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'get'
+{
+    "name": "GET /scenarios/I/slo",
+    "context": {
+        "trace_id": "0x61fc73c4483bd6636c0c1c9d003da5af",
+        "span_id": "0xe59c5c513b656613",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:50.155007Z",
+    "end_time": "2026-12-04T21:32:50.155481Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/I/slo",
+        "http.status_code": 404
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/J/slo",
+    "context": {
+        "trace_id": "0xf6cb2758c5fca71c85f565e3bdbbe8d3",
+        "span_id": "0xd86807992a9f4ad8",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:50.155941Z",
+    "end_time": "2026-12-04T21:32:50.156324Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/J/slo",
+        "http.status_code": 404
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/K/slo",
+    "context": {
+        "trace_id": "0xd373868fdfdf8782bf2aa34649245432",
+        "span_id": "0xe198e43a74ce0f8f",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:50.156712Z",
+    "end_time": "2026-12-04T21:32:50.157029Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/K/slo",
+        "http.status_code": 404
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/L/slo",
+    "context": {
+        "trace_id": "0x24f069ec24c5ce5f7e117d34b8d5ff34",
+        "span_id": "0x6b89012a9fc08de1",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:50.157401Z",
+    "end_time": "2026-12-04T21:32:50.157725Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/L/slo",
+        "http.status_code": 404
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/M/slo",
+    "context": {
+        "trace_id": "0x95076f51b33dc5acb34e2995bf354aa9",
+        "span_id": "0xb97087dbf0f047f4",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:50.158089Z",
+    "end_time": "2026-12-04T21:32:50.158409Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/M/slo",
+        "http.status_code": 404
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/N/slo",
+    "context": {
+        "trace_id": "0x053e9c33672f9ba753838bcd1d0660c7",
+        "span_id": "0x7549afa907cc294f",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:50.158786Z",
+    "end_time": "2026-12-04T21:32:50.159096Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/N/slo",
+        "http.status_code": 404
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/O/slo",
+    "context": {
+        "trace_id": "0x2da0a433f0e14bdf5f0af00ee2cca6c4",
+        "span_id": "0x81682b735808fc6f",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:50.159451Z",
+    "end_time": "2026-12-04T21:32:50.159765Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/O/slo",
+        "http.status_code": 404
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/P/slo",
+    "context": {
+        "trace_id": "0xaf12f3da9ed1fbf8ef87cae5fb669a40",
+        "span_id": "0xffa7f8f4917e4067",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:50.160125Z",
+    "end_time": "2026-12-04T21:32:50.160439Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/P/slo",
+        "http.status_code": 404
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/Q/slo",
+    "context": {
+        "trace_id": "0xd52f5ea5e5d42d5da848b0141ecd7aef",
+        "span_id": "0xe7091ea6ef472909",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:50.160799Z",
+    "end_time": "2026-12-04T21:32:50.161103Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/Q/slo",
+        "http.status_code": 404
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /scenarios/R/slo",
+    "context": {
+        "trace_id": "0x679818aee396703409b0bc3ec665a254",
+        "span_id": "0x14e4433df91ed66c",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:50.161467Z",
+    "end_time": "2026-12-04T21:32:50.161774Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/scenarios/R/slo",
+        "http.status_code": 404
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "20bd98af-f266-4693-9913-096107805034",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /health",
+    "context": {
+        "trace_id": "0x7afeb03d40ceebf6e1797591d4cb00a0",
+        "span_id": "0x52c4368768c03bd7",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:50.582001Z",
+    "end_time": "2026-12-04T21:32:50.582508Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/health",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "dc92594b-1f59-4083-a8dd-b0ecdd318e78",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "GET /incidents/582a4557-335f-4d4b-87e3-947db48fc4c2",
+    "context": {
+        "trace_id": "0xc94048f3bf1bc5864a240e98aa092129",
+        "span_id": "0x46b9c396321e19de",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:50.583006Z",
+    "end_time": "2026-12-04T21:32:50.583831Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "GET",
+        "http.url": "http://127.0.0.1:18080/incidents/582a4557-335f-4d4b-87e3-947db48fc4c2",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "dc92594b-1f59-4083-a8dd-b0ecdd318e78",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
+{
+    "name": "POST /incidents/582a4557-335f-4d4b-87e3-947db48fc4c2/actions/0082f617-b7aa-4853-bd1b-80648fbae7d1/execute",
+    "context": {
+        "trace_id": "0xb06162a9beaabcda5a7e3c2102df7b9e",
+        "span_id": "0x0895a93441119103",
+        "trace_state": "[]"
+    },
+    "kind": "SpanKind.INTERNAL",
+    "parent_id": null,
+    "start_time": "2026-12-04T21:32:50.584244Z",
+    "end_time": "2026-12-04T21:32:50.586069Z",
+    "status": {
+        "status_code": "UNSET"
+    },
+    "attributes": {
+        "http.method": "POST",
+        "http.url": "http://127.0.0.1:18080/incidents/582a4557-335f-4d4b-87e3-947db48fc4c2/actions/0082f617-b7aa-4853-bd1b-80648fbae7d1/execute",
+        "http.status_code": 200
+    },
+    "events": [],
+    "links": [],
+    "resource": {
+        "attributes": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.0",
+            "service.instance.id": "dc92594b-1f59-4083-a8dd-b0ecdd318e78",
+            "service.name": "cha-bagan-ops-ai"
+        },
+        "schema_url": ""
+    }
+}
