@@ -1,5 +1,6 @@
 import { parseDetail } from '../lib/format'
 import Icon from './Icon'
+import { EvidenceId } from './EvidenceDialog'
 
 const KIND_LABEL = { metric: 'Metric', log: 'Log', span: 'Span' }
 const KIND_COLOR = {
@@ -37,7 +38,7 @@ function EvidenceRow({ ref: ref_ }) {
           {KIND_LABEL[ref_.kind] || ref_.kind}
         </span>
       </td>
-      <td className="font-mono">{ref_.id}</td>
+      <td className="font-mono"><EvidenceId id={ref_.id} /></td>
       <td>
         <div className="flex flex-wrap items-baseline gap-1.5">
           {metric && (

@@ -131,6 +131,18 @@ def plan_recovery(fixture, attribution, impact, policy):
                 "replicas": 0,
                 "targets": [],
             }
+        action["recommended"] = bool(
+            (level == "roll_back" and changes and not pod)
+            or (level == "quarantine" and pod)
+        )
+        action["cause_note"] = (
+            "Will not fix the cause: this action does not restore the evidenced configuration values."
+            if changes and level in ("retry_with_backoff", "refresh", "circuit_break", "fall_back")
+            else "Directly addresses the named failing replica; recovery must still be verified."
+            if action["recommended"] and pod
+            else "Restores the evidenced fields; safety guards and approval still apply."
+            if action["recommended"] else None
+        )
         action.update(
             SafetyChain().assess(
                 SafetyContext(
@@ -142,6 +154,8 @@ def plan_recovery(fixture, attribution, impact, policy):
                 )
             )
         )
+        if action["decision"] == "REFUSED":
+            action["recommended"] = False
         actions.append(action)
     return {"actions": actions}, revision
 

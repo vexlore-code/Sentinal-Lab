@@ -107,8 +107,12 @@ def _serialize_shed(shed) -> dict[str, Any] | None:
 
 
 def _change_source(revision) -> str:
-    repo = (getattr(revision, "repository", "") or "").lower()
-    path = (getattr(revision, "path", "") or "").lower()
+    value = lambda name: revision.get(name, "") if isinstance(revision, dict) else getattr(revision, name, "")
+    explicit = str(value("source") or "").lower()
+    if explicit:
+        return {"feature_flag": "feature-flag", "k8s_audit": "kubernetes-api"}.get(explicit, explicit)
+    repo = str(value("repository") or "").lower()
+    path = str(value("path") or "").lower()
     if "feature" in repo or "flag" in repo:
         return "feature-flag"
     if "audit" in repo or "kubernetes" in repo:

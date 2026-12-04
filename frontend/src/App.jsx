@@ -14,6 +14,7 @@ import ResourceState from './components/ResourceState'
 import { Modal } from './components/DecisionDialog'
 import Icon from './components/Icon'
 import HumanReview from './components/HumanReview'
+import { EvidenceProvider } from './components/EvidenceDialog'
 
 export default function App() {
   const [selected, setSelected] = useState(
@@ -206,6 +207,7 @@ export default function App() {
     }
   }
   return (
+    <EvidenceProvider scenario={selected}>
     <div className="app-backdrop">
       <a className="skip-link" href="#main-content">
         Skip to dashboard
@@ -315,5 +317,6 @@ export default function App() {
         )}
       </div>
     </div>
+    </EvidenceProvider>
   )
 }

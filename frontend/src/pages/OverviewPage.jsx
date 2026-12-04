@@ -11,6 +11,7 @@ import Icon from '../components/Icon'
 import ImpactPanel from '../components/ImpactPanel'
 import ResourceState from '../components/ResourceState'
 import AnalysisPanel from '../components/AnalysisPanel'
+import { EvidenceId } from '../components/EvidenceDialog'
 import { StatusBadge } from '../components/StatusBadge'
 import {
   count,
@@ -454,7 +455,7 @@ function QuickReview({ attribution, onOpenEvidence }) {
         </span>
         <p>
           {first
-            ? `${first.id} · ${preview}`
+            ? <><EvidenceId id={first.id} /> · {preview}</>
             : 'No matching evidence. Try another search.'}
         </p>
       </div>

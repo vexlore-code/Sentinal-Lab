@@ -539,3 +539,12 @@
 - **কীভাবে চালাব / টেস্ট করব:** pytest 135 pass/10 skip; frontend build pass। Browser-এ AI panel দেখা গেছে, 1366px-এ horizontal overflow নেই।
 - **জাজ জিজ্ঞেস করলে:** মানুষের correction audit-এ থাকে এবং পরের ব্যাখ্যা বদলায়, কিন্তু safety gate বা পুরোনো approval reuse করে না।
 - **এখনো বাকি / সমস্যা:** raw evidence ও agent controls পরের phases; full bounded autonomous agent এখনো তৈরি হয়নি।
+
+
+### 2026-12-05 04:57 (+06:00) — Phase 3: original evidence ও plan clarity
+- **কী করেছি:** metric/log/span ID-তে click করলে সব original fields-এর dialog খোলে; unknown ID-তে 404 আসে। Dictionary source classification ঠিক করেছি; direct cause recovery Recommended এবং low-ladder non-fix note যোগ করেছি। Resolved/escalated incident-এ labelled PIR button আছে।
+- **কেন করেছি:** judge আসল evidence দেখতে পারবেন; Recommended label safety override নয়, refused action recommended হয় না। PIR-এ execution failure history ও real cause/impact আসে।
+- **কোন ফাইল:** backend/api/reasoning.py, serialize.py, core/planning.py; frontend EvidenceDialog/PostIncidentReview ও existing evidence/analysis/overview/remediation/App/CSS; tests/test_evidence_clarity.py।
+- **কীভাবে চালাব / টেস্ট করব:** pytest 143 pass/10 skip; frontend build pass।
+- **জাজ জিজ্ঞেস করলে:** citation শুধু label নয়, exact original fixture record খোলে; config change হলে retry কেন cause fix নয় তা plan-এ দেখা যায়।
+- **এখনো বাকি / সমস্যা:** live query backend নেই; evidence supplied fixtures থেকে। Agent controls ও Q/R পরের phases-এ।

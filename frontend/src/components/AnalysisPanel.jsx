@@ -1,4 +1,5 @@
 import ResourceState from './ResourceState'
+import { EvidenceId } from './EvidenceDialog'
 
 const intentLabel = {
   likely_mistake: 'Likely mistake',
@@ -45,7 +46,7 @@ export default function AnalysisPanel({ resource, onOpenEvidence, controls }) {
           )}
           {output.question_for_operator && <p className="ai-question"><strong>Question for the operator:</strong> {output.question_for_operator}</p>}
           <div className="ai-evidence-chips" aria-label="Cited evidence">
-            {output.cited_evidence_ids.map(id => <button key={id} className="button evidence-id" onClick={() => onOpenEvidence?.({ kind: 'all', query: id })}>{id}</button>)}
+            {output.cited_evidence_ids.map(id => <EvidenceId key={id} id={id} className="button" />)}
           </div>
           <p className="ai-footnote">Rules and safety guards decide what may run. This explanation cannot grant approval or weaken a refusal.</p>
           {controls}

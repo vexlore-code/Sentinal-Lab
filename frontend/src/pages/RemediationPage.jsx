@@ -12,6 +12,7 @@ import DecisionDialog from '../components/DecisionDialog'
 import VerificationCard from '../components/VerificationCard'
 import EscalationBanner from '../components/EscalationBanner'
 import { AnalysisIntent } from '../components/AnalysisPanel'
+import PostIncidentReview from '../components/PostIncidentReview'
 import { slugToSentence } from '../lib/format'
 
 function executionKey(incidentId, actionId) {
@@ -231,6 +232,7 @@ export default function RemediationPage({
           </section>
           <EscalationBanner incident={incident} />
           <AnalysisIntent resource={analysisResource} />
+          <PostIncidentReview incident={incident} />
           <LifecycleStepper
             status={incident.status}
             events={historyResource.data || []}
@@ -287,6 +289,8 @@ export default function RemediationPage({
                         <span>Target</span>
                         <code>{action.target}</code>
                       </p>
+                      {action.recommended && action.decision !== 'REFUSED' && <span className="recovery-badge success">Recommended</span>}
+                      {action.cause_note && <p className="ai-footnote">{action.cause_note}</p>}
                       <div className="action-classifications">
                         <span className="classification-chip">
                           {slugToSentence(action.idempotency_class)}
