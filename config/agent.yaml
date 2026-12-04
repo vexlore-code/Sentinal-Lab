@@ -32,3 +32,20 @@ verification:
     upstream-timeout: {numeric: false}
     upstream-unhealthy: {numeric: true, minimum: 1}
     pod-crash: {numeric: false}
+reasoning:
+  adapter: rules
+  autonomy_level: L3
+  kill_switch: false
+  timeout_seconds: 20
+  max_retries: 1
+  max_output_tokens: 2200
+  max_input_characters: 48000
+  max_record_characters: 1800
+  max_evidence_records: 12
+  max_revisions: 12
+  max_history_events: 16
+  max_parallel_calls: 2
+  circuit_failure_threshold: 2
+  circuit_cooldown_seconds: 30
+  max_identical_plans: 2
+  fault_fixture: problem/fixtures/agentic/llm-faults.json

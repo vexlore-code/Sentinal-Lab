@@ -1,6 +1,6 @@
 """Recovery policy parsed from data; no infrastructure dependencies."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Mapping
 
 
@@ -11,6 +11,7 @@ class RecoveryConfig:
     ladder: tuple[Mapping[str, Any], ...]
     safety: Mapping[str, Any]
     verification: Mapping[str, Any]
+    reasoning: Mapping[str, Any] = field(default_factory=dict)
 
     @classmethod
     def from_mapping(cls, raw):
@@ -23,4 +24,4 @@ class RecoveryConfig:
         baseline = float(verification["stable_baseline_error_rate"])
         if not 0 <= baseline <= 1:
             raise ValueError("Simulated baseline must be a probability")
-        return cls(raw["storage"], raw["impact"], ladder, raw["safety"], verification)
+        return cls(raw["storage"], raw["impact"], ladder, raw["safety"], verification, raw.get("reasoning", {}))

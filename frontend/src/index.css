@@ -1,5 +1,19 @@
 @import 'tailwindcss';
 
+.ai-analysis-panel { padding: 20px; min-width: 0; }
+.ai-analysis-panel .panel-heading { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+.ai-analysis-panel p { overflow-wrap: anywhere; line-height: 1.65; }
+.ai-narrative { margin: 14px 0; color: var(--color-ink); }
+.ai-analysis-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.ai-analysis-panel h3 { font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
+.ai-analysis-grid p, .ai-unknowns, .ai-question { font-size: 13px; color: var(--color-ink-2); }
+.ai-unknowns ul { padding-left: 18px; list-style: disc; }
+.ai-evidence-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.ai-evidence-chips .button { font-family: var(--font-mono, monospace); font-size: 12px; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+.ai-footnote { font-size: 12px; color: var(--color-muted); margin-top: 12px; }
+.ai-intent-context { overflow-wrap: anywhere; }
+@media (max-width: 760px) { .ai-analysis-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; } .ai-analysis-panel { padding: 16px; } }
+
 @theme {
   --font-sans:
     'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;

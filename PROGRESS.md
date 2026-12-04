@@ -521,3 +521,12 @@
 - **কীভাবে চালাব / টেস্ট করব:** `.venv/bin/python -m pytest -q`; `npm --prefix frontend run build` — 118 pass, 10 skip; build pass।
 - **জাজ জিজ্ঞেস করলে:** app rules দিয়ে credential ছাড়াই চলে; model setting environment থেকে আসে।
 - **এখনো বাকি / সমস্যা:** Reasoning adapters ও operator UI পরের phase-এ। `.env` ignored, staged নয়।
+
+
+### 2026-12-05 04:49 (+06:00) — Phase 1: advisory Reasoning port ও AI analysis
+- **কী করেছি:** pure Reasoning interface, rules/Claude/local/fault adapters, strict JSON ও evidence/claim checks, async timeout/retry/circuit breaker এবং SQLite analysis/trajectory persistence যোগ করেছি। নতুন analysis/settings API ও dashboard AI panel আছে; Remediation-এ intent supporting context দেখায়। PIR একই provider path দিয়ে real attribution/impact/history নেয়; পুরোনো endpoint/fields রাখা হয়েছে।
+- **কেন করেছি:** Section 7/19 অনুযায়ী model-এর ব্যাখ্যা review করা যাবে; model command, approval বা policy বদলাতে পারে না। Provider ব্যর্থ/invalid হলে original evidence রেখে rules fallback ও manual-review notice আসে।
+- **কোন ফাইল:** backend/core/ports/, recovery_config.py; backend/adapters/reasoning_*.py, rules_reasoning.py, provider_reasoning.py, sqlite_store.py; backend/api/reasoning.py ও main.py; config/agent.yaml; frontend App/Overview/Remediation/AnalysisPanel/index.css; tests/test_reasoning.py।
+- **কীভাবে চালাব / টেস্ট করব:** `.venv/bin/python -m pytest -q` — 131 pass/10 skip; `npm --prefix frontend run build` pass। Rules ও mocked failure দিয়ে tests চলে; কোনো key/network লাগে না।
+- **জাজ জিজ্ঞেস করলে:** Model logs/diffs/cited records থেকে narrative, intent ও owner assessment দেয়; structured claims evidence ও deterministic attribution-এর সঙ্গে না মিললে reject হয়। Rules/safety chain-ই execution অনুমতি দেয়।
+- **এখনো বাকি / সমস্যা:** Live model result এখনো মাপা হয়নি; operator correction, raw evidence dialog ও agent controls পরের phases-এ। PIR artifact persisted হয়, compatibility রক্ষায় PIR call পুরোনো incident history বদলায় না।

@@ -10,6 +10,7 @@ import ShedRateCard from '../components/ShedRateCard'
 import Icon from '../components/Icon'
 import ImpactPanel from '../components/ImpactPanel'
 import ResourceState from '../components/ResourceState'
+import AnalysisPanel from '../components/AnalysisPanel'
 import { StatusBadge } from '../components/StatusBadge'
 import {
   count,
@@ -475,6 +476,7 @@ export default function OverviewPage({
   attribution,
   sloResource,
   attributionResource,
+  analysisResource,
   impactResource,
   incidentResource,
   historyResource,
@@ -523,6 +525,7 @@ export default function OverviewPage({
         </ResourceState>
       </div>
       <ImpactPanel resource={impactResource} />
+      <AnalysisPanel resource={analysisResource} onOpenEvidence={onOpenEvidence} />
       <div className="overview-details">
         {(slo?.canary || slo?.shed) && (
           <details className="incident-details scenario-context">

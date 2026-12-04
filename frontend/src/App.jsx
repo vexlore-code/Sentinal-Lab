@@ -40,6 +40,7 @@ export default function App() {
   const base = selected ? `/scenarios/${encodeURIComponent(selected)}` : null
   const slo = useResource(base && `${base}/slo`, reloadKey)
   const attribution = useResource(base && `${base}/attribution`, reloadKey)
+  const analysis = useResource(base && `${base}/analysis`, reloadKey)
   const impact = useResource(base && `${base}/impact`, reloadKey)
   const incident = useResource(base && `${base}/incident`, reloadKey)
   const history = useResource(
@@ -113,6 +114,7 @@ export default function App() {
             attribution={attribution.data}
             sloResource={slo}
             attributionResource={attribution}
+            analysisResource={analysis}
             impactResource={impact}
             incidentResource={incident}
             historyResource={history}
@@ -127,6 +129,7 @@ export default function App() {
             incidentResource={incident}
             historyResource={history}
             onIncidentChange={onIncidentChange}
+            analysisResource={analysis}
             busy={busy}
             setBusy={setBusy}
             identity={identity}

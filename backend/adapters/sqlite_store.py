@@ -26,6 +26,13 @@ class SQLiteStore:
                     incident_id TEXT NOT NULL REFERENCES incidents(incident_id), target TEXT NOT NULL,
                     field TEXT NOT NULL, value TEXT NOT NULL, mutations INTEGER NOT NULL DEFAULT 0,
                     PRIMARY KEY(incident_id, target, field));
+                CREATE TABLE IF NOT EXISTS reasoning_analyses (
+                    sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                    incident_id TEXT NOT NULL REFERENCES incidents(incident_id),
+                    task TEXT NOT NULL, data TEXT NOT NULL);
+                CREATE INDEX IF NOT EXISTS reasoning_incident ON reasoning_analyses(incident_id, sequence);
+                CREATE TABLE IF NOT EXISTS agent_settings (
+                    singleton INTEGER PRIMARY KEY CHECK(singleton=1), data TEXT NOT NULL);
             """)
 
     def _connect(self):
@@ -100,6 +107,23 @@ class SQLiteTransaction:
             )
         ]
 
+    def settings(self):
+        row = self.connection.execute("SELECT data FROM agent_settings WHERE singleton=1").fetchone()
+        return json.loads(row[0]) if row else None
+
+    def save_settings(self, settings):
+        self.connection.execute("INSERT INTO agent_settings VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET data=excluded.data",
+                                (json.dumps(settings, allow_nan=False),))
+
+    def analyses(self, incident_id, task="analysis"):
+        return [json.loads(row[0]) for row in self.connection.execute(
+            "SELECT data FROM reasoning_analyses WHERE incident_id=? AND task=? ORDER BY sequence",
+            (incident_id, task))]
+
+    def save_analysis(self, incident_id, task, record):
+        self.connection.execute("INSERT INTO reasoning_analyses(incident_id,task,data) VALUES(?,?,?)",
+                                (incident_id, task, json.dumps(record, allow_nan=False)))
+
     @contextmanager
     def operation(self):
         self.connection.execute("SAVEPOINT incident_command")
@@ -146,6 +170,7 @@ class SQLiteTransaction:
         # Deliberate demo reset is the sole destructive lifecycle operation.
         # Ordinary incident commands never delete audit records.
         for table in (
+            "reasoning_analyses",
             "executions",
             "simulated_cluster",
             "history",

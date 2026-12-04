@@ -11,6 +11,7 @@ import LifecycleStepper from '../components/LifecycleStepper'
 import DecisionDialog from '../components/DecisionDialog'
 import VerificationCard from '../components/VerificationCard'
 import EscalationBanner from '../components/EscalationBanner'
+import { AnalysisIntent } from '../components/AnalysisPanel'
 import { slugToSentence } from '../lib/format'
 
 function executionKey(incidentId, actionId) {
@@ -106,6 +107,7 @@ function GuardEvidence({ action }) {
 export default function RemediationPage({
   incidentResource,
   historyResource,
+  analysisResource,
   onIncidentChange,
   busy,
   setBusy,
@@ -228,6 +230,7 @@ export default function RemediationPage({
             </div>
           </section>
           <EscalationBanner incident={incident} />
+          <AnalysisIntent resource={analysisResource} />
           <LifecycleStepper
             status={incident.status}
             events={historyResource.data || []}

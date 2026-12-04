@@ -270,135 +270,21 @@ async def validation_error_handler(_request: Request, error: RequestValidationEr
     )
 
 
-def _rules_based_pir(incident: dict, history: list[dict]) -> str:
-    """Fallback PIR built from structured incident data when Claude API is unavailable."""
-    timeline_lines = [
-        f"  - [{e.get('at', '')}] {e.get('event_type', '')}: {e.get('note', '')}"
-        for e in history
-    ]
-    timeline = "\n".join(timeline_lines) or "  - (no events recorded)"
-
-    actions = incident.get("plan", {}).get("actions") or []
-    succeeded = [a for a in actions if a.get("executed")]
-    failed = [a for a in actions if a.get("status") == "FAILED"]
-
-    action_items = []
-    for a in failed:
-        action_items.append(f"  - [HIGH] Retry failed action '{a.get('command', a.get('action_id', ''))}' — owner: on-call SRE")
-    action_items.append("  - [MEDIUM] Add runbook for failure mode: " + str(incident.get("failure_mode", "unknown")))
-    action_items.append("  - [LOW] Review alerting thresholds for scenario: " + str(incident.get("scenario", "unknown")))
-
-    return f"""## Post-Incident Review (rules-based fallback — AI unavailable)
-
-### 1. Summary
-Incident {incident.get("incident_id", "")} in scenario {incident.get("scenario", "unknown")} reached status {incident.get("status", "unknown")}.
-Failure mode: {incident.get("failure_mode", "unknown")}. Mechanism: {incident.get("mechanism", "unknown")}.
-{incident.get("summary", "") or "No summary available."}
-
-### 2. Timeline
-{timeline}
-
-### 3. Root Cause
-{incident.get("failure_mode", "unknown")} via {incident.get("mechanism", "unknown")}.
-Attributed cause: {incident.get("cause", {}).get("message", "see /attribution") if isinstance(incident.get("cause"), dict) else "see /attribution"}.
-
-### 4. Impact
-Error budget consumed. Consult /slo for exact burn-rate figures.
-
-### 5. What Went Well
-- {len(succeeded)} of {len(actions)} recovery actions completed successfully.
-- Current incident status: {incident.get("status", "unknown")}.
-
-### 6. What Went Wrong
-- {len(failed)} action(s) failed during recovery.
-- AI-assisted PIR unavailable (ANTHROPIC_API_KEY not configured or API unreachable).
-
-### 7. Action Items
-{chr(10).join(action_items)}"""
-
-
 @router.post("/incidents/{incident_id}/post-incident-review")
 async def post_incident_review(incident_id: str, request: Request):
-    import os
-    import anthropic
-
-    service = request.app.state.incidents
-    incident = service.get(incident_id)
-    history = service.history(incident_id)
-
-    history_text = "\n".join(
-        f"[{e.get('at', '')}] {e.get('event_type', '')} — {e.get('note', '')}"
-        for e in history
-    )
-
-    prompt = f"""You are writing a post-incident review (PIR) for an SRE team.
-
-Incident ID: {incident.get("incident_id", incident_id)}
-Scenario: {incident.get("scenario", "unknown")}
-Status: {incident.get("status", "unknown")}
-Failure mode: {incident.get("failure_mode", "unknown")}
-Mechanism: {incident.get("mechanism", "unknown")}
-Summary: {incident.get("summary", "")}
-
-Timeline of events:
-{history_text or "(no events recorded)"}
-
-Write a structured PIR with these sections:
-1. Summary (2-3 sentences)
-2. Timeline (key events in order)
-3. Root Cause
-4. Impact
-5. What Went Well
-6. What Went Wrong
-7. Action Items (at least 3, with owner and priority)
-
-Be specific, concise, and actionable."""
-
-    api_key = os.environ.get("ANTHROPIC_API_KEY")
-    if not api_key:
-        return {
-            "incident_id": incident_id,
-            "post_incident_review": _rules_based_pir(incident, history),
-            "generated_by": "rules-based-fallback",
-            "degraded": True,
-            "degraded_reason": "ANTHROPIC_API_KEY not configured",
-            "tokens_used": 0,
-        }
-
-    model = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-5")
-    try:
-        client = anthropic.Anthropic(api_key=api_key)
-        message = client.messages.create(
-            model=model,
-            max_tokens=1500,
-            messages=[{"role": "user", "content": prompt}],
-        )
-        pir_text = message.content[0].text if message.content else ""
-        return {
-            "incident_id": incident_id,
-            "post_incident_review": pir_text,
-            "generated_by": model,
-            "degraded": False,
-            "tokens_used": message.usage.input_tokens + message.usage.output_tokens,
-        }
-    except anthropic.APIStatusError as exc:
-        return {
-            "incident_id": incident_id,
-            "post_incident_review": _rules_based_pir(incident, history),
-            "generated_by": "rules-based-fallback",
-            "degraded": True,
-            "degraded_reason": f"Claude API error {exc.status_code}",
-            "tokens_used": 0,
-        }
-    except anthropic.APIConnectionError as exc:
-        return {
-            "incident_id": incident_id,
-            "post_incident_review": _rules_based_pir(incident, history),
-            "generated_by": "rules-based-fallback",
-            "degraded": True,
-            "degraded_reason": f"Claude API unreachable: {exc}",
-            "tokens_used": 0,
-        }
+    state = request.app.state
+    incident = state.incidents.get(incident_id)
+    fixture = state.fixture_repository.load(incident["scenario"])
+    result = await state.reasoning.run(fixture, incident_id, task="pir")
+    return {
+        "incident_id": incident_id,
+        "post_incident_review": result["output"]["review"],
+        "generated_by": result["model"] if result["status"] == "ai" else "rules-based-fallback",
+        "degraded": result["status"] != "ai",
+        "degraded_reason": result["validation"]["reason"] or "Rules adapter selected.",
+        "tokens_used": result["tokens_used"],
+        "analysis": result,
+    }
 
 
 @router.get("/platform/status")
@@ -611,7 +497,13 @@ def create_app(database_path=None, clock=None, recovery_path=None):
     application.state.incidents = IncidentService(
         SQLiteStore(path), policy, clock or SystemClock(), SimulatedCluster()
     )
+    from backend.adapters.reasoning_runtime import ReasoningRuntime
+    from backend.api.reasoning import router as reasoning_router
+    application.state.repo_root = REPO_ROOT
+    application.state.fixture_repository = _repo()
+    application.state.reasoning = ReasoningRuntime(application.state.incidents, REPO_ROOT)
     application.include_router(router)
+    application.include_router(reasoning_router)
     return application
 
 
