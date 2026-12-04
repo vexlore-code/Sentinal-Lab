@@ -106,31 +106,52 @@ def _serialize_shed(shed) -> dict[str, Any] | None:
     }
 
 
+def _change_source(revision) -> str:
+    repo = (getattr(revision, "repository", "") or "").lower()
+    path = (getattr(revision, "path", "") or "").lower()
+    if "feature" in repo or "flag" in repo:
+        return "feature-flag"
+    if "audit" in repo or "kubernetes" in repo:
+        return "kubernetes-api"
+    if "gitops" in repo or path.endswith(".yaml") or path.endswith(".yml"):
+        return "gitops"
+    return "git"
+
+
+def _candidate_view(c) -> dict[str, Any]:
+    return {
+        "rank": c.rank,
+        "object": {"kind": c.object_kind, "name": c.object_name},
+        "field": c.field,
+        "previous_value": c.previous_value,
+        "current_value": c.current_value,
+        "commit": c.commit_sha,
+        "change_id": c.change_id,
+        "author": c.author,
+        "time": c.committed_at,
+        "merged_at": c.merged_at,
+        "synced_at": c.synced_at,
+        "is_emergency": c.is_emergency,
+        "message": c.message,
+        "fields_changed": list(c.fields_changed),
+        "mechanism_match": c.mechanism_match,
+    }
+
+
 def serialize_attribution(fixture: FixtureScenario, result: Attribution) -> dict[str, Any]:
     top = result.candidates[0] if result.candidates else None
     cause = None
     if top is not None:
-        cause = {
-            "object": {"kind": top.object_kind, "name": top.object_name},
-            "field": top.field,
-            "previous_value": top.previous_value,
-            "current_value": top.current_value,
-            "commit": top.commit_sha,
-            "change_id": top.change_id,
-            "author": top.author,
-            "time": top.committed_at,
-            "merged_at": top.merged_at,
-            "synced_at": top.synced_at,
-            "is_emergency": top.is_emergency,
-            "message": top.message,
-            "fields_changed": list(top.fields_changed),
-        }
+        cause = _candidate_view(top)
     non_config = None
     if result.non_config_object or result.non_config_cause:
         non_config = {
             "object": result.non_config_object,
             "reason": result.non_config_cause,
         }
+    revisions = list(fixture.config_revisions)
+    change_sources = sorted({_change_source(r) for r in revisions}) if revisions else []
+    ranked_candidates = [_candidate_view(c) for c in result.candidates]
     return {
         "scenario": fixture.scenario,
         "status": result.status,
@@ -149,6 +170,8 @@ def serialize_attribution(fixture: FixtureScenario, result: Attribution) -> dict
             for item in result.ruled_out
         ],
         "missing_evidence": list(result.missing_evidence),
+        "change_sources": change_sources,
+        "ranked_candidates": ranked_candidates,
     }
 
 
