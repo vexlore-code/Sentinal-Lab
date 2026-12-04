@@ -242,6 +242,54 @@ async def validation_error_handler(_request: Request, error: RequestValidationEr
     )
 
 
+def _rules_based_pir(incident: dict, history: dict) -> str:
+    """Fallback PIR built from structured incident data when Claude API is unavailable."""
+    events = history.get("events") or []
+    timeline_lines = [
+        f"  - [{e.get('timestamp', '')}] {e.get('event', '')}: {e.get('note', '') or e.get('reason', '')}"
+        for e in events
+    ]
+    timeline = "\n".join(timeline_lines) or "  - (no events recorded)"
+
+    actions = incident.get("plan", {}).get("actions") or []
+    succeeded = [a for a in actions if a.get("status") == "DONE"]
+    failed = [a for a in actions if a.get("status") == "FAILED"]
+
+    action_items = []
+    for a in failed:
+        action_items.append(f"  - [HIGH] Retry failed action '{a.get('command', a.get('action_id', ''))}' — owner: on-call SRE")
+    action_items.append("  - [MEDIUM] Add runbook for failure mode: " + str(incident.get("failure_mode", "unknown")))
+    action_items.append("  - [LOW] Review alerting thresholds for scenario: " + str(incident.get("scenario", "unknown")))
+
+    return f"""## Post-Incident Review (rules-based fallback — AI unavailable)
+
+### 1. Summary
+Incident {incident.get("id", "")} in scenario {incident.get("scenario", "unknown")} reached status {incident.get("status", "unknown")}.
+Failure mode: {incident.get("failure_mode", "unknown")}. Mechanism: {incident.get("mechanism", "unknown")}.
+{incident.get("summary", "") or "No summary available."}
+
+### 2. Timeline
+{timeline}
+
+### 3. Root Cause
+{incident.get("failure_mode", "unknown")} via {incident.get("mechanism", "unknown")}.
+Attributed cause: {incident.get("cause", {}).get("message", "see /attribution") if isinstance(incident.get("cause"), dict) else "see /attribution"}.
+
+### 4. Impact
+Error budget consumed. Consult /slo for exact burn-rate figures.
+
+### 5. What Went Well
+- {len(succeeded)} of {len(actions)} recovery actions completed successfully.
+- Incident lifecycle (observe → attribute → plan → execute → verify → close) followed.
+
+### 6. What Went Wrong
+- {len(failed)} action(s) failed during recovery.
+- AI-assisted PIR unavailable (ANTHROPIC_API_KEY not configured or API unreachable).
+
+### 7. Action Items
+{chr(10).join(action_items)}"""
+
+
 @router.post("/incidents/{incident_id}/post-incident-review")
 async def post_incident_review(incident_id: str, request: Request):
     import os
@@ -281,25 +329,181 @@ Be specific, concise, and actionable."""
 
     api_key = os.environ.get("ANTHROPIC_API_KEY")
     if not api_key:
-        raise HTTPException(
-            status_code=503,
-            detail={"error": "NO_API_KEY", "message": "ANTHROPIC_API_KEY not set", "detail": ""},
-        )
+        return {
+            "incident_id": incident_id,
+            "post_incident_review": _rules_based_pir(incident, history),
+            "generated_by": "rules-based-fallback",
+            "degraded": True,
+            "degraded_reason": "ANTHROPIC_API_KEY not configured",
+            "tokens_used": 0,
+        }
 
-    client = anthropic.Anthropic(api_key=api_key)
     model = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-5")
-    message = client.messages.create(
-        model=model,
-        max_tokens=1500,
-        messages=[{"role": "user", "content": prompt}],
+    try:
+        client = anthropic.Anthropic(api_key=api_key)
+        message = client.messages.create(
+            model=model,
+            max_tokens=1500,
+            messages=[{"role": "user", "content": prompt}],
+        )
+        pir_text = message.content[0].text if message.content else ""
+        return {
+            "incident_id": incident_id,
+            "post_incident_review": pir_text,
+            "generated_by": model,
+            "degraded": False,
+            "tokens_used": message.usage.input_tokens + message.usage.output_tokens,
+        }
+    except anthropic.APIStatusError as exc:
+        return {
+            "incident_id": incident_id,
+            "post_incident_review": _rules_based_pir(incident, history),
+            "generated_by": "rules-based-fallback",
+            "degraded": True,
+            "degraded_reason": f"Claude API error {exc.status_code}",
+            "tokens_used": 0,
+        }
+    except anthropic.APIConnectionError as exc:
+        return {
+            "incident_id": incident_id,
+            "post_incident_review": _rules_based_pir(incident, history),
+            "generated_by": "rules-based-fallback",
+            "degraded": True,
+            "degraded_reason": f"Claude API unreachable: {exc}",
+            "tokens_used": 0,
+        }
+
+
+@router.get("/platform/status")
+def platform_status(request: Request):
+    """14B: Live observability — platform's own metrics."""
+    import sqlite3 as _sqlite3
+    import os as _os
+    from pathlib import Path as _Path
+
+    service = request.app.state.incidents
+    store = service.store
+
+    # Read all incidents and actions directly from SQLite for aggregate metrics
+    conn = _sqlite3.connect(store.path, timeout=10)
+    conn.row_factory = _sqlite3.Row
+    try:
+        incidents_rows = conn.execute("SELECT data FROM incidents").fetchall()
+        actions_rows = conn.execute("SELECT data FROM actions").fetchall()
+        executions_count = conn.execute("SELECT COUNT(*) FROM executions").fetchone()[0]
+        history_count = conn.execute("SELECT COUNT(*) FROM history").fetchone()[0]
+    finally:
+        conn.close()
+
+    import json as _json
+
+    incidents = [_json.loads(r["data"]) for r in incidents_rows]
+    actions = [_json.loads(r["data"]) for r in actions_rows]
+
+    # Incident status counts
+    status_counts: dict = {}
+    for inc in incidents:
+        s = inc.get("status", "UNKNOWN")
+        status_counts[s] = status_counts.get(s, 0) + 1
+
+    # Action outcome counts
+    action_success = sum(1 for a in actions if a.get("status") == "DONE")
+    action_failed = sum(1 for a in actions if a.get("status") == "FAILED")
+    action_pending = sum(
+        1 for a in actions if a.get("status") in ("PENDING", "AWAITING_APPROVAL")
     )
-    pir_text = message.content[0].text if message.content else ""
+
+    total_incidents = len(incidents)
+    closed = status_counts.get("CLOSED", 0)
+    open_count = total_incidents - closed
+
+    # Burn rate summary across all scenarios (best-effort: read from last SLO evaluation)
+    slo_config = load_slo_config(CONFIG_PATH)
+    repo = _repo()
+    burn_summaries = []
+    for sid in repo.list_scenarios():
+        try:
+            fixture = repo.load(sid)
+            from backend.core.sli import evaluate_service
+            from datetime import datetime as _dt
+
+            observed_services = {row.service for row in fixture.observations}
+            svc = next(
+                (s for name, s in slo_config.services.items() if name in observed_services and s.edge_path),
+                None,
+            )
+            if svc is None:
+                continue
+            start, end = fixture.window_start, fixture.window_end
+            obs_seconds = (_dt.fromisoformat(end) - _dt.fromisoformat(start)).total_seconds()
+            ev = evaluate_service(
+                svc,
+                fixture.observations,
+                requests_per_second=fixture.requests_per_second,
+                observed_seconds=obs_seconds,
+                context=fixture.context,
+                config_revisions=fixture.config_revisions,
+            )
+            top_tier = next((t for t in ev.tiers if t.firing), None)
+            burn_summaries.append(
+                {
+                    "scenario": sid,
+                    "burn_rate": round(ev.single_window_burn, 4),
+                    "budget_remaining_fraction": round(ev.budget.remaining_fraction, 4),
+                    "budget_remaining": ev.budget.remaining,
+                    "alert_tier": top_tier.tier if top_tier else None,
+                    "alert_action": top_tier.action if top_tier else None,
+                }
+            )
+        except Exception:
+            pass
+
+    # 14B alert definitions (3 required)
+    alerts = [
+        {
+            "name": "BudgetExhausted",
+            "condition": "budget_remaining_fraction <= 0.0",
+            "severity": "critical",
+            "description": "Error budget fully consumed — SLO breached.",
+        },
+        {
+            "name": "FastBurn",
+            "condition": "burn_rate >= 14.4",
+            "severity": "page",
+            "description": "Fast-burn tier firing: consuming 1-hour budget in 5 minutes.",
+        },
+        {
+            "name": "SlowBurn",
+            "condition": "burn_rate >= 1.0",
+            "severity": "ticket",
+            "description": "Slow-burn tier firing: budget draining faster than replenishment.",
+        },
+    ]
+
+    api_key_configured = bool(_os.environ.get("ANTHROPIC_API_KEY"))
 
     return {
-        "incident_id": incident_id,
-        "post_incident_review": pir_text,
-        "generated_by": model,
-        "tokens_used": message.usage.input_tokens + message.usage.output_tokens,
+        "platform": "cha-bagan-ops-ai",
+        "api_key_configured": api_key_configured,
+        "ai_mode": "live" if api_key_configured else "degraded-rules-fallback",
+        "incidents": {
+            "total": total_incidents,
+            "open": open_count,
+            "closed": closed,
+            "by_status": status_counts,
+        },
+        "actions": {
+            "total": len(actions),
+            "succeeded": action_success,
+            "failed": action_failed,
+            "pending": action_pending,
+        },
+        "audit": {
+            "history_events": history_count,
+            "idempotent_executions": executions_count,
+        },
+        "slo_burn_rates": burn_summaries,
+        "alert_definitions": alerts,
     }
 
 

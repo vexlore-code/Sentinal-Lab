@@ -162,7 +162,12 @@ def serialize_attribution(fixture: FixtureScenario, result: Attribution) -> dict
         "cause": cause,
         "non_config_cause": non_config,
         "evidence": [
-            {"kind": ref.kind, "id": ref.id, "detail": ref.detail}
+            {
+                "kind": ref.kind,
+                "id": ref.id,
+                "detail": ref.detail,
+                "evidence_quality": "measured" if ref.kind in ("observation", "metric") else "implemented",
+            }
             for ref in result.evidence
         ],
         "ruled_out": [
