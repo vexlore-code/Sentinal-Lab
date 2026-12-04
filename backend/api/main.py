@@ -40,6 +40,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_DIR = REPO_ROOT / "problem/fixtures/corrected"
 CONFIG_PATH = REPO_ROOT / "config/slo.yaml"
 ATTRIBUTION_PATH = REPO_ROOT / "config/attribution.yaml"
+EVIDENCE_PATH = REPO_ROOT / "config/evidence.yaml"
 
 router = APIRouter()
 
@@ -72,6 +73,14 @@ def _scenario_or_404(repo: FixtureScenarioRepository, scenario_id: str):
 @router.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@router.get("/evidence/rules")
+def evidence_rules():
+    """14D: Rules of Evidence — structured labels for all test claims."""
+    import yaml as _yaml
+    with open(EVIDENCE_PATH) as f:
+        return _yaml.safe_load(f)
 
 
 @router.get("/scenarios")
