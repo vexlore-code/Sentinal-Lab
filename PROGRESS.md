@@ -310,3 +310,43 @@
 - **কীভাবে চালাব / টেস্ট করব:** `.venv/bin/python -m pytest -q` → 104 passed, 10 skipped। A incident GET করে roll_back action-এর approve ও execute POST, তারপর verify, শেষে actor/role/note দিয়ে close POST। Execute body: `{"idempotency_key":"demo-a"}`। Human body: `{"actor":"demo-operator","role":"operator","note":"Evidence reviewed"}`।
 - **জাজ জিজ্ঞেস করলে:** “Execution successful হলেও indicator না ফিরলে incident বন্ধ হয় না। একই request replay বা adapter crash-এ effect দ্বিগুণ হয় না; database ও audit একই transaction-এ থাকে।”
 - **এখনো বাকি / সমস্যা:** H-এর পূর্বের ব্যর্থ rollback import এবং `/demo/reset` পরের checkpoint-এ। সব action simulated; বাস্তব cluster বদলানো হয় না। Frontend অপরিবর্তিত।
+
+### 2026-12-04 23:14 (+06:00) — R3–R6 backend সম্পূর্ণ: H escalation, reset ও API demo
+
+- **কী করেছি:** Backend-only R3/R4 impact-plan এবং R5/R6 approve-execute-verify-close pipeline সম্পূর্ণ করেছি। H-তে fixture-এর আগের rollback evidence import হয়; সেটি আবার execute না করেই VERIFYING অবস্থায় যায় এবং verify করলে invalid restored value-এর কারণে একবারেই ESCALATED হয়। Demo reset একটি transaction-এ store মুছে সব scenario নতুন incident/action IDs ও initial history দিয়ে reseed করে। API-তে নতুন fields ও endpoints additive; frontend বদলানো হয়নি।
+- **কেন করেছি:** Failed remediation-কে successful recovery বলা বা infinite retry করা R6-এর বিরুদ্ধে। আগের attempt-কে attribution claim বানানো হয়নি: H-এর R2 এখনো NEEDS_REVIEW, আর evidence bundle-এ সেই অনিশ্চয়তা ও verification ফল থাকে। SQLite transaction, command savepoint, effect precondition ও unique idempotency key দিয়ে duplicate/partial effect আটকানো হয়েছে; refusal-এর guard evidence-ও history-তে থাকে।
+- **কোন ফাইল:**
+  - `config/agent.yaml` — recovery ladder, approval roles, safety limits, SQLite path, mechanism validity, simulated baseline ও verification attempt limit।
+  - `backend/core/impact.py` — edge-path scope, retry amplification ও config threshold-সহ severity।
+  - `backend/core/planning.py` — evidence-derived target, ordered action classifications, suspicious previous value/history এবং allowed actions।
+  - `backend/core/safety.py` — আলাদা ছয়টি guard ও ordered findings।
+  - `backend/core/recovery_config.py` — policy parsing; verification attempt default 1।
+  - `backend/core/lifecycle.py` — State pattern; guarded RESOLVED ও historical-attempt review path।
+  - `backend/core/commands.py` — command precondition, execute ও compensating undo।
+  - `backend/core/incidents.py` — create/read, approvals, execution, verification, closure, escalation, historical import ও reset orchestration।
+  - `backend/ports/incident.py` — persistence/clock/remediation interfaces।
+  - `backend/adapters/sqlite_store.py` — atomic incident/action/history/effect persistence ও demo-only reset।
+  - `backend/adapters/simulated_cluster.py` — নিজের field store-এ simulated changes এবং cause/symptom-এর স্বাধীন observation।
+  - `backend/adapters/clock.py` — UTC audit timestamps।
+  - `backend/adapters/recovery_loader.py` — YAML policy loader।
+  - `backend/adapters/scenario_analysis.py` — পুরোনো R1/R2 পুনর্ব্যবহার করে scoped incident analysis।
+  - `backend/api/main.py` — exact contract routes, aliases, validation, app factory ও সঠিক error body; পুরোনো routes বজায় আছে।
+  - `backend/api/RECOVERY_API.md` — field types, API usage, simulation boundary এবং A/F/G/H demo guide।
+  - `tests/test_impact_planning.py`, `tests/test_incident_persistence.py`, `tests/test_execution_verification.py` — impact, guards, restart, lifecycle, concurrent replay, failed command rollback, stale target ও independent verification tests।
+  - `tests/test_escalation_reset.py`, `tests/test_safety_guards.py`, `tests/test_backend_architecture.py` — H/reset, প্রতিটি guard ও framework-free core checks।
+  - `tests/smoke_recovery_api.py` — running server-এ actual curl calls দিয়ে A/F/G/H smoke test; IDs response থেকেই নেওয়া হয়।
+- **কীভাবে চালাব / টেস্ট করব:**
+  ```bash
+  cd /Users/abdurrahmanmamun/Sentinal-Lab
+  .venv/bin/python -m uvicorn backend.api.main:app --reload --port 8000
+  # আলাদা terminal:
+  .venv/bin/python -m pytest -q
+  .venv/bin/python tests/smoke_recovery_api.py --reset --reset-after
+  ```
+  Final suite: **116 passed, 10 skipped**। Curl smoke-এ A RESOLVED এবং budget_consumed 0.016435185..., F AWAITING_APPROVAL ও age 22 minutes, G ESCALATED/self-heal refusal, H ESCALATED ও observed error rate 0.6568 মিলেছে। Demo store আবার fresh করে রাখা হয়েছে; running backend :8000-এ নতুন API আছে। নতুন app instance দিয়ে একই database পড়লে closure, verification, action IDs, execution keys ও history অক্ষত থাকে। Concurrent duplicate execution একবার effect ও আলাদা replay event লেখে।
+- **জাজ জিজ্ঞেস করলে — ২ মিনিটের demo:**
+  1. **প্রথম ৬০ সেকেন্ড, A:** GET `/scenarios/A/impact`-এ user-visible rate, burn ও page threshold দেখান। GET `/scenarios/A/incident` থেকে `roll_back` action নিন: প্রথমে HELD_FOR_APPROVAL। `{actor, role:"operator", note}` দিয়ে action approve, তারপর `{idempotency_key}` দিয়ে execute করুন। একই key আবার পাঠিয়ে `replayed` দেখান। POST verify-তে cause_removed ও symptom_resolved true, কিন্তু status এখনো VERIFYING। Human close দিলে RESOLVED ও consumed budget; history-তে সব ধাপ থাকে।
+  2. **পরের ২০ সেকেন্ড, F:** rollback evidence-এ principal, 22 minutes ও EMERGENCY- match দেখান; approval ছাড়া execute 409 এবং refusal history দেখান।
+  3. **পরের ২০ সেকেন্ড, G:** REFUSED ও named self-healing controller দেখান। “Out-of-band fix controller মুছে দেবে; তাই escalate করে Git revert PR recommend করছি।”
+  4. **শেষ ২০ সেকেন্ড, H:** prior_remediation-এর restored 0 ও NEEDS_REVIEW attribution দেখান। Verify দিলে failed recovery-সহ ESCALATED; history ও `/health` এখনো readable। আবার verify দিলে আর recovery loop চলে না। চাইলে উপরের curl smoke script একই sequence স্বয়ংক্রিয়ভাবে দেখায়।
+- **এখনো বাকি / সমস্যা:** এটি স্পষ্টভাবে simulated remediation; live Kubernetes/Git PR execution বা production authentication এখানে যোগ করা হয়নি। Actor/role caller-supplied demo identity, তবে approval roles code দিয়ে যাচাই হয়। R7–R17/LLM adapter এই task-এর scope নয়; আগের skipped tests অপরিবর্তিত আছে। সাধারণ command কখনো history মুছে না; কেবল স্পষ্ট `/demo/reset` operation demo history reset করে। Frontend ও problem pack অপরিবর্তিত।

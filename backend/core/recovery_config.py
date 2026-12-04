@@ -1,4 +1,5 @@
 """Recovery policy parsed from data; no infrastructure dependencies."""
+
 from dataclasses import dataclass
 from typing import Any, Mapping
 
@@ -13,12 +14,13 @@ class RecoveryConfig:
 
     @classmethod
     def from_mapping(cls, raw):
-        ladder = tuple(sorted(raw['recovery_ladder'], key=lambda item: item['rank']))
-        if len({item['level'] for item in ladder}) != len(ladder):
-            raise ValueError('Recovery ladder levels must be unique')
-        if int(raw['verification']['max_verification_attempts']) < 1:
-            raise ValueError('Verification attempt limit must be positive')
-        baseline = float(raw['verification']['stable_baseline_error_rate'])
+        verification = {"max_verification_attempts": 1, **raw.get("verification", {})}
+        ladder = tuple(sorted(raw["recovery_ladder"], key=lambda item: item["rank"]))
+        if len({item["level"] for item in ladder}) != len(ladder):
+            raise ValueError("Recovery ladder levels must be unique")
+        if int(verification["max_verification_attempts"]) < 1:
+            raise ValueError("Verification attempt limit must be positive")
+        baseline = float(verification["stable_baseline_error_rate"])
         if not 0 <= baseline <= 1:
-            raise ValueError('Simulated baseline must be a probability')
-        return cls(raw['storage'], raw['impact'], ladder, raw['safety'], raw['verification'])
+            raise ValueError("Simulated baseline must be a probability")
+        return cls(raw["storage"], raw["impact"], ladder, raw["safety"], verification)

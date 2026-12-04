@@ -1,4 +1,5 @@
 """UTC wall clock for audit records; fixture decision time is separate."""
+
 from datetime import datetime, timezone
 
 

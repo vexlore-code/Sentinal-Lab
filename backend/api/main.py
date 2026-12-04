@@ -1,4 +1,4 @@
-"""FastAPI application: serves R1 (SLO) and R2 (attribution) over HTTP.
+"""FastAPI composition root and additive R1-R6 incident API.
 
 Routes only orchestrate: they load adapters, call core functions and serialize.
 No domain logic lives here. Error bodies follow problem/docs/API.md and
@@ -27,12 +27,19 @@ from backend.api.serialize import (
 )
 from backend.core.attribution import attribute
 from backend.core.sli import evaluate_service
+from backend.adapters.recovery_loader import load_recovery_config
+from backend.adapters.scenario_analysis import analyze
+from backend.core.incidents import IncidentService
+from backend.core.lifecycle import IncidentError
+from backend.adapters.clock import SystemClock
+from backend.adapters.sqlite_store import SQLiteStore
+from backend.adapters.simulated_cluster import SimulatedCluster
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_DIR = REPO_ROOT / "problem/fixtures/corrected"
 CONFIG_PATH = REPO_ROOT / "config/slo.yaml"
 ATTRIBUTION_PATH = REPO_ROOT / "config/attribution.yaml"
-SERVICE = "payments-api"
 
 router = APIRouter()
 
@@ -83,7 +90,12 @@ def scenario_slo(scenario_id: str):
     repo = _repo()
     fixture = _scenario_or_404(repo, scenario_id)
     config = load_slo_config(CONFIG_PATH)
-    service = config.services[SERVICE]
+    observed_services = {row.service for row in fixture.observations}
+    service = next(
+        s
+        for name, s in config.services.items()
+        if name in observed_services and s.edge_path
+    )
     start = fixture.window_start
     end = fixture.window_end
     observed_seconds = (
@@ -114,105 +126,158 @@ def slo_config():
     return serialize_slo_config(load_slo_config(CONFIG_PATH))
 
 
-# Additive incident command API. Existing R1/R2 routes and response fields stay intact.
-from backend.adapters.recovery_loader import load_recovery_config
-from backend.adapters.scenario_analysis import analyze
-from backend.core.incidents import IncidentService
-from backend.core.lifecycle import IncidentError
-from backend.adapters.clock import SystemClock
-from backend.adapters.sqlite_store import SQLiteStore
-from backend.adapters.simulated_cluster import SimulatedCluster
-
-RECOVERY_PATH = REPO_ROOT / 'config/agent.yaml'
+RECOVERY_PATH = REPO_ROOT / "config/agent.yaml"
 
 
-@router.get('/scenarios/{scenario_id}/impact')
+@router.get("/scenarios/{scenario_id}/impact")
 def scenario_impact(scenario_id: str, request: Request):
     fixture = _scenario_or_404(_repo(), scenario_id)
-    return analyze(fixture, load_slo_config(CONFIG_PATH), load_attribution_config(ATTRIBUTION_PATH), request.app.state.incidents.policy)[2]
+    return analyze(
+        fixture,
+        load_slo_config(CONFIG_PATH),
+        load_attribution_config(ATTRIBUTION_PATH),
+        request.app.state.incidents.policy,
+    )[2]
 
 
-@router.get('/scenarios/{scenario_id}/incident')
+@router.get("/scenarios/{scenario_id}/incident")
 def scenario_incident(scenario_id: str, request: Request):
     fixture = _scenario_or_404(_repo(), scenario_id)
     service = request.app.state.incidents
-    evaluation, attribution, impact = analyze(fixture, load_slo_config(CONFIG_PATH), load_attribution_config(ATTRIBUTION_PATH), service.policy)
+    evaluation, attribution, impact = analyze(
+        fixture,
+        load_slo_config(CONFIG_PATH),
+        load_attribution_config(ATTRIBUTION_PATH),
+        service.policy,
+    )
     return service.get_or_create(fixture, evaluation, attribution, impact)
 
 
-@router.get('/incidents/{incident_id}')
+@router.get("/incidents/{incident_id}")
 def get_incident(incident_id: str, request: Request):
     return request.app.state.incidents.get(incident_id)
 
 
-@router.get('/incidents/{incident_id}/history')
-@router.get('/history/{incident_id}')
+@router.get("/incidents/{incident_id}/history")
+@router.get("/history/{incident_id}")
 def incident_history(incident_id: str, request: Request):
     return request.app.state.incidents.history(incident_id)
 
 
 async def incident_error_handler(_request: Request, error: IncidentError):
-    body = {'error': error.code, 'message': error.message, 'detail': 'The requested operation was not applied; inspect incident history.'}
-    if error.code == 'CLOSE_REFUSED':
-        body['error'] = {'code': error.code, 'message': error.message}
+    body = {
+        "error": error.code,
+        "message": error.message,
+        "detail": "The requested operation was not applied; inspect incident history.",
+    }
+    if error.code == "CLOSE_REFUSED":
+        body["error"] = {"code": error.code, "message": error.message}
     return JSONResponse(status_code=error.status, content=body)
 
 
 class HumanDecision(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True, extra='forbid')
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     actor: str = Field(min_length=1, max_length=200, strict=True)
     role: str = Field(min_length=1, max_length=100, strict=True)
     note: str = Field(min_length=1, max_length=4000, strict=True)
 
 
 class ExecuteRequest(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True, extra='forbid')
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     idempotency_key: str = Field(min_length=1, max_length=256, strict=True)
 
 
-@router.post('/incidents/{incident_id}/actions/{action_id}/approve')
-def approve_action(incident_id: str, action_id: str, body: HumanDecision, request: Request):
-    return request.app.state.incidents.approve(incident_id, action_id, body.actor, body.role, body.note)
+@router.post("/incidents/{incident_id}/actions/{action_id}/approve")
+def approve_action(
+    incident_id: str, action_id: str, body: HumanDecision, request: Request
+):
+    return request.app.state.incidents.approve(
+        incident_id, action_id, body.actor, body.role, body.note
+    )
 
 
-@router.post('/incidents/{incident_id}/actions/{action_id}/reject')
-def reject_action(incident_id: str, action_id: str, body: HumanDecision, request: Request):
-    return request.app.state.incidents.reject(incident_id, action_id, body.actor, body.role, body.note)
+@router.post("/incidents/{incident_id}/actions/{action_id}/reject")
+def reject_action(
+    incident_id: str, action_id: str, body: HumanDecision, request: Request
+):
+    return request.app.state.incidents.reject(
+        incident_id, action_id, body.actor, body.role, body.note
+    )
 
 
-@router.post('/incidents/{incident_id}/actions/{action_id}/execute')
-def execute_action(incident_id: str, action_id: str, body: ExecuteRequest, request: Request):
-    return request.app.state.incidents.execute(incident_id, action_id, body.idempotency_key)
+@router.post("/incidents/{incident_id}/actions/{action_id}/execute")
+def execute_action(
+    incident_id: str, action_id: str, body: ExecuteRequest, request: Request
+):
+    return request.app.state.incidents.execute(
+        incident_id, action_id, body.idempotency_key
+    )
 
 
-@router.post('/incidents/{incident_id}/verify')
-@router.post('/incidents/{incident_id}/verification')
+@router.post("/incidents/{incident_id}/verify")
+@router.post("/incidents/{incident_id}/verification")
 def verify_incident(incident_id: str, request: Request):
     return request.app.state.incidents.verify(incident_id)
 
 
-@router.post('/incidents/{incident_id}/close')
-@router.post('/incidents/{incident_id}/closure')
+@router.post("/incidents/{incident_id}/close")
+@router.post("/incidents/{incident_id}/closure")
 def close_incident(incident_id: str, body: HumanDecision, request: Request):
-    return request.app.state.incidents.close(incident_id, body.actor, body.role, body.note)
+    return request.app.state.incidents.close(
+        incident_id, body.actor, body.role, body.note
+    )
 
 
 async def validation_error_handler(_request: Request, error: RequestValidationError):
-    return JSONResponse(status_code=422, content={'error': 'INVALID_INPUT', 'message': 'Request validation failed.',
-                        'detail': '; '.join(f"{'.'.join(str(p) for p in item['loc'])}: {item['msg']}" for item in error.errors())})
+    return JSONResponse(
+        status_code=422,
+        content={
+            "error": "INVALID_INPUT",
+            "message": "Request validation failed.",
+            "detail": "; ".join(
+                f"{'.'.join(str(p) for p in item['loc'])}: {item['msg']}"
+                for item in error.errors()
+            ),
+        },
+    )
+
+
+@router.post("/demo/reset")
+def reset_demo(request: Request):
+    repo = _repo()
+    service = request.app.state.incidents
+    slo_policy, attribution_policy = (
+        load_slo_config(CONFIG_PATH),
+        load_attribution_config(ATTRIBUTION_PATH),
+    )
+    analyses = []
+    for sid in repo.list_scenarios():
+        fixture = repo.load(sid)
+        evaluation, attribution, impact = analyze(
+            fixture, slo_policy, attribution_policy, service.policy
+        )
+        analyses.append((fixture, evaluation, attribution, impact))
+    return service.reset(analyses)
 
 
 def create_app(database_path=None, clock=None, recovery_path=None):
     policy = load_recovery_config(recovery_path or RECOVERY_PATH)
-    path = database_path or policy.storage['sqlite_path']
+    path = database_path or policy.storage["sqlite_path"]
     if not Path(path).is_absolute():
         path = REPO_ROOT / path
-    application = FastAPI(title='CHA-BAGAN OPS AI', version='0.2.0')
-    application.add_middleware(CORSMiddleware, allow_origins=['http://localhost:5173'], allow_methods=['*'], allow_headers=['*'])
+    application = FastAPI(title="CHA-BAGAN OPS AI", version="0.2.0")
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:5173"],
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     application.add_exception_handler(HTTPException, http_exception_handler)
     application.add_exception_handler(IncidentError, incident_error_handler)
     application.add_exception_handler(RequestValidationError, validation_error_handler)
-    application.state.incidents = IncidentService(SQLiteStore(path), policy, clock or SystemClock(), SimulatedCluster())
+    application.state.incidents = IncidentService(
+        SQLiteStore(path), policy, clock or SystemClock(), SimulatedCluster()
+    )
     application.include_router(router)
     return application
 
