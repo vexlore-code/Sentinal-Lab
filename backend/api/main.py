@@ -242,6 +242,67 @@ async def validation_error_handler(_request: Request, error: RequestValidationEr
     )
 
 
+@router.post("/incidents/{incident_id}/post-incident-review")
+async def post_incident_review(incident_id: str, request: Request):
+    import os
+    import anthropic
+
+    service = request.app.state.incidents
+    incident = service.get(incident_id)
+    history = service.history(incident_id)
+
+    history_text = "\n".join(
+        f"[{e.get('timestamp', '')}] {e.get('event', '')} — {e.get('note', '') or e.get('reason', '')}"
+        for e in (history.get("events") or [])
+    )
+
+    prompt = f"""You are writing a post-incident review (PIR) for an SRE team.
+
+Incident ID: {incident.get("id", incident_id)}
+Scenario: {incident.get("scenario", "unknown")}
+Status: {incident.get("status", "unknown")}
+Failure mode: {incident.get("failure_mode", "unknown")}
+Mechanism: {incident.get("mechanism", "unknown")}
+Summary: {incident.get("summary", "")}
+
+Timeline of events:
+{history_text or "(no events recorded)"}
+
+Write a structured PIR with these sections:
+1. Summary (2-3 sentences)
+2. Timeline (key events in order)
+3. Root Cause
+4. Impact
+5. What Went Well
+6. What Went Wrong
+7. Action Items (at least 3, with owner and priority)
+
+Be specific, concise, and actionable."""
+
+    api_key = os.environ.get("ANTHROPIC_API_KEY")
+    if not api_key:
+        raise HTTPException(
+            status_code=503,
+            detail={"error": "NO_API_KEY", "message": "ANTHROPIC_API_KEY not set", "detail": ""},
+        )
+
+    client = anthropic.Anthropic(api_key=api_key)
+    model = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-5")
+    message = client.messages.create(
+        model=model,
+        max_tokens=1500,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    pir_text = message.content[0].text if message.content else ""
+
+    return {
+        "incident_id": incident_id,
+        "post_incident_review": pir_text,
+        "generated_by": model,
+        "tokens_used": message.usage.input_tokens + message.usage.output_tokens,
+    }
+
+
 @router.post("/demo/reset")
 def reset_demo(request: Request):
     repo = _repo()

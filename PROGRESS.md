@@ -350,3 +350,32 @@
   3. **পরের ২০ সেকেন্ড, G:** REFUSED ও named self-healing controller দেখান। “Out-of-band fix controller মুছে দেবে; তাই escalate করে Git revert PR recommend করছি।”
   4. **শেষ ২০ সেকেন্ড, H:** prior_remediation-এর restored 0 ও NEEDS_REVIEW attribution দেখান। Verify দিলে failed recovery-সহ ESCALATED; history ও `/health` এখনো readable। আবার verify দিলে আর recovery loop চলে না। চাইলে উপরের curl smoke script একই sequence স্বয়ংক্রিয়ভাবে দেখায়।
 - **এখনো বাকি / সমস্যা:** এটি স্পষ্টভাবে simulated remediation; live Kubernetes/Git PR execution বা production authentication এখানে যোগ করা হয়নি। Actor/role caller-supplied demo identity, তবে approval roles code দিয়ে যাচাই হয়। R7–R17/LLM adapter এই task-এর scope নয়; আগের skipped tests অপরিবর্তিত আছে। সাধারণ command কখনো history মুছে না; কেবল স্পষ্ট `/demo/reset` operation demo history reset করে। Frontend ও problem pack অপরিবর্তিত।
+
+### 2026-12-05 — R10, R14, R17 implementation
+
+- **কী করেছি:** তিনটি নতুন feature যোগ করা হয়েছে। R10: attribution API response-এ এখন `change_sources` (git/gitops/k8s/feature-flag লেবেল) এবং `ranked_candidates` list আসে, প্রতিটি candidate-এর `rank` ও `mechanism_match` score সহ। R14: নতুন `POST /incidents/{id}/post-incident-review` endpoint যোগ হয়েছে যেটি Claude API দিয়ে structured PIR (post-incident review) তৈরি করে। R17: `nginx/nginx.conf` তৈরি হয়েছে — দুটি uvicorn instance (port 8001, 8002) nginx-এর পেছনে load balance করে port 8000-এ; nginx না থাকলে single backend চলে।
+
+- **কেন করেছি:** R10 মানে 4-source change event ingestion এবং candidate ranking দেখানো। R14 মানে LLM-generated post-incident review। R17 মানে multi-instance API behind a load balancer। তিনটিই Part II-এর requirement এবং parallel-এ implement করা সম্ভব ছিল কারণ এদের মধ্যে কোনো dependency নেই।
+
+- **কোন ফাইল:**
+  - `backend/api/serialize.py` — `_change_source()` helper, `_candidate_view()` helper, `serialize_attribution()` এ নতুন `change_sources` ও `ranked_candidates` field
+  - `backend/api/main.py` — নতুন `POST /incidents/{id}/post-incident-review` endpoint (R14), model `ANTHROPIC_MODEL` env var থেকে পড়া হয়
+  - `nginx/nginx.conf` — R17 load balancer config (port 8000 → 8001, 8002)
+  - `run.sh` — nginx available থাকলে দুটি uvicorn instance চালু করে nginx দিয়ে; না থাকলে single instance
+
+- **কীভাবে চালাব / টেস্ট করব:**
+  ```
+  ./run.sh
+  # R10 test:
+  curl localhost:8000/scenarios/A/attribution | python3 -m json.tool | grep -A5 change_sources
+  # R14 test (ANTHROPIC_API_KEY লাগবে):
+  export ANTHROPIC_API_KEY=sk-ant-...
+  curl -s localhost:8000/scenarios/A/incident   # incident_id পাও
+  curl -X POST localhost:8000/incidents/<id>/post-incident-review
+  # Tests:
+  .venv/bin/python -m pytest -q   # 116 passed, 10 skipped
+  ```
+
+- **জাজ জিজ্ঞেস করলে:** "R10-এ attribution response-এ এখন `change_sources` (কোন source থেকে change এলো) এবং `ranked_candidates` (সব candidate score সহ) আসে। R14-এ incident history দিয়ে Claude API থেকে structured PIR generate হয়। R17-এ nginx দুটি backend instance-এ traffic distribute করে।"
+
+- **এখনো বাকি / সমস্যা:** nginx system-এ installed না থাকলে R17 single-instance mode-এ চলে। R14-এ ANTHROPIC_API_KEY না থাকলে 503 returns। R10-এ fixture-এ `repository` field থেকে source detect হয়; real Kubernetes audit log বা feature flag source আলাদা adapter নেই। R7 (OpenTelemetry), R8 (bounded agent loop), R9 (graceful degradation), R11-R13, R15-R16 এখনো implement হয়নি।
