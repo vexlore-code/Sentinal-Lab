@@ -54,6 +54,9 @@ export default function Sidebar({
             className={`nav-link ${activePage === item.id ? 'active' : ''}`}
             disabled={item.disabled}
             title={item.disabled ? `${item.label} — coming soon` : item.label}
+            aria-label={
+              item.disabled ? `${item.label} — coming soon` : item.label
+            }
             aria-current={activePage === item.id ? 'page' : undefined}
             onClick={() => setPage(item.id)}
           >

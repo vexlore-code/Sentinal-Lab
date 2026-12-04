@@ -25,18 +25,23 @@ function PlaceholderPage({ title, description }) {
   )
 }
 
-function ErrorBanner({ message, onRetry }) {
+function ErrorBanner({ error, onRetry }) {
   return (
     <div className="card border-[var(--color-bad)]/40 bg-[var(--color-bad-2)] px-5 py-4">
       <p className="font-semibold text-[var(--color-bad)]">
-        Backend not reachable
+        {error.status === 404
+          ? 'Scenario not found'
+          : error.status
+            ? 'Unable to load scenario'
+            : 'Backend not reachable'}
       </p>
-      <p className="mt-1 text-[13.5px] text-[var(--color-ink-2)]">{message}</p>
+      <p className="mt-1 break-words text-[13.5px] text-[var(--color-ink-2)]">
+        {error.message}
+      </p>
       <p className="mt-1 text-[13px] text-[var(--color-muted)]">
-        Start it with{' '}
-        <span className="font-mono">
-          uvicorn backend.api.main:app --reload --port 8000
-        </span>
+        {error.status === 404
+          ? 'Choose an available scenario from the selector above.'
+          : 'Check the connection and try again.'}
       </p>
       <button
         type="button"
@@ -63,6 +68,14 @@ export default function App() {
   const [error, setError] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [page, setPage] = useState('overview')
+  const [evidenceFilter, setEvidenceFilter] = useState({
+    kind: 'all',
+    query: '',
+  })
+  function openEvidence(filter) {
+    setEvidenceFilter(filter)
+    setPage('evidence')
+  }
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [theme, setTheme] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -105,7 +118,7 @@ export default function App() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err.message)
+          setError(err)
           setLoading(false)
         }
       })
@@ -132,7 +145,7 @@ export default function App() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err.message)
+          setError(err)
           setLoading(false)
         }
       })
@@ -144,10 +157,7 @@ export default function App() {
   function renderPage() {
     if (error)
       return (
-        <ErrorBanner
-          message={error}
-          onRetry={() => setReloadKey((k) => k + 1)}
-        />
+        <ErrorBanner error={error} onRetry={() => setReloadKey((k) => k + 1)} />
       )
     if (loading || !slo || !attribution) {
       return (
@@ -171,7 +181,12 @@ export default function App() {
     switch (page) {
       case 'overview':
         return (
-          <OverviewPage slo={slo} attribution={attribution} setPage={setPage} />
+          <OverviewPage
+            slo={slo}
+            attribution={attribution}
+            setPage={setPage}
+            onOpenEvidence={openEvidence}
+          />
         )
       case 'incidents':
         return <IncidentsPage slo={slo} attribution={attribution} />
@@ -180,7 +195,14 @@ export default function App() {
       case 'slo':
         return <SloPage slo={slo} />
       case 'evidence':
-        return <EvidencePageRoute attribution={attribution} />
+        return (
+          <EvidencePageRoute
+            key={attribution.scenario}
+            attribution={attribution}
+            filter={evidenceFilter}
+            onFilterChange={setEvidenceFilter}
+          />
+        )
       default:
         return (
           <PlaceholderPage
@@ -222,7 +244,8 @@ export default function App() {
             selected={selected}
             setSelected={setSelected}
             health={health}
-            slo={slo}
+            slo={!loading && slo?.scenario === selected ? slo : null}
+            error={error}
             setPage={setPage}
           />
           <main

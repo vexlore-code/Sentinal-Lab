@@ -609,18 +609,24 @@ select {
   padding: 25px 28px;
 }
 .welcome-copy {
-  flex-shrink: 0;
+  flex: 1;
+  min-width: 0;
 }
 .welcome-copy h1 {
   margin: 0;
   font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.65px;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
 }
 .welcome-copy p {
   margin: 5px 0 0;
   font-size: 12px;
   color: var(--color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .topbar-actions {
   display: flex;
@@ -628,6 +634,7 @@ select {
   justify-content: flex-end;
   gap: 10px;
   min-width: 0;
+  flex-shrink: 0;
 }
 .icon-button {
   display: grid;
@@ -2307,6 +2314,166 @@ html.dark .mini-budget i:first-child {
   }
   .chart-tooltip strong {
     margin-top: 2px;
+  }
+}
+/* Keep long evidence fields and optional scenario details inside their cards. */
+.chip {
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  padding: 2px 6px;
+  gap: 3px 6px;
+}
+.chip-key,
+.chip-value {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.cause-card p,
+.cause-card .grid > div,
+.attribution-panel li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cause-card .grid > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.cause-card .grid > div > span {
+  margin-left: 0;
+}
+.tooltip-label {
+  color: var(--color-accent);
+  background: var(--color-accent-2);
+}
+.context-status {
+  color: var(--color-warn);
+  background: var(--color-warn-2);
+  border-radius: 4px;
+  padding: 2px 5px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.context-status.danger {
+  color: var(--color-bad);
+  background: var(--color-bad-2);
+}
+.scenario-context[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.evidence-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--color-line);
+}
+.evidence-toolbar .review-search {
+  flex: 1;
+  min-width: 180px;
+  margin-top: 0;
+}
+.evidence-toolbar > span {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.evidence-panel table.data {
+  table-layout: fixed;
+  min-width: 560px;
+}
+.evidence-more {
+  width: 100%;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.evidence-more summary {
+  cursor: pointer;
+}
+.evidence-more > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.map-scroll-hint {
+  display: none;
+}
+@media (min-width: 1100px) and (min-height: 600px) {
+  .welcome-copy h1 {
+    font-size: 14px;
+  }
+  .global-search {
+    width: clamp(130px, 12vw, 200px);
+  }
+  .overview-details:has(.scenario-context):not(
+      :has(.incident-details[open], [aria-expanded='true'])
+    ) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .overview-table {
+    table-layout: fixed;
+  }
+  .overview-table th:nth-child(1) {
+    width: 20%;
+  }
+  .overview-table th:nth-child(2) {
+    width: 14%;
+  }
+  .overview-table th:nth-child(3) {
+    width: 13%;
+  }
+  .overview-table th:nth-child(4) {
+    width: 25%;
+  }
+  .overview-table th:nth-child(5) {
+    width: 28%;
+  }
+  .page-estimate {
+    font-size: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .welcome-copy {
+    flex-basis: 100%;
+  }
+  .welcome-copy h1 {
+    font-size: 15px;
+  }
+  .evidence-panel .seg {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .evidence-panel .seg button {
+    padding: 8px;
+  }
+  .canary-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shed-compare,
+  .cause-card .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .service-map-heading {
+    padding-inline: 12px;
+  }
+  .map-scroll-hint {
+    display: block;
+    font-size: 11px;
+    color: var(--color-muted);
+    margin: 10px 12px 0;
+  }
+  .service-map-heading > div {
+    gap: 8px 12px;
+  }
+  .incident-details-body {
+    padding-inline: 8px;
+  }
+  .incident-details > summary > span {
+    flex-wrap: wrap;
   }
 }
 @media (prefers-reduced-motion: reduce) {

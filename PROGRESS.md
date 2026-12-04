@@ -250,3 +250,36 @@
   Browser-এ A–H সব scenario, SLO/Incidents/Service map/Evidence page এবং dark mode দেখা হয়েছে; সব পুরনো panel আগের মতোই আছে।
 - **জাজ জিজ্ঞেস করলে:** "Alert window শুধু জ্বলে না — এখনকার হার চললে কত মিনিটে page হবে সেটাও দেখাই। আর canary ও rate-limit-এ আটকানো request user-visible SLO থেকে বাদ গেলেও আলাদা করে রিপোর্ট করি, কারণ সেগুলোও আসল user failure।"
 - **এখনো বাকি / সমস্যা:** Page estimate ধরে নেয় এখনকার burn rate অপরিবর্তিত থাকবে; traffic বদলালে সংখ্যা বদলাবে। Canary card-এ version fixture-এর config revision থেকে আসে, তাই revision না থাকলে version খালি থাকে।
+
+### 2026-12-04 22:34 (+06:00) — UI review: overlap, mobile clipping ও evidence flow ঠিক করা
+
+- **কী করেছি:** Dashboard-এর সব scenario এবং mobile/detail pages দেখে UI সমস্যা ঠিক করেছি। B/C-তে অতিরিক্ত canary/shed card-এর কারণে charts চাপা পড়ছিল; এখন তাদের গুরুত্বপূর্ণ status নিচের compact expandable control-এ থাকে এবং খুললে সম্পূর্ণ card দেখা যায়। Header-এর লম্বা লেখা, attribution/evidence-এর লম্বা field, mobile evidence tabs ও service-map labels আর কেটে যায় না। ছোট error rate সব জায়গায় যথাযথ precision-এ দেখায় এবং 1×-এর নিচের burn-এর chart scale মানের সঙ্গে বদলায়।
+- **কেন করেছি:** R1/R2-এর আসল তথ্য দৃশ্যমান রেখেই আগের এক-screen desktop design ধরে রাখতে হয়েছে। Quick review থেকে evidence খুললে type/search হারিয়ে যাচ্ছিল; এখন একই filter নিয়ে explorer খোলে এবং clear করার পর পুরোনো filter ফিরে আসে না। Service map-এ ledger edge সব scenario-তেই লাল ছিল; এখন attribution-এর সঙ্গে সংশ্লিষ্ট node/edge highlight হয় এবং static map-কে reference topology বলা হয়। Unknown scenario-র 404-কে backend offline বলা হচ্ছিল; এখন সঠিক error ও recovery দেখায়।
+- **কোন ফাইল:**
+  - `frontend/src/App.jsx` — shared evidence filter state, scenario error handling এবং loading-এর সময় পুরোনো summary না দেখানো।
+  - `frontend/src/api.js` — HTTP status error-এর সঙ্গে রাখা, যাতে 404 ও connection failure আলাদা হয়।
+  - `frontend/src/components/TopBar.jsx` — consistent error-rate precision, unavailable scenario option ও search dropdown dismissal।
+  - `frontend/src/pages/OverviewPage.jsx` — compact scenario context, small-burn chart scaling, tooltip placement, stable tier colors, concise page estimate এবং evidence filter handoff।
+  - `frontend/src/components/EvidencePage.jsx` — shared search/type filters, clear filters, record counts, extra fields disclosure ও সঠিক theme-based badge background।
+  - `frontend/src/pages/EvidencePageRoute.jsx` — explorer-এর filter props।
+  - `frontend/src/components/AttributionPanel.jsx` — mobile-friendly header ও cause/evidence text wrapping।
+  - `frontend/src/components/ServiceMap.jsx` — readable scrollable SVG, attributed service centering এবং evidence অনুযায়ী highlight।
+  - `frontend/src/pages/ServiceMapPage.jsx` — map-এ বর্তমান SLO data পাঠানো।
+  - `frontend/src/components/Sidebar.jsx` — collapsed/mobile icon navigation-এর explicit accessible labels।
+  - `frontend/src/components/IncidentHeadline.jsx` — narrow screen-এ badges wrap করা।
+  - `frontend/src/components/LadderTable.jsx` — table heading wrap এবং unused imports সরানো।
+  - `frontend/src/pages/IncidentsPage.jsx` — heading ও helper text wrap।
+  - `frontend/src/pages/SloPage.jsx` — unused import সরানো।
+  - `frontend/src/index.css` — header sizing, text/chip wrapping, mobile tabs, scenario controls ও table column layout।
+- **কীভাবে চালাব / টেস্ট করব:**
+  ```bash
+  cd /Users/abdurrahmanmamun/Sentinal-Lab/frontend
+  npm run dev
+  npm run build
+  cd /Users/abdurrahmanmamun/Sentinal-Lab
+  .venv/bin/python -m pytest -q
+  node /tmp/sentinal-dashboard-qa/fixes.mjs
+  ```
+  খুলুন `http://localhost:5173/?scenario=B` বা `?scenario=C`। Production build পাস করেছে; backend ফল 83 passed, 10 skipped। Local headless browser-এ A–H সব scenario 1280×677, 1100×600 ও 1440×750-এ page/main scroll, panel overlap বা clipped content ছাড়া যাচাই হয়েছে। Mobile pages 320/390/768px-এ যাচাই করেছি। Canary/shed expansion, error-rate precision, ছোট burn-এর axis, evidence filter handoff/clear/navigation, dark badges, global search click এবং unknown scenario recovery পাস করেছে; JavaScript page error নেই। QA scripts ও screenshots `/tmp/sentinal-dashboard-qa/`-এ আছে।
+- **জাজ জিজ্ঞেস করলে:** “ছোট screen বা আলাদা scenario-তে তথ্য চাপা পড়ে না; অতিরিক্ত context খুলে দেখা যায়, আর dashboard-এর মূল চারটি panel সব সময় আলাদা ও দৃশ্যমান থাকে। Evidence search/filter অন্য page-এ গেলেও ধারাবাহিক থাকে।”
+- **এখনো বাকি / সমস্যা:** Service map একটি reference topology; live service discovery যোগ করা হয়নি। ছোট mobile screen-এ graph ও চওড়া evidence table পড়ার সুবিধার জন্য horizontal scrolling থাকে। Remediation/agent/audit modules আগের মতোই আসেনি। Backend বা problem pack এই task-এ বদলানো হয়নি।

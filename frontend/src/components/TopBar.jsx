@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Icon from './Icon'
-import { percent, times } from '../lib/format'
+import { ratePercent, times } from '../lib/format'
 
 const PAGES = [
   { id: 'overview', label: 'Dashboard', icon: 'grid' },
@@ -10,7 +10,12 @@ const PAGES = [
   { id: 'evidence', label: 'Evidence explorer', icon: 'search' },
 ]
 
-function incidentSummary(slo, selected) {
+function incidentSummary(slo, selected, error) {
+  if (error)
+    return {
+      headline: 'Scenario data unavailable',
+      detail: 'Try again or choose another scenario.',
+    }
   if (!slo) {
     return {
       headline: 'Loading the current incident…',
@@ -21,8 +26,8 @@ function incidentSummary(slo, selected) {
   const burn = indicator.single_window_burn
   const withinBudget = burn < 1
   const headline = withinBudget
-    ? `Error rate ${percent(indicator.error_rate, 1)} — the error budget is holding.`
-    : `Error rate ${percent(indicator.error_rate, 1)} and burning the error budget ${times(burn)} too fast.`
+    ? `Error rate ${ratePercent(indicator.error_rate)} — the error budget is holding.`
+    : `Error rate ${ratePercent(indicator.error_rate)} and burning the error budget ${times(burn)} too fast.`
   const detail = `Scenario ${selected || slo.scenario} · ${slo.title} · ${slo.window.start.slice(11, 16)}–${slo.window.end.slice(11, 16)} (+06:00)`
   return { headline, detail }
 }
@@ -34,11 +39,12 @@ export function TopBar({
   health,
   slo,
   setPage,
+  error,
 }) {
   const [query, setQuery] = useState('')
-  const summary = incidentSummary(slo, selected)
+  const summary = incidentSummary(slo, selected, error)
   const results = PAGES.filter((page) =>
-    page.label.toLowerCase().includes(query.toLowerCase()),
+    page.label.toLowerCase().includes(query.trim().toLowerCase()),
   )
   function navigate(id) {
     setPage(id)
@@ -73,7 +79,12 @@ export function TopBar({
             <span className="notification-dot" />
           )}
         </button>
-        <div className="global-search">
+        <div
+          className="global-search"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setQuery('')
+          }}
+        >
           <Icon name="search" size={17} />
           <input
             aria-label="Search dashboard pages"
@@ -109,6 +120,13 @@ export function TopBar({
             disabled={!scenarios.length}
           >
             {!scenarios.length && <option>Loading…</option>}
+            {selected &&
+              scenarios.length > 0 &&
+              !scenarios.some((s) => s.id === selected) && (
+                <option value={selected} disabled>
+                  {selected} · unavailable
+                </option>
+              )}
             {scenarios.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.id} · {s.title}

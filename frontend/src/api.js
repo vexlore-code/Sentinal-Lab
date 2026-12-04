@@ -9,11 +9,14 @@ export async function getJson(path) {
     } catch {
       // keep the status-only message
     }
-    throw new Error(message)
+    const error = new Error(message)
+    error.status = response.status
+    throw error
   }
   return response.json()
 }
 
-export const percent = (value, digits = 2) => `${(value * 100).toFixed(digits)}%`
+export const percent = (value, digits = 2) =>
+  `${(value * 100).toFixed(digits)}%`
 export const times = (value, digits = 2) => `${value.toFixed(digits)}×`
 export const count = (value) => value.toLocaleString('en-US')

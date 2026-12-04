@@ -1,7 +1,7 @@
 import KpiRow from '../components/KpiRow'
 import LadderTable from '../components/LadderTable'
 import ExclusionsPanel from '../components/ExclusionsPanel'
-import { count, percent, percentSmall, ratePercent, times } from '../lib/format'
+import { count, percent, percentSmall, times } from '../lib/format'
 
 export default function SloPage({ slo }) {
   const { indicator, budget } = slo
