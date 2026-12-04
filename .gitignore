@@ -7,6 +7,7 @@ node_modules/
 data/*.db
 data/*.db-wal
 data/*.db-shm
+data/gitops-repo/
 ._*
 .DS_Store
 fixtures/verbose/

@@ -415,11 +415,27 @@ def create_app(container: Optional[AppContainer] = None) -> FastAPI:
 
     @app.get("/meta/telemetry")
     def get_meta_telemetry():
-        return ctx.meta.summary(
+        data = ctx.meta.summary(
             incidents=ctx.audit_store.list_incidents(),
             outbox_stats=ctx.audit_store.outbox_stats(),
             worker_heartbeats=ctx.audit_store.get_worker_heartbeats(),
         )
+        data["otel_pipeline"] = ctx.otel_inspector.full_diagnostics()
+        return data
+
+    @app.get("/telemetry/pipeline/diagnostics")
+    def get_pipeline_diagnostics():
+        """R7: Validates stack/otel-collector.yaml and probes OTel Collector, Prometheus, Loki, Tempo & 3 faults."""
+        return ctx.otel_inspector.full_diagnostics()
+
+    @app.get("/gitops/prs")
+    def get_gitops_prs():
+        """R11: Returns real GitOps repository PR history and recent git commits."""
+        return {
+            "repo_path": str(ctx.git_pr_remediation.repo_dir),
+            "pull_requests": ctx.git_pr_remediation.pull_requests,
+            "git_log": ctx.git_pr_remediation.git_log_summary(limit=15),
+        }
 
     # ------------------------------------------------------------------ #
     # Serve Built Static Frontend (app/dist/) when present

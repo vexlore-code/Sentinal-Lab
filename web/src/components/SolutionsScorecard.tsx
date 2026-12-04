@@ -13,11 +13,11 @@ const REQUIREMENTS = [
   { id: 'R4', stage: 'Decide', part: 'Part I', title: 'Ordered recovery ladder + Chain of Responsibility Safety Gate (human recency, emergency, self-heal)', demo: 'F' },
   { id: 'R5', stage: 'Remediate', part: 'Part I', title: 'Idempotent execution (checked before state preconditions), audit trail, distinct 409 error codes', demo: 'G' },
   { id: 'R6', stage: 'Verify', part: 'Part I', title: 'End-to-end chain to verified human closure, failed remediation escalation without loop', demo: 'H' },
-  { id: 'R7', stage: 'Collect', part: 'Part II', title: 'OTel Collector pipeline + fault detection (broken traceparent, split sampler, outage failover)', demo: 'I' },
+  { id: 'R7', stage: 'Collect', part: 'Part II', title: 'OTel Collector pipeline validator + 3 live backends + 3 fault detectors (split sampler, exemplars, outage dedup)', demo: 'I' },
   { id: 'R8', stage: 'Observe', part: 'Part II', title: '72h 1m counters: 4 tiers, resets, scrape gap, latency queueing, merchant M-1007, low-traffic guard, OpenSLO/Prom export', demo: 'latency-queueing' },
-  { id: 'R9', stage: 'Correlate', part: 'Part II', title: 'Query-backed PromQL/LogQL/TraceQL correlation, semconv & label normalization, orphan CLIENT spans', demo: 'I' },
+  { id: 'R9', stage: 'Correlate', part: 'Part II', title: 'Live Prometheus range CounterSeries (with scrape gaps), Loki LogQL, Tempo TraceQL, semconv ACL & orphan CLIENT spans', demo: 'I' },
   { id: 'R10', stage: 'Attribute', part: 'Part II', title: 'response_flags × reporter, 4 change sources, mechanism-over-recency + all 6 R10 variants', demo: 'http2' },
-  { id: 'R11', stage: 'Remediate', part: 'Part II', title: 'GitOps PR Saga with compensations, revert-conflict field PR, deny sync window, Flux 10m drift prediction', demo: 'gitops-revert-conflict' },
+  { id: 'R11', stage: 'Remediate', part: 'Part II', title: 'Real GitOps Git repo PR Saga (branch, YAML diff/patch, commit, merge, git revert compensation) + Flux 10m drift', demo: 'gitops-revert-conflict' },
   { id: 'R12', stage: 'Verify', part: 'Part II', title: 'Separate cause_removed vs symptom_resolved with hold period; metastable storm held load-shedding', demo: 'M' },
   { id: 'R13', stage: 'Meta', part: 'Part II', title: 'Platform own OTel spans, own SLO & latency, dead-man switch, 3 Section 14B alerts, degraded mode', demo: 'A' },
   { id: 'R14', stage: 'Learn', part: 'Part II', title: 'Calibration scorecard, Markdown Post-Incident Review generator, operator correction learning', demo: 'A' },
@@ -66,7 +66,7 @@ export const SolutionsScorecard: React.FC<Props> = ({ onRunScenario, totalScenar
         <div className="mantis-kpi-card">
           <div className="mantis-kpi-label">Automated Tests</div>
           <div className="mantis-kpi-row">
-            <span className="mantis-kpi-val">23 / 23</span>
+            <span className="mantis-kpi-val">27 / 27</span>
             <span className="trend-pill blue">↗ 0 Warn</span>
           </div>
           <div className="mantis-kpi-foot">

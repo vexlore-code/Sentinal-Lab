@@ -835,7 +835,7 @@ export default function App() {
             <Award size={22} />
           </div>
           <div className="sidebar-pro-title">Cha-Bagan Ops AI</div>
-          <div className="sidebar-pro-sub">17/17 Reqs · 28 Scenarios · 23 Tests</div>
+          <div className="sidebar-pro-sub">17/17 Reqs · 28 Scenarios · 27 Tests</div>
           <button className="sidebar-pro-btn" onClick={() => navigateTab('solutions')}>
             Scorecard
           </button>
@@ -1969,7 +1969,7 @@ export default function App() {
       </main>
 
           <footer role="contentinfo" className="mantis-footer">
-            <span>Sentinal Ops · CHA-BAGAN OPS AI · 17/17 Requirements · 28/28 Scenarios &amp; Variants · 23/23 Tests Passing</span>
+            <span>Sentinal Ops · CHA-BAGAN OPS AI · 17/17 Requirements · 28/28 Scenarios &amp; Variants · 27/27 Tests Passing</span>
             <span>Kolapata Pay Ltd. synthetic service-mesh simulation · Code-enforced guardrails outside the model</span>
           </footer>
         </div>

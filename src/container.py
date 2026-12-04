@@ -14,7 +14,12 @@ from src.adapters.fixture_telemetry import (
     FixtureRepository,
     FixtureTraceAdapter,
 )
-from src.adapters.live_telemetry import LokiLogAdapter, PrometheusMetricsAdapter, TempoTraceAdapter
+from src.adapters.live_telemetry import (
+    LokiLogAdapter,
+    OTelPipelineHealthInspector,
+    PrometheusMetricsAdapter,
+    TempoTraceAdapter,
+)
 from src.adapters.meta_telemetry import PlatformMetaTelemetry
 from src.adapters.notification import InMemoryNotificationAdapter
 from src.adapters.reasoning import FaultReasoningAdapter, LLMReasoningAdapter, RulesReasoningAdapter
@@ -55,6 +60,13 @@ class AppContainer:
         self.live_metrics = PrometheusMetricsAdapter(os.getenv("PROMETHEUS_URL", "http://localhost:9090"))
         self.live_logs = LokiLogAdapter(os.getenv("LOKI_URL", "http://localhost:3100"))
         self.live_traces = TempoTraceAdapter(os.getenv("TEMPO_URL", "http://localhost:3200"))
+        self.otel_inspector = OTelPipelineHealthInspector(
+            root_dir=ROOT,
+            prometheus=self.live_metrics,
+            loki=self.live_logs,
+            tempo=self.live_traces,
+            collector_metrics_url=os.getenv("OTEL_COLLECTOR_METRICS_URL", "http://localhost:8889/metrics"),
+        )
 
         self.rules_reasoning = RulesReasoningAdapter()
         self.llm_reasoning = LLMReasoningAdapter(
