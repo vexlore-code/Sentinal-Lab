@@ -21,10 +21,10 @@ export const MeshTopologyMap: React.FC<Props> = ({ incident }) => {
     mode === 'metastable_retry_storm';
 
   const nodeStyle = (state: 'healthy' | 'victim' | 'cause' | 'offedge') => {
-    if (state === 'cause') return { fill: '#fef2f2', stroke: '#ef4444', text: '#991b1b', sub: '#b91c1c', badge: 'ROOT CAUSE' };
-    if (state === 'victim') return { fill: '#fffbeb', stroke: '#f59e0b', text: '#92400e', sub: '#b45309', badge: 'SYMPTOM / VICTIM' };
-    if (state === 'offedge') return { fill: '#f8fafc', stroke: '#cbd5e1', text: '#475569', sub: '#64748b', badge: 'OFF-EDGE' };
-    return { fill: '#ecfdf5', stroke: '#22c55e', text: '#166534', sub: '#15803d', badge: 'HEALTHY' };
+    if (state === 'cause') return { fill: '#fff1f0', stroke: '#ff4d4f', text: '#a8071a', sub: '#cf1322', badge: 'ROOT CAUSE' };
+    if (state === 'victim') return { fill: '#fffbe6', stroke: '#faad14', text: '#ad6800', sub: '#d48806', badge: 'SYMPTOM / VICTIM' };
+    if (state === 'offedge') return { fill: '#fafafa', stroke: '#d9d9d9', text: '#595959', sub: '#8c8c8c', badge: 'OFF-EDGE' };
+    return { fill: '#e6f4ff', stroke: '#1677ff', text: '#003eb3', sub: '#1677ff', badge: 'HEALTHY' };
   };
 
   const gw = nodeStyle(isRateLimit ? 'cause' : 'healthy');

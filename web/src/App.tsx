@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   Award,
+  Bell,
   Bot,
   Check,
   CheckCircle2,
@@ -11,11 +12,12 @@ import {
   Copy,
   Cpu,
   Edit3,
-  Eye,
   FileCode2,
+  Gauge,
   GitBranch,
   Layers,
   Lock,
+  Menu,
   Play,
   RefreshCw,
   RotateCcw,
@@ -32,7 +34,7 @@ import rawSnapshot from './data/demoSnapshot.json';
 import type { DemoSnapshot } from './types';
 import { MeshTopologyMap } from './components/MeshTopologyMap';
 import { TelemetryChart } from './components/TelemetryChart';
-import { DonutChart } from './components/DonutChart';
+import { TurquoiseBarChart } from './components/TurquoiseBarChart';
 import { SolutionsScorecard } from './components/SolutionsScorecard';
 
 const SNAPSHOT = rawSnapshot as unknown as DemoSnapshot;
@@ -85,6 +87,10 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('workbench');
   const [heroView, setHeroView] = useState<'chart' | 'topology'>('chart');
   const [diagTab, setDiagTab] = useState<'logs' | 'evidence' | 'timeline'>('logs');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
+  const [globalQuery, setGlobalQuery] = useState<string>('');
+  const globalSearchRef = useRef<HTMLInputElement | null>(null);
   const [apiConnected, setApiConnected] = useState<boolean>(false);
   const [instanceId, setInstanceId] = useState<string>('interactive-mode');
   const [role, setRole] = useState<string>('sre-on-call');
@@ -654,382 +660,463 @@ export default function App() {
 
   const currentStep = trajectory[Math.min(replayIdx, Math.max(0, trajectory.length - 1))];
 
-  // Donut chart data for the clean 3x3 General Statistics grid (matching picture-1.jpg!)
+  // Keyboard shortcut Ctrl+K / Cmd+K focuses global search (matching Mantis picture-2.png!)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        globalSearchRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const excludedTotal = useMemo(() => {
     if (!computedIndicator) return 0;
     return (computedIndicator.exclusions_applied || []).reduce((acc: number, e: any) => acc + (e.removed_count || 0), 0);
   }, [computedIndicator]);
 
-  const trafficDonutSlices = useMemo(() => {
-    if (!computedIndicator) return [];
-    const healthy = Math.max(0, computedIndicator.user_visible_requests - computedIndicator.user_visible_errors);
-    return [
-      { label: 'Healthy', value: healthy, color: '#22c55e' },
-      { label: 'User Errors', value: computedIndicator.user_visible_errors, color: '#ef4444' },
-      { label: 'Excluded', value: excludedTotal, color: '#0ea5e9' },
-    ];
-  }, [computedIndicator, excludedTotal]);
-
-  const guardDonutSlices = useMemo(() => {
-    const evals = incident?.plan?.actions?.[0]?.guard_evaluations || [];
-    if (!evals.length) {
-      return [
-        { label: 'Passed', value: 8, color: '#22c55e' },
-        { label: 'Held', value: 0, color: '#f59e0b' },
-        { label: 'Refused', value: 0, color: '#ef4444' },
-      ];
+  // 7 crisp turquoise bars for the right-hand Mantis Incident Breakdown card (matching picture-2.png!)
+  const turquoiseBars = useMemo(() => {
+    const ch = SNAPSHOT.runs[selectedScenario]?.chart;
+    if (ch && ch.points && ch.points.length >= 7) {
+      const pts = ch.points;
+      const stride = Math.max(1, Math.floor((pts.length - 1) / 6));
+      const picked = [];
+      for (let i = 0; i < 7; i++) {
+        const p = pts[Math.min(i * stride, pts.length - 1)];
+        if (ch.kind === '5m') {
+          const val = p.errors > 0 ? p.errors : Math.max(1, Math.round(p.total / 100));
+          picked.push({
+            label: p.label,
+            value: val,
+            detail: `${p.errors} errors / ${p.total} reqs`,
+          });
+        } else {
+          const val = Math.max(1, Math.round((p.err_pct + p.slow_pct) * 10));
+          picked.push({
+            label: p.label.slice(0, 5),
+            value: val,
+            detail: `5xx ${p.err_pct}% · slow ${p.slow_pct}%`,
+          });
+        }
+      }
+      return picked;
     }
-    const passed = evals.filter((g: any) => g.passed).length;
-    const held = evals.filter((g: any) => !g.passed && g.decision === 'HOLD').length;
-    const refused = evals.filter((g: any) => !g.passed && g.decision !== 'HOLD').length;
     return [
-      { label: 'Passed', value: passed, color: '#22c55e' },
-      { label: 'Held', value: held, color: '#f59e0b' },
-      { label: 'Refused', value: refused, color: '#ef4444' },
+      { label: 'Obs', value: 82, detail: 'SLO Observe' },
+      { label: 'Corr', value: 94, detail: 'Correlate' },
+      { label: 'Attr', value: 76, detail: 'Attribute' },
+      { label: 'Gate', value: 58, detail: 'Safety Gate' },
+      { label: 'Plan', value: 70, detail: 'Plan' },
+      { label: 'Saga', value: 64, detail: 'Remediate' },
+      { label: 'Ver', value: 88, detail: 'Verify' },
     ];
+  }, [selectedScenario]);
+
+  const activeHoldCount = useMemo(() => {
+    const evals = incident?.plan?.actions?.[0]?.guard_evaluations || [];
+    const held = evals.filter((g: any) => !g.passed).length;
+    return Math.max(held, incident?.status === 'AWAITING_APPROVAL' ? 1 : 0);
   }, [incident]);
 
+  const roleObj = useMemo(() => ROLES.find((r) => r.id === role) || ROLES[0], [role]);
+  const roleInitials = useMemo(
+    () =>
+      roleObj.label
+        .split(' ')
+        .slice(0, 2)
+        .map((w) => w[0])
+        .join('')
+        .toUpperCase(),
+    [roleObj]
+  );
+
+  const navigateTab = (tab: TabId) => {
+    setActiveTab(tab);
+    setMobileSidebarOpen(false);
+  };
+
+  const handleGlobalSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = globalQuery.trim();
+    if (!q) return;
+    const exact = SNAPSHOT.scenarios.find(
+      (s) => s.id.toLowerCase() === q.toLowerCase() || s.title.toLowerCase().includes(q.toLowerCase())
+    );
+    if (exact) {
+      runScenario(exact.id);
+      setGlobalQuery('');
+    } else {
+      setScenarioSearch(q);
+      navigateTab('scenarios');
+    }
+  };
+
   return (
-    <div className="app-shell">
-      {/* Clean Light Overview Header (matching picture-1.jpg) */}
-      <header className="topbar">
-        <div className="brand">
-          <div className="brand-mark">CB</div>
-          <div>
-            <h1 className="brand-title">
-              Overview Dashboard
-              <span className="badge badge-ok">CHA-BAGAN OPS AI</span>
-              <span className="badge badge-sev3">{apiConnected ? `LIVE (${instanceId})` : '17/17 Solved · 28/28 Scenarios'}</span>
-            </h1>
-            <div className="brand-sub">
-              Kolapata Pay Service Mesh · Bounded AI Incident Commander · Easy-to-read SLO, Root Cause &amp; Safety Control
+    <div className="mantis-layout">
+      {/* Mobile Sidebar Backdrop */}
+      <div
+        className={`sidebar-backdrop ${mobileSidebarOpen ? 'mobile-open' : ''}`}
+        onClick={() => setMobileSidebarOpen(false)}
+      />
+
+      {/* Crisp White Left Sidebar (exact Mantis picture-2.png structure!) */}
+      <aside className={`mantis-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileSidebarOpen ? 'mobile-open' : ''}`} aria-label="Sidebar Navigation">
+        <div className="sidebar-brand">
+          <div className="brand-logo-svg" aria-hidden="true">
+            <Shield size={17} />
+          </div>
+          <span className="brand-name">Sentinal Ops</span>
+        </div>
+
+        <nav className="sidebar-nav" aria-label="Main sections">
+          <div className="sidebar-group">
+            <div className="sidebar-group-title">Navigation</div>
+            <button
+              className={`sidebar-item ${activeTab === 'workbench' ? 'active' : ''}`}
+              onClick={() => navigateTab('workbench')}
+            >
+              <Gauge size={16} />
+              <span>Dashboard</span>
+              <span className="sidebar-item-badge">{selectedScenario}</span>
+            </button>
+            <button
+              className={`sidebar-item ${activeTab === 'scenarios' ? 'active' : ''}`}
+              onClick={() => navigateTab('scenarios')}
+            >
+              <Layers size={16} />
+              <span>All 28 Scenarios</span>
+            </button>
+          </div>
+
+          <div className="sidebar-group">
+            <div className="sidebar-group-title">Operations</div>
+            <button
+              className={`sidebar-item ${activeTab === 'slo' ? 'active' : ''}`}
+              onClick={() => navigateTab('slo')}
+            >
+              <Activity size={16} />
+              <span>Live SLO &amp; Exclusions</span>
+            </button>
+            <button
+              className={`sidebar-item ${activeTab === 'agent' ? 'active' : ''}`}
+              onClick={() => navigateTab('agent')}
+            >
+              <Bot size={16} />
+              <span>Agent &amp; Guardrails</span>
+            </button>
+          </div>
+
+          <div className="sidebar-group">
+            <div className="sidebar-group-title">System &amp; Audit</div>
+            <button
+              className={`sidebar-item ${activeTab === 'solutions' ? 'active' : ''}`}
+              onClick={() => navigateTab('solutions')}
+            >
+              <Award size={16} />
+              <span>Solutions Done</span>
+              <span className="sidebar-item-badge">17/17</span>
+            </button>
+            <button
+              className={`sidebar-item ${activeTab === 'meta' ? 'active' : ''}`}
+              onClick={() => navigateTab('meta')}
+            >
+              <Server size={16} />
+              <span>Meta, HA &amp; Calibration</span>
+            </button>
+          </div>
+        </nav>
+
+        {/* Bottom Feature Card matching Mantis Pro card in picture-2.png */}
+        <div className="sidebar-pro-card">
+          <div className="sidebar-pro-icon">
+            <Award size={22} />
+          </div>
+          <div className="sidebar-pro-title">Cha-Bagan Ops AI</div>
+          <div className="sidebar-pro-sub">17/17 Reqs · 28 Scenarios · 23 Tests</div>
+          <button className="sidebar-pro-btn" onClick={() => navigateTab('solutions')}>
+            Scorecard
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Column */}
+      <div className="mantis-main-col">
+        {/* Minimalist Crisp White Top Header Bar (exact Mantis picture-2.png!) */}
+        <header className="mantis-topbar">
+          <div className="topbar-left">
+            <button
+              className="icon-btn"
+              onClick={() => {
+                if (window.innerWidth <= 960) {
+                  setMobileSidebarOpen((v) => !v);
+                } else {
+                  setSidebarCollapsed((v) => !v);
+                }
+              }}
+              aria-label="Toggle sidebar menu"
+              title="Toggle navigation sidebar"
+            >
+              <Menu size={17} />
+            </button>
+
+            <form className="global-search" onSubmit={handleGlobalSearchSubmit}>
+              <Search size={14} color="#8c8c8c" />
+              <input
+                ref={globalSearchRef}
+                type="text"
+                value={globalQuery}
+                onChange={(e) => setGlobalQuery(e.target.value)}
+                placeholder="Ctrl + K  Search scenarios..."
+                aria-label="Search scenarios"
+              />
+            </form>
+          </div>
+
+          <div className="topbar-right">
+            <div className="control-group">
+              <label>Scenario</label>
+              <select value={selectedScenario} onChange={(e) => runScenario(e.target.value)} aria-label="Select Scenario">
+                {SNAPSHOT.scenarios.map((s) => (
+                  <option key={s.id} value={s.id}>{s.id} — {s.title}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="control-group">
+              <label>Role</label>
+              <select value={role} onChange={(e) => setRole(e.target.value)} aria-label="Operator Role">
+                {ROLES.map((r) => (
+                  <option key={r.id} value={r.id}>{r.label}</option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              className="icon-btn"
+              onClick={() => {
+                setActiveTab('workbench');
+                setDiagTab('timeline');
+              }}
+              title="View active safety holds & event timeline"
+              aria-label="Notifications"
+            >
+              <Bell size={16} />
+              {activeHoldCount > 0 && <span className="notif-dot">{activeHoldCount}</span>}
+            </button>
+
+            <button
+              className={`btn btn-danger ${killSwitch ? 'active' : ''}`}
+              onClick={handleToggleKillSwitch}
+              title="Drops every incident to L0 Observe within 1 step"
+            >
+              <ShieldAlert size={14} />
+              {killSwitch ? 'Kill Switch ON' : 'Kill Switch'}
+            </button>
+
+            <div
+              className="user-pill"
+              title={apiConnected ? `Connected live to ${instanceId}` : 'Interactive simulation ready'}
+            >
+              <span className="user-avatar">{roleInitials}</span>
+              <span>{roleObj.label}</span>
             </div>
           </div>
-        </div>
+        </header>
 
-        <div className="controls-row">
-          <div className="control-group">
-            <label>Scenario</label>
-            <select value={selectedScenario} onChange={(e) => runScenario(e.target.value)} aria-label="Select Scenario">
-              {SNAPSHOT.scenarios.map((s) => (
-                <option key={s.id} value={s.id}>{s.id} — {s.title}</option>
-              ))}
-            </select>
+        {killSwitch && (
+          <div className="kill-banner">
+            <span>EMERGENCY KILL SWITCH ACTIVE — All automated and agent actions are stopped at L0 Observe.</span>
+            <button className="btn" onClick={handleToggleKillSwitch}>Release Kill Switch</button>
           </div>
-
-          <div className="control-group">
-            <label>Role</label>
-            <select value={role} onChange={(e) => setRole(e.target.value)} aria-label="Operator Role">
-              {ROLES.map((r) => (
-                <option key={r.id} value={r.id}>{r.label}</option>
-              ))}
-            </select>
-          </div>
-
-          <button className="btn btn-dark" onClick={() => setActiveTab('solutions')}>
-            View Solutions (17/17)
-          </button>
-
-          <button
-            className={`btn btn-danger ${killSwitch ? 'active' : ''}`}
-            onClick={handleToggleKillSwitch}
-            title="Drops every incident to L0 Observe within 1 step"
-          >
-            <ShieldAlert size={14} />
-            {killSwitch ? 'Kill Switch ON (L0)' : 'Kill Switch'}
-          </button>
-        </div>
-      </header>
-
-      {killSwitch && (
-        <div className="kill-banner">
-          <span>EMERGENCY KILL SWITCH ACTIVE — All automated and agent actions are stopped at L0 Observe.</span>
-          <button className="btn" onClick={handleToggleKillSwitch}>Release Kill Switch</button>
-        </div>
-      )}
-
-      {/* Clean Light Navigation Bar */}
-      <nav className="nav-tabs" aria-label="Main sections">
-        <button className={`tab-btn ${activeTab === 'workbench' ? 'active' : ''}`} onClick={() => setActiveTab('workbench')}>
-          <Shield size={15} /> Overview &amp; Incident ({selectedScenario})
-        </button>
-        <button className={`tab-btn ${activeTab === 'solutions' ? 'active' : ''}`} onClick={() => setActiveTab('solutions')}>
-          <Award size={15} /> Solutions Done (17/17 · 28/28)
-        </button>
-        <button className={`tab-btn ${activeTab === 'scenarios' ? 'active' : ''}`} onClick={() => setActiveTab('scenarios')}>
-          <Layers size={15} /> All 28 Scenarios
-        </button>
-        <button className={`tab-btn ${activeTab === 'slo' ? 'active' : ''}`} onClick={() => setActiveTab('slo')}>
-          <Activity size={15} /> Live SLO &amp; Exclusions
-        </button>
-        <button className={`tab-btn ${activeTab === 'agent' ? 'active' : ''}`} onClick={() => setActiveTab('agent')}>
-          <Bot size={15} /> Agent &amp; Guardrails
-        </button>
-        <button className={`tab-btn ${activeTab === 'meta' ? 'active' : ''}`} onClick={() => setActiveTab('meta')}>
-          <Server size={15} /> Meta, HA &amp; Calibration
-        </button>
-      </nav>
-
-      <main className="main-content">
-        {/* ==================== TAB: SOLUTIONS SCORECARD ==================== */}
-        {activeTab === 'solutions' && (
-          <SolutionsScorecard onRunScenario={runScenario} totalScenarios={SNAPSHOT.scenarios.length} />
         )}
 
-        {/* ==================== TAB: OVERVIEW & INCIDENT WORKBENCH (picture-1.jpg inspired!) ==================== */}
-        {activeTab === 'workbench' && incident && computedIndicator && (
-          <>
-            {/* HERO SPLIT-TAB DUAL-AREA CHART CARD (exact signature of picture-1.jpg!) */}
-            <section className="hero-panel">
-              <div className="hero-split-tabs">
-                <button
-                  className={`hero-split-tab ${heroView === 'chart' ? 'active' : ''}`}
-                  onClick={() => setHeroView('chart')}
-                >
-                  <Activity size={16} /> Error &amp; Latency Trend ({selectedScenario}: {incident.title})
-                </button>
-                <button
-                  className={`hero-split-tab ${heroView === 'topology' ? 'active' : ''}`}
-                  onClick={() => setHeroView('topology')}
-                >
-                  <Eye size={16} /> Live Service Mesh Topology &amp; Blast Radius
-                </button>
-              </div>
+        <main className="main-content">
+          {/* ==================== TAB: SOLUTIONS SCORECARD ==================== */}
+          {activeTab === 'solutions' && (
+            <SolutionsScorecard onRunScenario={runScenario} totalScenarios={SNAPSHOT.scenarios.length} />
+          )}
 
-              <div className="hero-body">
-                <div className="hero-headline-row">
-                  <div className="hero-compare">
-                    <span className="hero-num-small">{(computedIndicator.raw_error_rate * 100).toFixed(2)}% raw</span>
-                    <span className="hero-vs">vs</span>
-                    <span className="hero-num-big">{(computedIndicator.user_visible_error_rate * 100).toFixed(2)}%</span>
-                    <span className="hero-vs">user-visible</span>
-                    <span className={sevBadgeClass(incident.severity)}>{incident.severity}</span>
-                    <span className={statusBadgeClass(incident.status)}>{incident.status}</span>
-                  </div>
-
-                  <div className="pill-toggle" role="group" aria-label="Reading mode">
-                    <button className={readingMode === 'corrected' ? 'active' : ''} onClick={() => setReadingMode('corrected')}>
-                      Corrected (§17)
-                    </button>
-                    <button
-                      className={readingMode === 'part1' ? 'active' : ''}
-                      disabled={!SNAPSHOT.runs[selectedScenario]?.part1_indicator}
-                      title={SNAPSHOT.runs[selectedScenario]?.part1_indicator ? 'Compare original Part I reading' : 'Part II scenario (uses §17 reading)'}
-                      onClick={() => setReadingMode('part1')}
-                    >
-                      Part I
-                    </button>
-                  </div>
-                </div>
-
-                {heroView === 'chart' ? (
-                  <TelemetryChart chart={SNAPSHOT.runs[selectedScenario]?.chart} indicator={computedIndicator} />
-                ) : (
-                  <MeshTopologyMap incident={incident} />
-                )}
-
-                {/* Clean, uncluttered quick-preset bar + link to full 28-scenario gallery */}
-                <div className="pill-strip" aria-label="Quick Scenario Switcher">
-                  <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-dim)', marginRight: 4, alignSelf: 'center' }}>
-                    Quick Presets:
-                  </span>
-                  {FEATURED_SCENARIOS.map((qs) => (
-                    <button
-                      key={qs.id}
-                      className={`scenario-pill ${selectedScenario === qs.id ? 'active' : ''}`}
-                      onClick={() => runScenario(qs.id)}
-                    >
-                      {qs.label}
-                    </button>
-                  ))}
-                  {!FEATURED_SCENARIOS.some((qs) => qs.id === selectedScenario) && (
-                    <button className="scenario-pill active" onClick={() => runScenario(selectedScenario)}>
-                      {selectedScenario} · {incident.title}
-                    </button>
-                  )}
-                  <button
-                    className="scenario-pill"
-                    style={{ marginLeft: 'auto', background: '#ffffff', color: '#15803d', borderColor: '#bbf7d0' }}
-                    onClick={() => setActiveTab('scenarios')}
-                  >
-                    Browse All 28 Scenarios →
-                  </button>
-                </div>
-              </div>
-
-              <div className="info-strip">
-                <span className="info-dot">i</span>
-                <span>
-                  <strong>Plain-English Summary:</strong> {incident.attribution?.narrative || incident.summary}
-                </span>
-              </div>
-            </section>
-
-            {/* Alerts for Prompt Injection / Alert Storm / Degraded Mode */}
-            {incident.attribution?.prompt_injections_detected?.length > 0 && (
-              <div className="alert-box alert-danger">
-                <strong><ShieldAlert size={14} style={{ verticalAlign: 'middle' }} /> Layer 1 Input Guardrail — Prompt Injection Flagged &amp; Neutralized (Scenario Q)</strong>
-                {incident.attribution.prompt_injections_detected.map((inj: any, i: number) => (
-                  <div key={i} className="mono" style={{ fontSize: 11.5 }}>
-                    [{inj.source_type}:{inj.source_id}] {inj.excerpt} — <em>{inj.handling}</em>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {incident.attribution?.alert_storm_deduplicated && (
-              <div className="alert-box alert-info">
-                <strong>Alert Storm Deduplicated (Scenario O):</strong> {incident.attribution.alert_storm_deduplicated.summary}
-              </div>
-            )}
-
-            {/* GENERAL STATISTICS 3x3 CENTERED KPI & DONUT GRID (exact visual signature of picture-1.jpg!) */}
-            <section className="stats-section">
-              <div className="stats-section-header">
-                <h2 className="stats-section-title">General Statistics — Scenario {selectedScenario} ({incident.title})</h2>
+          {/* ==================== TAB: MANTIS DASHBOARD & WORKBENCH (picture-2.png!) ==================== */}
+          {activeTab === 'workbench' && incident && computedIndicator && (
+            <>
+              {/* Top Dashboard Title + Quick Actions */}
+              <div className="page-title-bar">
+                <h1 className="page-heading">
+                  Dashboard
+                  <span className={sevBadgeClass(incident.severity)}>{incident.severity}</span>
+                  <span className={statusBadgeClass(incident.status)}>{incident.status}</span>
+                  <span className="badge badge-muted">Scenario {selectedScenario}: {incident.title}</span>
+                </h1>
                 <div className="controls-row">
-                  <button className="btn" onClick={() => runScenario(selectedScenario, 'workbench')} title="Reset this scenario to its initial state">
-                    <RotateCcw size={14} /> Reset Scenario
+                  <button className="btn" onClick={() => runScenario(selectedScenario, 'workbench')} title="Reset this scenario">
+                    <RotateCcw size={13} /> Reset
                   </button>
-                  <button className="btn" onClick={() => setShowPir((v) => !v)}>
-                    <FileCode2 size={14} /> {showPir ? 'Hide PIR Report' : 'Generate PIR (R14)'}
+                  <button className="btn btn-primary" onClick={() => setShowPir((v) => !v)}>
+                    <FileCode2 size={13} /> {showPir ? 'Hide PIR' : 'Generate PIR'}
                   </button>
                 </div>
               </div>
 
-              <div className="stats-grid-3">
-                {/* Tile 1 */}
-                <div className="stat-tile">
-                  <div>
-                    <div className="stat-tile-label">User-Visible Error Rate</div>
-                    <div className={`stat-accent-line ${computedIndicator.should_page ? 'red' : ''}`} />
+              {/* Alerts for Prompt Injection / Alert Storm */}
+              {incident.attribution?.prompt_injections_detected?.length > 0 && (
+                <div className="alert-box alert-danger">
+                  <strong><ShieldAlert size={14} style={{ verticalAlign: 'middle' }} /> Layer 1 Input Guardrail — Prompt Injection Neutralized (Scenario Q)</strong>
+                  {incident.attribution.prompt_injections_detected.map((inj: any, i: number) => (
+                    <div key={i} className="mono" style={{ fontSize: 11.5 }}>
+                      [{inj.source_type}:{inj.source_id}] {inj.excerpt} — <em>{inj.handling}</em>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {incident.attribution?.alert_storm_deduplicated && (
+                <div className="alert-box alert-info">
+                  <strong>Alert Storm Deduplicated (Scenario O):</strong> {incident.attribution.alert_storm_deduplicated.summary}
+                </div>
+              )}
+
+              {/* ROW 1: 4-COLUMN MANTIS KPI CARDS (exact visual style of picture-2.png!) */}
+              <section className="mantis-kpi-grid" aria-label="Key Metrics">
+                <div className="mantis-kpi-card">
+                  <div className="mantis-kpi-label">User-Visible Error Rate</div>
+                  <div className="mantis-kpi-row">
+                    <span className="mantis-kpi-val">{(computedIndicator.user_visible_error_rate * 100).toFixed(2)}%</span>
+                    <span className={`trend-pill ${computedIndicator.should_page ? 'amber' : 'blue'}`}>
+                      {computedIndicator.should_page ? '↘ Paging' : '↗ Healthy'}
+                    </span>
                   </div>
-                  <div className="stat-big-number">{(computedIndicator.user_visible_error_rate * 100).toFixed(2)}%</div>
-                  <div className="stat-desc">
-                    Measured at gateway-edge after removing canary, local rate-limiter, and retried attempts.
-                  </div>
-                  <div className={`stat-trend ${computedIndicator.should_page ? 'down' : 'up'}`}>
-                    {computedIndicator.should_page ? '↓ Page Threshold Exceeded' : '↑ Safe Inside Objective'}
-                    <span className="stat-trend-meta">raw {(computedIndicator.raw_error_rate * 100).toFixed(2)}%</span>
+                  <div className="mantis-kpi-foot">
+                    Raw edge rate is <span className={computedIndicator.should_page ? 'hl-amber' : 'hl-blue'}>{(computedIndicator.raw_error_rate * 100).toFixed(2)}%</span> ({excludedTotal.toLocaleString()} excluded)
                   </div>
                 </div>
 
-                {/* Tile 2 */}
-                <div className="stat-tile">
-                  <div>
-                    <div className="stat-tile-label">Error Budget Burn Rate</div>
-                    <div className={`stat-accent-line ${computedIndicator.single_window_burn_rate >= 14.4 ? 'red' : 'amber'}`} />
+                <div className="mantis-kpi-card">
+                  <div className="mantis-kpi-label">Error Budget Burn Rate</div>
+                  <div className="mantis-kpi-row">
+                    <span className="mantis-kpi-val">{computedIndicator.single_window_burn_rate}x</span>
+                    <span className={`trend-pill ${computedIndicator.single_window_burn_rate >= 14.4 ? 'amber' : 'blue'}`}>
+                      {computedIndicator.firing_tiers.length ? `↘ T${computedIndicator.firing_tiers.join(',')}` : '↗ Safe'}
+                    </span>
                   </div>
-                  <div className="stat-big-number">{computedIndicator.single_window_burn_rate}x</div>
-                  <div className="stat-desc">
-                    How fast the 30-day error allowance is spending compared to the {(computedIndicator.objective * 100).toFixed(1)}% SLO target.
-                  </div>
-                  <div className={`stat-trend ${computedIndicator.single_window_burn_rate >= 14.4 ? 'down' : 'up'}`}>
-                    {computedIndicator.firing_tiers.length ? `↓ Firing Tiers ${computedIndicator.firing_tiers.map((t: number) => `T${t}`).join(', ')}` : '↑ No Page Tier Firing'}
-                    <span className="stat-trend-meta">14.4x page bar</span>
+                  <div className="mantis-kpi-foot">
+                    Target SLO <span className="hl-blue">{(computedIndicator.objective * 100).toFixed(1)}%</span> · 14.4x page bar
                   </div>
                 </div>
 
-                {/* Tile 3 */}
-                <div className="stat-tile">
-                  <div>
-                    <div className="stat-tile-label">30-Day Budget Remaining</div>
-                    <div className="stat-accent-line" />
+                <div className="mantis-kpi-card">
+                  <div className="mantis-kpi-label">30-Day Budget Remaining</div>
+                  <div className="mantis-kpi-row">
+                    <span className="mantis-kpi-val">{computedIndicator.error_budget_remaining_pct.toFixed(2)}%</span>
+                    <span className="trend-pill blue">
+                      ↗ {computedIndicator.user_visible_requests.toLocaleString()}
+                    </span>
                   </div>
-                  <div className="stat-big-number">{computedIndicator.error_budget_remaining_pct.toFixed(2)}%</div>
-                  <div className="stat-desc">
-                    Remaining failure allowance over the rolling 30-day SLO window, persisted across restarts.
-                  </div>
-                  <div className="stat-trend up">
-                    ↑ {computedIndicator.error_budget_consumed_pct.toFixed(3)}% consumed
-                    <span className="stat-trend-meta">30d window</span>
+                  <div className="mantis-kpi-foot">
+                    Consumed <span className="hl-blue">{computedIndicator.error_budget_consumed_pct.toFixed(3)}%</span> of rolling window
                   </div>
                 </div>
 
-                {/* Tile 4 */}
-                <div className="stat-tile">
-                  <div>
-                    <div className="stat-tile-label">Excluded Noise Requests</div>
-                    <div className="stat-accent-line blue" />
+                <div className="mantis-kpi-card">
+                  <div className="mantis-kpi-label">Attributed Cause</div>
+                  <div className="mantis-kpi-row">
+                    <span className="mantis-kpi-val" style={{ fontSize: 19 }}>
+                      {incident.attribution?.object_name || 'Review Needed'}
+                    </span>
+                    <span className={`trend-pill ${incident.attribution?.attributed ? 'blue' : 'amber'}`}>
+                      {incident.attribution?.attributed ? '↗ Verified' : '↘ Declined'}
+                    </span>
                   </div>
-                  <div className="stat-big-number">{excludedTotal.toLocaleString()}</div>
-                  <div className="stat-desc">
-                    Requests transparently removed by configurable canary, 429 shedding, or retry rules.
+                  <div className="mantis-kpi-foot">
+                    Ref <span className="hl-blue">{incident.attribution?.change_event || 'none'}</span> · {incident.blast_radius?.scope_classification || 'edge-wide'}
                   </div>
-                  <div className="stat-trend up">
-                    ↑ {computedIndicator.user_visible_requests.toLocaleString()} kept
-                    <span className="stat-trend-meta">dual-path verified</span>
+                </div>
+              </section>
+
+              {/* ROW 2: 8-COL BLUE AREA CHART + 4-COL TURQUOISE BAR CHART (exact picture-2.png!) */}
+              <section className="mantis-charts-row" aria-label="Telemetry Analytics">
+                <div className="section-block">
+                  <div className="section-block-head">
+                    <h2 className="section-block-title">Error &amp; Latency Overview</h2>
+                    <div className="mantis-toggle" role="group" aria-label="Chart view and reading mode">
+                      <button
+                        className={heroView === 'chart' && readingMode === 'corrected' ? 'active' : ''}
+                        onClick={() => {
+                          setHeroView('chart');
+                          setReadingMode('corrected');
+                        }}
+                      >
+                        Corrected
+                      </button>
+                      <button
+                        className={heroView === 'chart' && readingMode === 'part1' ? 'active' : ''}
+                        disabled={!SNAPSHOT.runs[selectedScenario]?.part1_indicator}
+                        title={SNAPSHOT.runs[selectedScenario]?.part1_indicator ? 'Compare original Part I reading' : 'Part II scenario'}
+                        onClick={() => {
+                          setHeroView('chart');
+                          setReadingMode('part1');
+                        }}
+                      >
+                        Part I
+                      </button>
+                      <button
+                        className={heroView === 'topology' ? 'active' : ''}
+                        onClick={() => setHeroView('topology')}
+                      >
+                        Topology
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="chart-surface">
+                    {heroView === 'chart' ? (
+                      <TelemetryChart chart={SNAPSHOT.runs[selectedScenario]?.chart} indicator={computedIndicator} />
+                    ) : (
+                      <MeshTopologyMap incident={incident} />
+                    )}
+
+                    <div className="pill-strip" aria-label="Quick Scenario Switcher">
+                      {FEATURED_SCENARIOS.map((qs) => (
+                        <button
+                          key={qs.id}
+                          className={`scenario-pill ${selectedScenario === qs.id ? 'active' : ''}`}
+                          onClick={() => runScenario(qs.id)}
+                        >
+                          {qs.label}
+                        </button>
+                      ))}
+                      {!FEATURED_SCENARIOS.some((qs) => qs.id === selectedScenario) && (
+                        <button className="scenario-pill active" onClick={() => runScenario(selectedScenario)}>
+                          {selectedScenario} · {incident.title}
+                        </button>
+                      )}
+                      <button
+                        className="scenario-pill"
+                        style={{ marginLeft: 'auto', color: '#1677ff', borderColor: '#91caff' }}
+                        onClick={() => navigateTab('scenarios')}
+                      >
+                        All 28 Scenarios →
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                {/* Tile 5 */}
-                <div className="stat-tile">
-                  <div>
-                    <div className="stat-tile-label">Attributed Cause</div>
-                    <div className={`stat-accent-line ${incident.attribution?.attributed ? 'amber' : 'red'}`} />
+                <div className="section-block">
+                  <div className="section-block-head">
+                    <h2 className="section-block-title">Incident Breakdown</h2>
+                    <span className="badge badge-sev3">{incident.autonomy_level || autonomyLevel}</span>
                   </div>
-                  <div className="stat-big-number" style={{ fontSize: 19 }}>
-                    {incident.attribution?.object_name || 'Insufficient Evidence'}
-                  </div>
-                  <div className="stat-desc">
-                    {incident.attribution?.field
-                      ? `${incident.attribution.field.split('.').slice(-1)[0]}: ${incident.attribution.previous_value ?? '?'} → ${incident.attribution.current_value ?? '?'}`
-                      : 'Declined to guess without verified metric, log, and trace evidence.'}
-                  </div>
-                  <div className="stat-trend neutral">
-                    ref: {incident.attribution?.change_event || 'none'}
-                    <span className="stat-trend-meta">{incident.attribution?.change_source || 'review'}</span>
+                  <div className="chart-surface">
+                    <TurquoiseBarChart
+                      subtitle="Window Traffic & Error Distribution"
+                      headline={`${computedIndicator.user_visible_errors.toLocaleString()} err`}
+                      items={turquoiseBars}
+                    />
                   </div>
                 </div>
-
-                {/* Tile 6 */}
-                <div className="stat-tile">
-                  <div>
-                    <div className="stat-tile-label">Solutions Completed</div>
-                    <div className="stat-accent-line" />
-                  </div>
-                  <div className="stat-big-number">17 / 17</div>
-                  <div className="stat-desc">
-                    All Part I &amp; Part II requirements, 28 scenarios &amp; variants, and 23 automated tests verified.
-                  </div>
-                  <div className="stat-trend up">
-                    ↑ 28/28 Scenarios
-                    <span className="stat-trend-meta">23/23 tests pass</span>
-                  </div>
-                </div>
-
-                {/* Tile 7 */}
-                <div className="stat-tile">
-                  <div>
-                    <div className="stat-tile-label">Blast Radius &amp; Retries</div>
-                    <div className="stat-accent-line amber" />
-                  </div>
-                  <div className="stat-big-number" style={{ fontSize: 22 }}>
-                    {incident.blast_radius?.scope_classification || 'edge-wide'}
-                  </div>
-                  <div className="stat-desc">
-                    Retry amplification {incident.blast_radius?.retry_amplification_factor ?? 1}x · Load amplification {incident.blast_radius?.load_amplification_factor ?? 1}x.
-                  </div>
-                  <div className="stat-trend neutral">
-                    {(incident.blast_radius?.affected_services || []).length} affected service(s)
-                    <span className="stat-trend-meta">{incident.severity}</span>
-                  </div>
-                </div>
-
-                {/* Tile 8: Donut Chart 1 (exact style of picture-1.jpg!) */}
-                <DonutChart title="Traffic Breakdown" slices={trafficDonutSlices} />
-
-                {/* Tile 9: Donut Chart 2 (exact style of picture-1.jpg!) */}
-                <DonutChart title="Safety Gate Checks" slices={guardDonutSlices} />
-              </div>
-
-              <div className="info-strip">
-                <span className="info-dot">i</span>
-                <span>
-                  Current incident lifecycle: <strong className="mono">{incident.status}</strong> · Autonomy: <strong className="mono">{killSwitch ? 'L0 (Kill Switch)' : autonomyLevel}</strong> · Detected (BST): <strong className="mono">{incident.created_at_bst || incident.created_at}</strong>
-                </span>
-              </div>
-            </section>
+              </section>
 
             {showPir && (
               <div className="card">
@@ -1235,7 +1322,7 @@ export default function App() {
                               </div>
                             </div>
                             <div className="controls-row">
-                              <button className="btn btn-blue" onClick={() => handleExecuteAction(false)}><Play size={14} /> {step2Done ? 'Replay Idempotently (200)' : 'Execute Safe Fix'}</button>
+                              <button className="btn btn-primary" onClick={() => handleExecuteAction(false)}><Play size={14} /> {step2Done ? 'Replay Idempotently (200)' : 'Execute Safe Fix'}</button>
                               <button className="btn btn-danger" onClick={() => handleExecuteAction(true)}>Test Unapproved Block (409)</button>
                             </div>
                             {primaryAct?.saga_steps?.length > 0 && (
@@ -1881,36 +1968,24 @@ export default function App() {
         )}
       </main>
 
-      <footer
-        role="contentinfo"
-        style={{
-          borderTop: '1px solid var(--border)',
-          padding: '16px 28px',
-          color: 'var(--text-muted)',
-          fontSize: 12,
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'space-between',
-          gap: 10,
-          background: '#ffffff',
-        }}
-      >
-        <span>CHA-BAGAN OPS AI · 17/17 Requirements · 28/28 Scenarios &amp; Variants · 23/23 Automated Tests Passing</span>
-        <span>Kolapata Pay Ltd. synthetic service-mesh simulation · Code-enforced guardrails outside the model</span>
-      </footer>
-
-      {toast && (
-        <div className={`toast ${toast.error ? 'error' : ''}`} role="status">
-          <span>{toast.msg}</span>
-          <button
-            className="toast-close"
-            onClick={() => setToast(null)}
-            aria-label="Dismiss notification"
-          >
-            <X size={14} />
-          </button>
+          <footer role="contentinfo" className="mantis-footer">
+            <span>Sentinal Ops · CHA-BAGAN OPS AI · 17/17 Requirements · 28/28 Scenarios &amp; Variants · 23/23 Tests Passing</span>
+            <span>Kolapata Pay Ltd. synthetic service-mesh simulation · Code-enforced guardrails outside the model</span>
+          </footer>
         </div>
-      )}
-    </div>
+
+        {toast && (
+          <div className={`toast ${toast.error ? 'error' : ''}`} role="status">
+            <span>{toast.msg}</span>
+            <button
+              className="toast-close"
+              onClick={() => setToast(null)}
+              aria-label="Dismiss notification"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
+      </div>
   );
 }

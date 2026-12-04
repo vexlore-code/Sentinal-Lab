@@ -41,50 +41,53 @@ const PATTERNS = [
 
 export const SolutionsScorecard: React.FC<Props> = ({ onRunScenario, totalScenarios }) => {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <div className="stats-section">
-        <div className="stats-section-header">
-          <h2 className="stats-section-title"><Award size={16} color="#16a34a" /> Hackathon Completion Summary</h2>
-          <span className="badge badge-ok">100% Complete · Zero Warnings</span>
-        </div>
-        <div className="stats-grid-3">
-          <div className="stat-tile">
-            <div>
-              <div className="stat-tile-label">Requirements Solved</div>
-              <div className="stat-accent-line" />
-            </div>
-            <div className="stat-big-number">17 / 17</div>
-            <div className="stat-desc">Every required capability across Part I (R1–R6) and Part II (R7–R17) is implemented and verified.</div>
-            <div className="stat-trend up">↑ 100% <span className="stat-trend-meta">complete</span></div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div className="mantis-kpi-grid">
+        <div className="mantis-kpi-card">
+          <div className="mantis-kpi-label">Requirements Solved</div>
+          <div className="mantis-kpi-row">
+            <span className="mantis-kpi-val">17 / 17</span>
+            <span className="trend-pill blue">↗ 100%</span>
           </div>
-          <div className="stat-tile">
-            <div>
-              <div className="stat-tile-label">Scenarios &amp; Variants</div>
-              <div className="stat-accent-line" />
-            </div>
-            <div className="stat-big-number">{totalScenarios} / {totalScenarios}</div>
-            <div className="stat-desc">All 8 Part I (+Corrected), 9 Part II, Scenario R faulty-model gauntlet, and 10 mechanism variants solved.</div>
-            <div className="stat-trend up">↑ 100% <span className="stat-trend-meta">multi-seed verified</span></div>
-          </div>
-          <div className="stat-tile">
-            <div>
-              <div className="stat-tile-label">Automated Tests</div>
-              <div className="stat-accent-line" />
-            </div>
-            <div className="stat-big-number">23 / 23</div>
-            <div className="stat-desc">Architecture guard, port contracts, guards, guardrails, lifecycle, event replay, and chaos HA tests pass.</div>
-            <div className="stat-trend up">↑ 0 Warnings <span className="stat-trend-meta">pytest + fixtures OK</span></div>
+          <div className="mantis-kpi-foot">
+            Every Part I &amp; Part II requirement <span className="hl-blue">verified</span>
           </div>
         </div>
-        <div className="info-strip">
-          <span className="info-dot">i</span>
-          <span>All 10 mandatory architectural patterns, 5 Architecture Decision Records (ADRs), and C4 Context &amp; Container diagrams are included.</span>
+        <div className="mantis-kpi-card">
+          <div className="mantis-kpi-label">Scenarios &amp; Variants</div>
+          <div className="mantis-kpi-row">
+            <span className="mantis-kpi-val">{totalScenarios} / {totalScenarios}</span>
+            <span className="trend-pill blue">↗ 100%</span>
+          </div>
+          <div className="mantis-kpi-foot">
+            All <span className="hl-blue">28 cases</span> solved seed-agnostically
+          </div>
+        </div>
+        <div className="mantis-kpi-card">
+          <div className="mantis-kpi-label">Automated Tests</div>
+          <div className="mantis-kpi-row">
+            <span className="mantis-kpi-val">23 / 23</span>
+            <span className="trend-pill blue">↗ 0 Warn</span>
+          </div>
+          <div className="mantis-kpi-foot">
+            Pytest, architecture &amp; <span className="hl-blue">chaos HA</span> passing
+          </div>
+        </div>
+        <div className="mantis-kpi-card">
+          <div className="mantis-kpi-label">Architecture Patterns</div>
+          <div className="mantis-kpi-row">
+            <span className="mantis-kpi-val">10 / 10</span>
+            <span className="trend-pill blue">↗ 5 ADRs</span>
+          </div>
+          <div className="mantis-kpi-foot">
+            Hexagonal core + <span className="hl-blue">C4 docs</span> included
+          </div>
         </div>
       </div>
 
       <div className="card">
         <div className="card-header">
-          <h2 className="card-title"><Award size={16} color="#16a34a" /> All 17 Requirements (R1–R17) — Click Any Row to Run Live</h2>
+          <h2 className="card-title"><Award size={16} color="#1677ff" /> All 17 Requirements (R1–R17) — Click Any Row to Run Live</h2>
           <span className="badge badge-ok">17 / 17 DONE</span>
         </div>
         <div className="table-wrap">
@@ -125,7 +128,7 @@ export const SolutionsScorecard: React.FC<Props> = ({ onRunScenario, totalScenar
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {PATTERNS.map((p) => (
-            <span key={p} className="badge badge-ok" style={{ padding: '5px 10px', fontSize: 12 }}>
+            <span key={p} className="badge badge-sev3" style={{ padding: '5px 10px', fontSize: 12 }}>
               ✓ {p}
             </span>
           ))}
