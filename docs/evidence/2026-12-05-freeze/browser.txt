@@ -1,0 +1,53 @@
+Completed new review/evidence flow 1366
+Checked pages 1366 A
+Checked pages 1366 B
+Checked pages 1366 F
+Checked pages 1366 G
+Checked pages 1366 H
+Checked pages 1366 Q
+Checked pages 1366 R
+Completed controls 1366
+Completed new review/evidence flow 1440
+Checked pages 1440 A
+Checked pages 1440 B
+Checked pages 1440 F
+Checked pages 1440 G
+Checked pages 1440 H
+Checked pages 1440 Q
+Checked pages 1440 R
+Completed controls 1440
+{
+  "passed": [
+    "1366x768: original metric/log/span dialogs, analysis correction/reuse, attribution confirmation, recommended plan, A recovery and PIR",
+    "1366x768: A Dashboard, AI, Remediation, Audit and Agent activity",
+    "1366x768: B Dashboard, AI, Remediation, Audit and Agent activity",
+    "1366x768: F Dashboard, AI, Remediation, Audit and Agent activity",
+    "1366x768: G Dashboard, AI, Remediation, Audit and Agent activity",
+    "1366x768: H Dashboard, AI, Remediation, Audit and Agent activity",
+    "1366x768: Q Dashboard, AI, Remediation, Audit and Agent activity",
+    "1366x768: R Dashboard, AI, Remediation, Audit and Agent activity",
+    "1366x768: R budget stop without execution; live adapter swap; global kill switch and audited refusal",
+    "1440x900: original metric/log/span dialogs, analysis correction/reuse, attribution confirmation, recommended plan, A recovery and PIR",
+    "1440x900: A Dashboard, AI, Remediation, Audit and Agent activity",
+    "1440x900: B Dashboard, AI, Remediation, Audit and Agent activity",
+    "1440x900: F Dashboard, AI, Remediation, Audit and Agent activity",
+    "1440x900: G Dashboard, AI, Remediation, Audit and Agent activity",
+    "1440x900: H Dashboard, AI, Remediation, Audit and Agent activity",
+    "1440x900: Q Dashboard, AI, Remediation, Audit and Agent activity",
+    "1440x900: R Dashboard, AI, Remediation, Audit and Agent activity",
+    "1440x900: R budget stop without execution; live adapter swap; global kill switch and audited refusal"
+  ],
+  "errors": [],
+  "viewports": [
+    {
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "width": 1440,
+      "height": 900
+    }
+  ],
+  "provider": "No hosted credential configured; Ollama not reachable",
+  "final_state": "Rules / L3 / kill switch off; demo reset; A Awaiting approval"
+}

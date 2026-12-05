@@ -24,3 +24,16 @@ The first action-shaped replies in the fault suite are already rejected; the con
 Phase 6 as a separate phase was skipped at the 06:30 cutoff; the required named regression tests were added within Phases 1-5. No further feature work is claimed after that cutoff.
 
 Documentation checkpoint rerun: **153 passed, 10 skipped, one warning in 39.74 seconds**; frontend build passed (52 modules). Raw [pytest](pytest.txt), [build](build.txt), and [environment/fixture hashes](environment.json) are retained. Browser/provider verification follows in Phase 8.
+
+## Final verification — 2026-12-05 06:49:11 (+06:00)
+
+- Final pytest: **153 passed, 10 skipped, one dependency warning in 39.63 seconds**; [raw output](pytest-final.txt).
+- Final production build: **passed**, Vite 8.4.1 / 52 modules; [raw output](build-final.txt).
+- Baseline browser replay at 1366×768 and 1440×900: A approval/execute/replay/verify/close, F hold, G refusal, H escalation, audit, prior pages and reset passed with no overlaps; [output](browser-baseline.txt).
+- New browser flow at both sizes: original metric/log/span dialogs, intent correction/reuse, attribution confirmation, recommended/non-fix guidance, A recovery/PIR, and A/B/F/G/H/Q/R Dashboard/AI/Remediation/Audit/Agent activity passed. R repeat stop and no execution, live adapter swap, global kill switch and audited execute refusal passed. No page/server errors or horizontal overflow; [JSON](browser.json), [console](browser.txt).
+- Provider check: no hosted credential configured; A/F selected Claude and returned explicit Unavailable → rules fallback with tokens 0. Ollama was not reachable. No successful hosted/local output or model-quality measurement is claimed; [sanitized results](providers.json).
+- Recursive manual AST inspection passed for 16 core modules, including nested pure ports; no framework/DB/HTTP/LLM/telemetry imports.
+- API and Vite remain on 127.0.0.1:8000 and :5173. Final demo reset left A Awaiting approval with all actions unexecuted, Rules/L3 and kill switch off.
+- `.env` is ignored and untracked; no credential was displayed, staged or committed. All phase commits are local; no push.
+
+Screenshots: [AI analysis](ai-analysis.png), [loaded Agent activity](agent-activity.png), [fresh A](fresh-A.png). These are visual aids; assertions above establish the tested behavior.

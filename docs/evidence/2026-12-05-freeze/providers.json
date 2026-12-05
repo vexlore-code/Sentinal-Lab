@@ -1,0 +1,33 @@
+{
+  "hosted_credential_configured": false,
+  "local_provider": "not reachable; not installed or started by this task",
+  "checks": [
+    {
+      "scenario": "A",
+      "adapter": "claude",
+      "status": "unavailable",
+      "used_adapter": "rules",
+      "validation": {
+        "valid": false,
+        "reason": "Provider unavailable; the observations are preserved and rules remain available.",
+        "layer": "provider"
+      },
+      "tokens_used": 0,
+      "duration_ms": 944.15
+    },
+    {
+      "scenario": "F",
+      "adapter": "claude",
+      "status": "unavailable",
+      "used_adapter": "rules",
+      "validation": {
+        "valid": false,
+        "reason": "Provider unavailable; the observations are preserved and rules remain available.",
+        "layer": "provider"
+      },
+      "tokens_used": 0,
+      "duration_ms": 51.34
+    }
+  ],
+  "final_demo": "Reset; A Awaiting approval; Rules/L3; kill switch off"
+}

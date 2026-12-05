@@ -575,3 +575,12 @@
 - **কীভাবে চালাব / টেস্ট করব:** fresh pytest 153 pass/10 skip/1 warning, 39.74s; frontend build pass (52 modules)।
 - **জাজ জিজ্ঞেস করলে:** code ও passing tests যেটুকু প্রমাণ করে শুধু সেটুকুই implemented; Q derived snapshot, R canned replay, real model quality এখনো unmeasured।
 - **এখনো বাকি / সমস্যা:** cutoff অনুযায়ী আলাদা Phase 6 skip; Phase 8 final browser/provider/reset verification বাকি। কোনো push হয়নি।
+
+
+### 2026-12-05 06:49:11 (+06:00) — Phase 8: final verification ও fresh demo
+- **কী করেছি:** backend fresh startup ও frontend চালু রেখে browser-এ 1366×768 / 1440×900 মাপে A/B/F/G/H/Q/R-এর Dashboard, AI panel, Remediation, Audit history, Agent activity, original evidence, correction, PIR, adapter swap, R stop, kill switch ও Reset demo যাচাই করেছি। শেষে Rules/L3/kill switch off রেখে A fresh Awaiting approval করেছি।
+- **কেন করেছি:** 07:30-এর আগে stable reviewable build রাখতে। Phase 0–5 ও 7–8 সম্পন্ন; 06:30 cutoff অনুযায়ী আলাদা Phase 6 skip, কিন্তু প্রয়োজনীয় no-network tests আগের phases-এ আছে।
+- **কোন ফাইল:** docs/evidence/2026-12-05-freeze/-এ final pytest/build/browser/provider results ও screenshots; এই PROGRESS entry। App source এই phase-এ বদলাইনি।
+- **কীভাবে চালাব / টেস্ট করব:** repository root-এ `.venv/bin/python -m uvicorn backend.api.main:app --host 127.0.0.1 --port 8000`; দ্বিতীয় terminal-এ `npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort`। pytest 153 pass/10 skip/1 warning (39.63s); build pass। পুরোনো ও নতুন browser checks দুই মাপেই pass; JavaScript/server error নেই।
+- **জাজকে কী বলব:** configured hosted model claude-sonnet-4-5 / local llama3.2-এর adapters আছে, তবে আজ key নেই ও Ollama reachable নয়; actual demonstration rules ও supplied fault replay। Input হলো quoted log/span/metric, diff/author/message, attribution/impact এবং human correction; output narrative, intent/reason, owner assessment, unknowns, question ও citations। Rules/guards approval, execution ও closure সিদ্ধান্ত নেয়। Invalid/timeout/key-missing result rules fallback ও manual review হয়; fault replay-এ budget stop দেখা গেছে।
+- **এখনো বাকি / সমস্যা:** live model quality/calibration ও পুরো R7–R17 সম্পূর্ণ নয়; autonomous loop, separate worker/outbox/readiness, full 72h SLO ও Git Saga নেই। সব commit local, কোনো push হয়নি; `.env` ignored এবং staged নয়।
