@@ -1,5 +1,7 @@
 # Rules of evidence
 
+**Historical record:** the results below were measured at `35f6aca` before the advisory implementation and PIR fix. They are retained unchanged as historical evidence, not current failures. See [current freeze evidence](evidence/2026-12-05-freeze/results.md) for the later source and results.
+
 This is the Section 14D evidence record for the documentation task. Results below were obtained from the current application, not copied from historical progress entries. A passing baseline check is not evidence of a real-cluster recovery, a working model call, or completion of Part II.
 
 ## Labels

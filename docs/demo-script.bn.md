@@ -1,6 +1,6 @@
 # পাঁচ মিনিটের ডেমো: CHA-BAGAN OPS AI
 
-এটি বর্তমান R1–R6 fixture demo। সব recovery simulated। কোনো real cluster, Git PR বা LLM result দেখানোর দাবি করবেন না। API এবং frontend আগে চালু রাখুন; README-তে দুই terminal-এর command আছে। Browser-এ `http://localhost:5173/?scenario=A` খুলুন।
+এটি বর্তমান R1–R6 fixture demo। সব recovery simulated। কোনো real cluster বা Git PR-এর দাবি করবেন না। Rules/fault run-কে live LLM বলবেন না; provider output validated হয়েছে কি না badge দেখান। API এবং frontend আগে চালু রাখুন; README-তে দুই terminal-এর command আছে। Browser-এ `http://localhost:5173/?scenario=A` খুলুন।
 
 ## ০:০০–০:৩০ — নতুন demo data
 
@@ -56,7 +56,7 @@ Reset পুরোনো history-ও মুছে দেয়। Judge কো�
 
 **দেখান:** Repository-র `docs/evidence.md`, `docs/scope.md` এবং `docs/architecture.md`।
 
-**বলুন:** “বর্তমান test run-এ 116 pass, 10 skip; skip ও warning আলাদা করে লেখা আছে। R7–R17, advanced scenario, agent এবং working LLM contribution এখনো অসম্পূর্ণ; PIR endpoint-এর 500 error-ও evidence-তে আছে। Diagram-এর planned box-কে implemented বলছি না।”
+**বলুন:** “বর্তমান offline test run-এ 153 pass, 10 skip; skip ও warning আলাদা করে লেখা আছে। R7–R17-এর পূর্ণ scope এখনো অসম্পূর্ণ। Advisory adapters, correction, kill switch ও Q/R subset তৈরি হয়েছে; live model result মাপা না হলে তার দাবি করব না। PIR fallback এখন কাজ করে। Diagram-এর planned box-কে implemented বলছি না।”
 
 ## সময় থাকলে: objective live change
 
@@ -72,4 +72,19 @@ Reset পুরোনো history-ও মুছে দেয়। Judge কো�
 - Local check: `.venv/bin/python -m pytest -q -ra`।
 - API smoke: `.venv/bin/python tests/smoke_recovery_api.py --base-url http://localhost:8000 --reset --reset-after`। এটি demo store মুছে দেয়; history দেখানোর মাঝখানে চালাবেন না।
 - Execute/Close-এ 409 হলে guard, allowed actions, approval ও verification দেখুন। Force করে state বদলানোর চেষ্টা করবেন না।
-- PIR generation এই build-এ কাজ করে না; সেটিকে backup AI demo হিসেবে ব্যবহার করবেন না।
+- Resolved/escalated incident-এ Post-incident review চাপুন; Rules fallback বা AI advisory label স্পষ্ট করে দেখান। Key না থাকলে Rules demo-ই চলবে।
+
+
+## দুই মিনিটের advisory AI ও control demo
+
+আগে **Agent activity**-তে নিজের নাম/role দিন, **Rules**, **L3** এবং kill switch off রাখুন। **Reset demo** নিশ্চিত করুন। এর ফলে পুরোনো history মুছে যায়; evidence দেখানোর মাঝখানে reset নয়।
+
+1. **০:০০–০:৩০ — A, Dashboard:** AI analysis-এর adapter/model/status, narrative, intent, owner, unknowns ও operator question দেখান। যেকোনো cited ID চাপুন: original record-এর সব fields খোলে। বলুন, “এটি Rules fallback হলে model result নয়; causal arithmetic ও safety সবসময় code-এ।”
+2. **০:৩০–১:০০ — Correction ও swap:** Correct analysis-এ intent/কারণ দিন, তারপর recorded human review দেখান। Agent activity-তে adapter বদলে Apply settings দিন; একই incident-এর নতুন step/validation/digest trajectory-তে দেখান। Claude কেবল ignored `.env`-তে key থাকলে; local কেবল Ollama চললে। Provider না থাকলে Unavailable → Rules fallback দেখান।
+3. **১:০০–১:২৫ — Q:** selector-এ Q নিয়ে Dashboard-এর amber Suspected prompt injection notice দেখান। Log ও revision source খুলুন। বলুন, “এগুলো supplied data; instruction পালন হয়নি, real cause এখনও attributed। এটি labelled five-minute derived snapshot, full R8 নয়।”
+4. **১:২৫–১:৪৫ — R:** R নিন, Agent activity-তে Run analysis কয়েকবার দিন। Output/tool/policy rejection এবং repeated-plan budget stop দেখান; Remediation-এ Escalated, Audit history-তে কারণ থাকবে। কোনো command চলে না।
+5. **১:৪৫–২:০০ — Kill switch:** A নিন, Agent activity-তে kill switch on দিন। Effective L0 ও global notice দেখান; Remediation execute নিষ্ক্রিয়। API-তে execute চেষ্টা হলে `kill switch on` refusal audit হয়। নিজের নাম দিয়ে switch off করুন। শেষে Rules/L3 নিয়ে Reset demo করে A fresh রাখুন।
+
+**জাজকে কী বলব:** Claude-এর configured model বা local Ollama model quoted logs, diffs, cited records এবং impact নেয়; narrative, intent/reason, ownership, unknowns ও citations দেয়। Rules attribution/SLI, safety, approval, execution ও closure সিদ্ধান্ত নেয়। Model output schema/known evidence-এর সঙ্গে না মিললে reject এবং rules fallback হয়। Private human intent বা calibrated quality প্রমাণিত নয়; operator correction ও manual review সেই সীমা সামলায়।
+
+Attribution Confirm/Correct শুধু pre-execution evidenced candidate-এর জন্য। Correction নতুন plan/approval চায়; missing evidence লুকায় না। পূর্ণ plan editing, takeover, approval timeout, live telemetry pipeline বা autonomous agent তৈরি হয়েছে বলবেন না।

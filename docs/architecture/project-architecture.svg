@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1990" viewBox="0 0 2400 1990" role="img" aria-labelledby="title description">
 <title id="title">Sentinal-Lab: current project architecture</title>
-<desc id="description">React and the Vite proxy call FastAPI, which composes fixture and YAML adapters, the R1 to R6 domain core, SQLite persistence, a simulated cluster, and a clock. Optional nginx, Prometheus, and Grafana are distinguished with dashed outlines. Console tracing and Git history are implemented. The optional PIR path is blocked by a history-format mismatch. The lower strip describes the human-supervised recovery lifecycle.</desc>
+<desc id="description">React and the Vite proxy call FastAPI, which composes fixture and YAML adapters, the R1 to R6 domain core, SQLite persistence, a simulated cluster, and a clock. Optional nginx, Prometheus, and Grafana are distinguished with dashed outlines. Console tracing and Git history are implemented. Advisory Reasoning supports rules, Claude, local and fault adapters with validated fallback; live provider quality is unmeasured. The lower strip describes the human-supervised recovery lifecycle.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke"/></marker></defs>
 <rect width="2400" height="1990" fill="#ffffff"/>
 <rect x="56" y="200" width="2288" height="350" rx="12" fill="#f3f6f8" stroke="#dce4e9" stroke-width="2"/>
@@ -38,7 +38,7 @@
 <rect x="920" y="295" width="520" height="215" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
 <rect x="1480" y="295" width="840" height="215" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
 <rect x="80" y="700" width="530" height="470" rx="12" fill="#edf3fa" stroke="#cad8e9" stroke-width="2"/>
-<rect x="104" y="770" width="482" height="130" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="104" y="770" width="482" height="145" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
 <rect x="104" y="930" width="482" height="145" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
 <rect x="690" y="700" width="1000" height="470" rx="12" fill="#edf7f5" stroke="#bcdad3" stroke-width="2"/>
 <rect x="714" y="790" width="290" height="130" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
@@ -54,7 +54,7 @@
 <rect x="550" y="1345" width="390" height="105" rx="12" fill="#fff9ed" stroke="#996015" stroke-width="2" stroke-dasharray="9 7"/>
 <rect x="1010" y="1345" width="420" height="105" rx="12" fill="#fff9ed" stroke="#996015" stroke-width="2" stroke-dasharray="9 7"/>
 <rect x="550" y="1490" width="390" height="105" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
-<rect x="1010" y="1490" width="420" height="105" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="1010" y="1490" width="420" height="120" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
 <rect x="1520" y="1345" width="800" height="250" rx="12" fill="#fff3f2" stroke="#a43f43" stroke-width="2" stroke-dasharray="9 7"/>
 <rect x="80" y="1780" width="344" height="100" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
 <rect x="454" y="1780" width="344" height="100" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
@@ -72,7 +72,7 @@
 <tspan x="1820" y="52.0">CODE-BASED VIEW</tspan>
 </text>
 <text x="1820" y="88" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
-<tspan x="1820" y="88.0">Corrected scenarios A–H · 5 Dec 2026</tspan>
+<tspan x="1820" y="88.0">A–H + Q/R · 5 Dec 2026</tspan>
 </text>
 <text x="130" y="140" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
 <tspan x="130" y="140.0">Implemented call / data flow</tspan>
@@ -81,7 +81,7 @@
 <tspan x="618" y="140.0">Optional service or deployment</tspan>
 </text>
 <text x="1178" y="140" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
-<tspan x="1178" y="140.0">Known blocked feature</tspan>
+<tspan x="1178" y="140.0">Live provider unmeasured</tspan>
 </text>
 <text x="1810" y="140" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" dominant-baseline="text-before-edge">
 <tspan x="1810" y="140.0">Recovery effects are simulated</tspan>
@@ -117,10 +117,10 @@
 <tspan x="1520" y="1270.0">04</tspan>
 </text>
 <text x="1576" y="1266" fill="#183344" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" dominant-baseline="text-before-edge">
-<tspan x="1576" y="1266.0">Optional AI review</tspan>
+<tspan x="1576" y="1266.0">Advisory reasoning</tspan>
 </text>
 <text x="1520" y="1306" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
-<tspan x="1520" y="1306.0">Implemented route with a known integration failure.</tspan>
+<tspan x="1520" y="1306.0">Validated analysis/PIR; rules retain decision authority.</tspan>
 </text>
 <text x="80" y="1700" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" dominant-baseline="text-before-edge">
 <tspan x="80" y="1700.0">05</tspan>
@@ -146,7 +146,7 @@
 <text x="380" y="353" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" dominant-baseline="text-before-edge">
 <tspan x="380" y="353.0">Dashboard · incidents · service map</tspan>
 <tspan x="380" y="383.8">SLO / budgets · evidence explorer</tspan>
-<tspan x="380" y="414.6">Remediation · audit history</tspan>
+<tspan x="380" y="414.6">Remediation · audit · Agent activity</tspan>
 <tspan x="380" y="445.4">Fetch client + useResource</tspan>
 </text>
 <text x="940" y="311" fill="#275da0" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
@@ -177,9 +177,9 @@
 <tspan x="124" y="786.0">Corrected fixture repository</tspan>
 </text>
 <text x="124" y="828" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
-<tspan x="124" y="828.0">problem/fixtures/corrected/ · A–H</tspan>
-<tspan x="124" y="856.0">Requests · metrics · logs · spans</tspan>
-<tspan x="124" y="884.0">Config revisions + context</tspan>
+<tspan x="124" y="828.0">Corrected A–H; opt-in Q/R</tspan>
+<tspan x="124" y="856.0">Requests + quoted telemetry</tspan>
+<tspan x="124" y="884.0">Derived Q snapshot; R fault replay</tspan>
 </text>
 <text x="124" y="946" fill="#183344" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
 <tspan x="124" y="946.0">YAML configuration loaders</tspan>
@@ -226,12 +226,13 @@
 <tspan x="734" y="1089.6">Hold / refuse / escalate + audit every step</tspan>
 </text>
 <text x="1374" y="986" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
-<tspan x="1374" y="986.0">Ports · backend/ports/</tspan>
+<tspan x="1374" y="986.0">Pure ports</tspan>
 </text>
 <text x="1374" y="1028" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
 <tspan x="1374" y="1028.0">FixtureRepository</tspan>
 <tspan x="1374" y="1056.0">AuditStore + unit of work</tspan>
 <tspan x="1374" y="1084.0">Remediation · Clock</tspan>
+<tspan x="1374" y="1112.0">Reasoning (core/ports)</tspan>
 </text>
 <text x="1784" y="718" fill="#996015" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" dominant-baseline="text-before-edge">
 <tspan x="1784" y="718.0">RUNTIME ADAPTERS</tspan>
@@ -241,8 +242,8 @@
 </text>
 <text x="1804" y="828" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
 <tspan x="1804" y="828.0">backend/data/demo.db</tspan>
-<tspan x="1804" y="857.4">incidents · actions · history</tspan>
-<tspan x="1804" y="886.8">executions · simulated_cluster</tspan>
+<tspan x="1804" y="857.4">incidents · audit · execution keys</tspan>
+<tspan x="1804" y="886.8">simulated values · analyses · settings</tspan>
 </text>
 <text x="1804" y="971" fill="#996015" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
 <tspan x="1804" y="971.0">SimulatedCluster</tspan>
@@ -291,16 +292,16 @@
 <tspan x="1030" y="1576.0">/gitops/changes → git log config/</tspan>
 </text>
 <text x="1540" y="1362" fill="#a43f43" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
-<tspan x="1540" y="1362.0">PIR endpoint · currently blocked</tspan>
+<tspan x="1540" y="1362.0">Advisory analysis and PIR</tspan>
 </text>
 <text x="1540" y="1406" fill="#a43f43" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" dominant-baseline="text-before-edge">
-<tspan x="1540" y="1406.0">POST /incidents/{id}/post-incident-review</tspan>
-<tspan x="1540" y="1436.8">History list / object mismatch → HTTP 500</tspan>
+<tspan x="1540" y="1406.0">Reasoning port → rules / Claude / local / fault</tspan>
+<tspan x="1540" y="1436.8">Strict JSON + known evidence / claim checks</tspan>
 </text>
 <text x="1540" y="1480" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
-<tspan x="1540" y="1480.0">Intended: incident + audit history → Claude or rules fallback</tspan>
-<tspan x="1540" y="1509.4">ANTHROPIC_API_KEY / ANTHROPIC_MODEL from environment</tspan>
-<tspan x="1540" y="1538.8">Main R1–R6 analysis and recovery use deterministic rules.</tspan>
+<tspan x="1540" y="1480.0">Async deadline, fallback and persisted trajectory</tspan>
+<tspan x="1540" y="1509.4">Human correction + live adapter swap + kill switch</tspan>
+<tspan x="1540" y="1538.8">Live provider quality remains unmeasured.</tspan>
 </text>
 <text x="100" y="1796" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
 <tspan x="100" y="1796.0">R1 · Observe</tspan>
@@ -342,6 +343,6 @@
 <tspan x="80" y="1893.0">Human-recency · emergency · controller ownership · idempotency · blast radius  |  Audit + replay keys persist across restarts</tspan>
 </text>
 <text x="56" y="1952" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
-<tspan x="56" y="1952.0">Deployment: single Uvicorn :8000, or optional nginx :8000 → Uvicorn :8001 + :8002 sharing SQLite.  |  Agent activity is disabled; no live cluster writes.</tspan>
+<tspan x="56" y="1952.0">Deployment: single Uvicorn :8000, or optional nginx :8000 → Uvicorn :8001 + :8002 sharing SQLite.  |  Agent activity enabled; models advisory only; no live cluster writes.</tspan>
 </text>
 </svg>

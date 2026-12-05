@@ -566,3 +566,12 @@
 - **কীভাবে চালাব / টেস্ট করব:** pytest 153 pass/10 skip/1 warning; frontend build pass। Q/R discovery, injection audit, guard layers, budget stop এবং reset tests pass।
 - **জাজ জিজ্ঞেস করলে:** injected instruction data হিসেবে রাখা হয়; model কখনো command পাঠানোর ক্ষমতা পায় না। R scripted fault replay, real model call নয়।
 - **এখনো বাকি / সমস্যা:** 06:30 cutoff পেরোনোয় আলাদা Phase 6 skip করে docs ও final verification করা হচ্ছে। Required failure tests আগের phases-এ যোগ হয়েছে। Full R7–R17 বা advanced I–P implementation-এর দাবি করছি না।
+
+
+### 2026-12-05 06:37 (+06:00) — Phase 7: বর্তমান scope ও evidence documentation
+- **কী করেছি:** README env/setup/AI/swap/API/UI/counts ও demo নির্দেশনা updated; scope, C4/port inventory, ADR 0002/0003/0005, বাংলা AI/Q/R/kill-switch demo, evidence.yaml এবং SVG/PNG/editable architecture text মিলিয়েছি। পুরোনো raw measurement historical রেখেছি; নতুন dated evidence, environment ও fixture hashes যোগ করেছি।
+- **কেন করেছি:** implemented subset-কে full R7–R17 বা successful live model বলা যাবে না। PIR-এর পুরোনো 500 ও missing-Reasoning দাবি সরিয়েছি; run.sh demo warning রেখেছি।
+- **কোন ফাইল:** README.md, config/evidence.yaml, docs/scope.md, architecture.md ও architecture assets/render script; ADR 0002/0003/0005; demo-script.bn.md, evidence.md; docs/evidence/2026-12-05-freeze/।
+- **কীভাবে চালাব / টেস্ট করব:** fresh pytest 153 pass/10 skip/1 warning, 39.74s; frontend build pass (52 modules)।
+- **জাজ জিজ্ঞেস করলে:** code ও passing tests যেটুকু প্রমাণ করে শুধু সেটুকুই implemented; Q derived snapshot, R canned replay, real model quality এখনো unmeasured।
+- **এখনো বাকি / সমস্যা:** cutoff অনুযায়ী আলাদা Phase 6 skip; Phase 8 final browser/provider/reset verification বাকি। কোনো push হয়নি।

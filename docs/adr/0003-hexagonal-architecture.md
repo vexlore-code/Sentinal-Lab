@@ -21,12 +21,13 @@ The actual protocols are:
 | `IncidentUnitOfWork` | `backend/ports/incident.py` | `SQLiteTransaction` |
 | `Remediation` | `backend/ports/incident.py` | `SimulatedCluster` |
 | `Clock` | `backend/ports/incident.py` | `SystemClock` |
+| `Reasoning` | `backend/core/ports/reasoning.py` | Rules, Claude, local Ollama and fault adapters |
 
 These are structural Python protocols, not framework containers or separate services. The existing core often accepts collaborators without explicit protocol annotations.
 
-Other adapter modules present are `config_loader`, `attribution_loader`, `recovery_loader`, `scenario_analysis`, `gitops_adapter`, and `telemetry`. Config loaders parse YAML into core data structures. The Git-history function and telemetry module have no corresponding declared `ChangeEvent` or telemetry query protocol. The PIR SDK call currently lives directly in the API route, not behind a `Reasoning` adapter.
+Other adapter modules present are `config_loader`, `attribution_loader`, `recovery_loader`, `scenario_analysis`, `gitops_adapter`, and `telemetry`. Config loaders parse YAML into core data structures. The Git-history function and telemetry module have no corresponding declared `ChangeEvent` or telemetry query protocol. Analysis/PIR SDK calls now live behind the pure Reasoning port; API routes call the bounded runtime. Reasoning input/validation/runtime and opt-in demo converters are additional adapters.
 
-`MetricsQuery`, `LogQuery`, `TraceQuery`, `ChangeEvent`, `Reasoning`, `Notification`, and a declared `IncidentCommand` port are missing. Live telemetry, model, fault-replay, notification, and Git PR adapters are not implemented. Adapter selection by configuration is not established.
+`MetricsQuery`, `LogQuery`, `TraceQuery`, `ChangeEvent`, `Notification`, and a declared `IncidentCommand` port are missing. Live telemetry, notification and Git PR adapters are absent. Reasoning alone supports a live configuration/API swap, with offline rules/fault tests; hosted/local provider results are not yet measured.
 
 ## Alternatives considered
 

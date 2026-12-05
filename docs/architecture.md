@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes source commit `35f6aca94f2765e9167ed096ef339115e15ec400`, measured on 5 December 2026. Documentation commits do not change the application. Solid relationships below describe implemented paths. Anything marked **planned** or **optional** is not a measured live integration.
+This document describes functional source commit `8326422`, 5 December 2026. The old `35f6aca` measurements are historical; current evidence is in `docs/evidence/2026-12-05-freeze/`. Documentation commits do not change the application. Solid relationships below describe implemented paths. Anything marked **planned** or **optional** is not a measured live integration.
 
 ## C4 context: people and external systems
 
@@ -13,15 +13,16 @@ C4Context
     System_Ext(pack, "Organisers' problem pack", "Corrected requests, metrics, logs, spans, configuration revisions, and context")
     System_Ext(git, "Local Git history", "Commits touching config/; read-only change events")
     System_Ext(monitor, "Prometheus and Grafana - optional", "Provisioning supplied; running stack not measured")
-    System_Ext(model, "Claude / Ollama - planned reasoning", "Reasoning port absent; current Claude PIR route blocked before model invocation")
+    System_Ext(model, "Claude / Ollama - optional reasoning", "Validated advisory analysis and PIR; live provider result not yet measured")
     Rel(oncall, app, "Inspects evidence and requests operations", "Browser / HTTP")
     Rel(approver, app, "Approves, rejects, and closes", "Browser / HTTP")
     Rel(app, pack, "Reads corrected scenarios A-H", "Local JSON")
     Rel(app, git, "Reads config change history", "git log")
     Rel(monitor, app, "Optional metrics scraping", "HTTP /metrics")
+    Rel(app, model, "Optional bounded advisory requests; rules fallback", "Async provider adapter")
 ```
 
-The two people may be the same demo operator. There is no identity provider or enforced separation of duties. Kolapata Pay's live mesh is represented by supplied data, not connected as a production system. The planned model node has no active relationship because no successful call is demonstrated.
+The two people may be the same demo operator. There is no identity provider or enforced separation of duties. Kolapata Pay's live mesh is represented by supplied data, not connected as a production system. The provider call path is implemented, but external-model availability/quality is not established by the offline tests. The model has no remediation capability.
 
 ## C4 containers: runtime and storage
 
@@ -32,15 +33,16 @@ C4Container
     Container_Boundary(project, "Sentinal-Lab local checkout") {
         Container(ui, "React dashboard", "React, JavaScript, Tailwind", "Browser UI; local theme and session execution keys")
         Container(vite, "Vite development server", "Node.js, port 5173", "Serves frontend; proxies /api and strips prefix")
-        Container(api, "FastAPI API", "Python, Uvicorn", "Routes, validation, analysis composition, in-process domain core and adapters")
+        Container(api, "FastAPI API", "Python, Uvicorn", "Routes, validation, domain core, Reasoning port and rules/Claude/local/fault adapters; in-process timeout/circuit breaker")
         Container(cli, "CLI", "python -m backend.cli", "Calls SLI and attribution modules without HTTP")
-        ContainerDb(db, "Demo store", "SQLite file", "Incidents, actions, history, execution keys, simulated cluster values")
-        ContainerDb(fixtures, "Corrected fixture files", "Local JSON", "problem/fixtures/corrected; A-H")
+        ContainerDb(db, "Demo store", "SQLite file", "Incidents, history, execution keys, simulated values, reasoning analyses and global agent settings")
+        ContainerDb(fixtures, "Corrected fixture files", "Local JSON", "Corrected A-H; opt-in Q advanced snapshot and R canned faults")
         ContainerDb(config, "Policy and evidence files", "Local YAML", "slo.yaml, attribution.yaml, agent.yaml, evidence.yaml")
         Container(console, "Trace output", "Process stdout", "Manual per-request OpenTelemetry spans")
     }
     Container_Ext(prom, "Prometheus - optional", "Separate local service", "Supplied scrape config; not started by this task")
     Container_Ext(grafana, "Grafana - optional", "Separate local service", "Supplied datasource and dashboard")
+    Container_Ext(llm, "Claude / Ollama - optional", "Provider API", "Advisory JSON through Reasoning; no writes")
     Rel(operator, ui, "Investigates and records human decisions")
     Rel(ui, vite, "Requests JSON", "HTTP /api/*")
     Rel(vite, api, "Forwards requests without /api", "HTTP localhost:8000")
@@ -50,6 +52,7 @@ C4Container
     Rel(cli, fixtures, "Loads scenario data")
     Rel(cli, config, "Loads SLO and attribution policy")
     Rel(api, console, "Exports request spans")
+    Rel(api, llm, "Reasoning adapters: bounded asynchronous analysis/PIR; validated output or rules fallback", "HTTP")
     Rel(prom, api, "Optional 5-second scrape", "HTTP /metrics")
     Rel(grafana, prom, "Optional dashboard queries", "HTTP")
 ```
@@ -81,7 +84,9 @@ flowchart TB
     CLOCK["SystemClock: UTC"]
     GIT["gitops_adapter.config_change_events"]
     TEL["telemetry: registry and console tracer"]
-    FUTURE["PLANNED: Reasoning port + Claude, Ollama, rules and fault adapters"]
+    REASON["Reasoning port: backend/core/ports/reasoning.py"]
+    RUN["ReasoningRuntime: bounds, validation, persistence"]
+    RAD["Rules / Claude / local Ollama / fault adapters"]
     API --> SA
     API --> IS
     CLI --> R1
@@ -103,7 +108,11 @@ flowchart TB
     SIM -->|same transaction| SQLITE
     API --> GIT
     API --> TEL
-    FUTURE -.->|future validated candidate input; not wired| R2
+    API --> RUN
+    RUN --> REASON
+    REASON --> RAD
+    RUN --> SQLITE
+    R2 -->|authoritative claims and cited records| RUN
 ```
 
 Arrows express calls or collaboration, not imports into the core. The core receives loaded fixtures/configuration and collaborator objects. It does not import fixture/YAML/SQLite adapters. Protocols are structural contracts; several collaborators are accepted without explicit type annotations.
@@ -117,6 +126,7 @@ Arrows express calls or collaboration, not imports into the core. The core recei
 | `IncidentUnitOfWork` | `backend/ports/incident.py` | `SQLiteTransaction`, including savepoints, execution keys, audit, and simulated field operations |
 | `Remediation` | `backend/ports/incident.py` | `SimulatedCluster` in `simulated_cluster.py` |
 | `Clock` | `backend/ports/incident.py` | `SystemClock` in `clock.py` |
+| `Reasoning` | `backend/core/ports/reasoning.py` | RulesReasoning, ClaudeReasoning, LocalReasoning, FaultReasoning |
 
 ### Adapter modules actually present
 
@@ -133,7 +143,7 @@ Arrows express calls or collaboration, not imports into the core. The core recei
 | `gitops_adapter.py` | Read configuration Git history; no PR creation or controller integration. |
 | `telemetry.py` | Create Prometheus metrics and an OpenTelemetry console tracer. |
 
-The required Section 19 ports `MetricsQuery`, `LogQuery`, `TraceQuery`, `ChangeEvent`, `Reasoning`, `Notification`, and `IncidentCommand` are not declared. There is no live telemetry query adapter, model/fault adapter, Git PR adapter, or configuration-only adapter swap. Existing history is not a complete event-sourcing rebuild or agent trajectory system. See [ADR 0003](adr/0003-hexagonal-architecture.md).
+The required Section 19 ports `MetricsQuery`, `LogQuery`, `TraceQuery`, `ChangeEvent`, `Notification`, and `IncidentCommand` are not declared. The Reasoning adapter alone can be swapped live through persisted `/agent/settings`. Live telemetry query adapters and Git PR adapters are absent; other ports cannot be swapped by configuration. Existing history is not a complete event-sourcing rebuild or agent trajectory system. See [ADR 0003](adr/0003-hexagonal-architecture.md).
 
 ## Scenario A: one recovery interaction
 
@@ -188,9 +198,13 @@ Verification uses the configured simulated baseline and mechanism validity, not 
 
 ## Optional paths and boundaries
 
-- The PIR route directly imports the Anthropic SDK. It is not behind a reasoning adapter and currently fails on the history format before a model call or fallback.
+- Analysis and PIR use the pure Reasoning port through provider adapters. Async deadlines, bounded retries, a circuit breaker, schema/claim validation and rules fallback are implemented. Analyses and input digests persist; no API key enters input/output or history. PIR artifacts are separate from legacy incident history.
+- Dashboard supports audited analysis/attribution review and original evidence dialogs. Agent activity exposes live adapter selection, execution autonomy gates, the persistent global kill switch and advisory trajectories. Q flags injection sources; R stops repeated action-shaped fault output. These are minimum controls, not a complete autonomous agent.
+- Q converts only the final five minutes of supplied counters/OTLP to a labelled snapshot. R explicitly reuses baseline telemetry for the canned fault suite. Legacy discovery/reset response fields remain A-H; opt-in/extended fields expose Q/R.
 - Prometheus HTTP metrics are process-local. Incident/SLO gauges refresh during `/platform/status`. Action outcome counters remain zero. No complete per-stage trace, self-SLO, or dead-man's switch is implemented.
 - Grafana and Prometheus provisioning files exist; an external running stack and its failover were not measured.
-- Frontend requests use fetch and explicit reloads, not an event bus or streaming worker updates.
+- Frontend requests use fetch and explicit reloads, not an event bus or streaming worker updates. The advisory runner remains inside the API process; it is not the separate R17 worker.
 
 See [scope](scope.md), [evidence](evidence.md), and the [five ADRs](adr/0001-gitops-ownership.md). Existing [SVG](architecture/project-architecture.svg), [PNG](architecture/project-architecture.png), and [Excalidraw](architecture/project-architecture.excalidraw) assets remain available; the Mermaid views and inventory above provide the more precise implementation boundary.
+
+New adapter modules: `reasoning_input` builds a size-bounded quoted bundle; `reasoning_validation` is the Pydantic/claim boundary; `reasoning_runtime` selects adapters, enforces deadlines/circuit limits and persists metadata; `rules_reasoning` and `provider_reasoning` implement the port; `demo_scenarios` normalizes opt-in Q/R. A model cannot access IncidentService or execute a command. The code checks structured claims and known references; free-text factual correctness is not fully provable by those checks.

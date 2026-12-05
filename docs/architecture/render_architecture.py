@@ -73,7 +73,7 @@ class Diagram:
         svg = [
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="title description">',
             '<title id="title">Sentinal-Lab: current project architecture</title>',
-            '<desc id="description">React and the Vite proxy call FastAPI, which composes fixture and YAML adapters, the R1 to R6 domain core, SQLite persistence, a simulated cluster, and a clock. Optional nginx, Prometheus, and Grafana are distinguished with dashed outlines. Console tracing and Git history are implemented. The optional PIR path is blocked by a history-format mismatch. The lower strip describes the human-supervised recovery lifecycle.</desc>',
+            '<desc id="description">React and the Vite proxy call FastAPI, which composes fixture and YAML adapters, the R1 to R6 domain core, SQLite persistence, a simulated cluster, and a clock. Optional nginx, Prometheus, and Grafana are distinguished with dashed outlines. Console tracing and Git history are implemented. Advisory Reasoning supports rules, Claude, local and fault adapters with validated fallback; live provider quality is unmeasured. The lower strip describes the human-supervised recovery lifecycle.</desc>',
             '<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke"/></marker></defs>',
             f'<rect width="{WIDTH}" height="{HEIGHT}" fill="#ffffff"/>',
         ]
@@ -130,25 +130,25 @@ def architecture():
     d.text(56, 35, "Sentinal-Lab", 48, bold=True, width=850)
     d.text(56, 96, "CHA-BAGAN Ops AI  /  Current project architecture", 26, MUTED, width=1200)
     d.text(1820, 52, "CODE-BASED VIEW", 20, TEAL, bold=True, width=500)
-    d.text(1820, 88, "Corrected scenarios A–H · 5 Dec 2026", 21, MUTED, width=540)
+    d.text(1820, 88, "A–H + Q/R · 5 Dec 2026", 21, MUTED, width=540)
     d.arrow([(58, 156), (114, 156)], TEAL)
     d.text(130, 140, "Implemented call / data flow", 21, MUTED, width=400)
     d.rect(555, 141, 48, 28, fill="#fff9ed", stroke=AMBER, dashed=True)
     d.text(618, 140, "Optional service or deployment", 21, MUTED, width=450)
     d.rect(1115, 141, 48, 28, fill="#fff1f1", stroke=RED, dashed=True)
-    d.text(1178, 140, "Known blocked feature", 21, MUTED, width=450)
+    d.text(1178, 140, "Live provider unmeasured", 21, MUTED, width=450)
     d.text(1810, 140, "Recovery effects are simulated", 21, TEAL, bold=True, width=510)
 
     # Containers are always behind connectors and nodes.
     d.panel(56, 200, 2288, 350, "01", "Interface & HTTP", "Browser requests /api/*; Vite removes the prefix before forwarding to the API.")
     d.panel(56, 590, 2288, 620, "02", "Analysis, policy & recovery", "FastAPI composes adapters and calls the domain; the core has no FastAPI, SQLite, YAML, or LLM dependency.")
     d.panel(56, 1250, 1400, 390, "03", "Platform visibility", "Available API instrumentation, plus optional separately installed services.")
-    d.panel(1496, 1250, 848, 390, "04", "Optional AI review", "Implemented route with a known integration failure.")
+    d.panel(1496, 1250, 848, 390, "04", "Advisory reasoning", "Validated analysis/PIR; rules retain decision authority.")
     d.panel(56, 1680, 2288, 250, "05", "Human-supervised incident lifecycle", "Protected writes require approval; failed verification can escalate instead of closing.")
 
     # Interface.
     d.card(80, 295, 240, 215, "Operator", "Select scenario\nInspect evidence\nApprove / reject\nVerify / close", fill="#eef7f7", accent=TEAL, size=21)
-    d.card(360, 295, 520, 215, "React dashboard · :5173", "Dashboard · incidents · service map\nSLO / budgets · evidence explorer\nRemediation · audit history\nFetch client + useResource", accent=BLUE, size=22)
+    d.card(360, 295, 520, 215, "React dashboard · :5173", "Dashboard · incidents · service map\nSLO / budgets · evidence explorer\nRemediation · audit · Agent activity\nFetch client + useResource", accent=BLUE, size=22)
     d.card(920, 295, 520, 215, "Vite development proxy", "/api/* → localhost:8000/*\nJSON GET + POST requests\nSession storage: execution keys\nLocal storage: theme preference", accent=BLUE, size=22)
     d.card(1480, 295, 840, 215, "FastAPI composition root · backend/api/main.py", "Analysis routes: /scenarios/* · /config/slo\nWorkflow: /incidents/* · /demo/reset\nPlatform: /health · /platform/status · /metrics\nValidation · serialization · error handling · telemetry", accent=TEAL, size=22)
     for start, end in [(320, 360), (880, 920), (1440, 1480)]:
@@ -159,7 +159,7 @@ def architecture():
     # Core, inputs, and adapter boundaries.
     d.rect(80, 700, 530, 470, fill="#edf3fa", stroke="#cad8e9")
     d.text(104, 718, "INPUT ADAPTERS", 23, BLUE, bold=True, width=480)
-    d.card(104, 770, 482, 130, "Corrected fixture repository", "problem/fixtures/corrected/ · A–H\nRequests · metrics · logs · spans\nConfig revisions + context", size=20)
+    d.card(104, 770, 482, 145, "Corrected fixture repository", "Corrected A–H; opt-in Q/R\nRequests + quoted telemetry\nDerived Q snapshot; R fault replay", size=20)
     d.card(104, 930, 482, 145, "YAML configuration loaders", "config/slo.yaml · attribution.yaml\nagent.yaml · evidence.yaml\nObjectives · guards · recovery policy", size=20)
     d.text(104, 1092, "CLI → same SLI / attribution modules\npython -m backend.cli all", 19, BLUE, width=482)
 
@@ -173,13 +173,13 @@ def architecture():
     d.arrow([(1324, 855), (1354, 855)], TEAL)
     d.arrow([(586, 1010), (714, 1010)], BLUE)
     d.card(714, 970, 610, 165, "R4–R6 · IncidentService + lifecycle", "Ordered plan → guards → human decision\nIdempotent execute → verify → human close\nHold / refuse / escalate + audit every step", accent=TEAL, size=22)
-    d.card(1354, 970, 312, 165, "Ports · backend/ports/", "FixtureRepository\nAuditStore + unit of work\nRemediation · Clock", accent=TEAL, size=20)
+    d.card(1354, 970, 312, 165, "Pure ports", "FixtureRepository\nAuditStore + unit of work\nRemediation · Clock\nReasoning (core/ports)", accent=TEAL, size=20)
     d.arrow([(1510, 920), (1510, 945), (1018, 945), (1018, 970)], TEAL)
     d.arrow([(1324, 1050), (1354, 1050)], TEAL)
 
     d.rect(1760, 700, 560, 470, fill="#f5f1e9", stroke="#ddd2bd")
     d.text(1784, 718, "RUNTIME ADAPTERS", 23, AMBER, bold=True, width=500)
-    d.card(1784, 770, 512, 155, "SQLiteStore · demo.db", "backend/data/demo.db\nincidents · actions · history\nexecutions · simulated_cluster", accent=AMBER, size=21)
+    d.card(1784, 770, 512, 155, "SQLiteStore · demo.db", "backend/data/demo.db\nincidents · audit · execution keys\nsimulated values · analyses · settings", accent=AMBER, size=21)
     d.card(1784, 955, 512, 105, "SimulatedCluster", "Apply / undo / observe via SQLite tx", accent=AMBER, size=21)
     d.card(1784, 1090, 512, 65, "SystemClock · UTC audit timestamps", "", accent=AMBER, size=20)
     d.arrow([(1666, 1050), (1730, 1050), (1730, 845), (1784, 845)], AMBER)
@@ -195,12 +195,12 @@ def architecture():
     d.arrow([(1010, 1400), (940, 1400)], AMBER, dashed=True)
     d.card(550, 1490, 390, 105, "Console trace exporter", "Local spans; no OTLP collector", accent=BLUE, size=20)
     d.arrow([(500, 1540), (550, 1540)], BLUE)
-    d.card(1010, 1490, 420, 105, "Evidence + Git history", "/evidence/rules → evidence.yaml\n/gitops/changes → git log config/", accent=BLUE, size=20)
+    d.card(1010, 1490, 420, 120, "Evidence + Git history", "/evidence/rules → evidence.yaml\n/gitops/changes → git log config/", accent=BLUE, size=20)
 
     d.rect(1520, 1345, 800, 250, fill="#fff3f2", stroke=RED, dashed=True)
-    d.text(1540, 1362, "PIR endpoint · currently blocked", 25, RED, bold=True, width=750)
-    d.text(1540, 1406, "POST /incidents/{id}/post-incident-review\nHistory list / object mismatch → HTTP 500", 22, RED, width=750)
-    d.text(1540, 1480, "Intended: incident + audit history → Claude or rules fallback\nANTHROPIC_API_KEY / ANTHROPIC_MODEL from environment\nMain R1–R6 analysis and recovery use deterministic rules.", 21, MUTED, width=750)
+    d.text(1540, 1362, "Advisory analysis and PIR", 25, RED, bold=True, width=750)
+    d.text(1540, 1406, "Reasoning port → rules / Claude / local / fault\nStrict JSON + known evidence / claim checks", 22, RED, width=750)
+    d.text(1540, 1480, "Async deadline, fallback and persisted trajectory\nHuman correction + live adapter swap + kill switch\nLive provider quality remains unmeasured.", 21, MUTED, width=750)
 
     # Workflow is descriptive, not a separate automatic agent loop.
     steps = [
@@ -217,7 +217,7 @@ def architecture():
         if index < len(steps)-1:
             d.arrow([(x+344, 1830), (x+374, 1830)], TEAL)
     d.text(80, 1893, "Human-recency · emergency · controller ownership · idempotency · blast radius  |  Audit + replay keys persist across restarts", 20, MUTED, width=2250)
-    d.text(56, 1952, "Deployment: single Uvicorn :8000, or optional nginx :8000 → Uvicorn :8001 + :8002 sharing SQLite.  |  Agent activity is disabled; no live cluster writes.", 20, MUTED, width=2290)
+    d.text(56, 1952, "Deployment: single Uvicorn :8000, or optional nginx :8000 → Uvicorn :8001 + :8002 sharing SQLite.  |  Agent activity enabled; models advisory only; no live cluster writes.", 20, MUTED, width=2290)
     return d
 
 

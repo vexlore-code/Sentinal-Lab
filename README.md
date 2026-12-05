@@ -2,7 +2,7 @@
 
 ## What this is
 
-CHA-BAGAN OPS AI is an incident commander for Kolapata Pay's service mesh. This repository implements the R1–R6 workflow end to end with corrected fixture data, a React interface, and persistent SQLite records. Recovery and post-action verification use a simulated cluster. Advanced requirements R7–R17 are incomplete, and the current application does not demonstrate a working LLM contribution; see [scope](docs/scope.md) and [evidence](docs/evidence.md).
+CHA-BAGAN OPS AI is an incident commander for Kolapata Pay's service mesh. This repository implements the R1–R6 workflow end to end with corrected fixture data, a React interface, and persistent SQLite records. Recovery and post-action verification use a simulated cluster. Advisory Reasoning adapters, human corrections, original evidence dialogs, agent controls and opt-in Q/R demonstrations are implemented. Full R7–R17 remain incomplete; live LLM output has not yet been verified; see [scope](docs/scope.md) and [evidence](docs/evidence.md).
 
 ## Quick start
 
@@ -19,11 +19,13 @@ python --version
 node -v
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt httpx
+python -m pip install -r requirements.txt
+# Preserve an existing .env; the template contains no credential.
+test -f .env || cp .env.example .env
 python -m uvicorn backend.api.main:app --reload --port 8000
 ```
 
-`httpx` is required by FastAPI's TestClient but is missing from `requirements.txt`. Python requirements are unpinned. The [recorded dependency versions](docs/evidence/2026-12-05/python-dependencies.txt) describe the environment actually tested.
+The backend loads `.env` at startup without overriding exported process variables. Add a hosted credential only to the ignored `.env`, never to source or Git. Python requirements are unpinned; the current TestClient uses the installed HTTP client dependency. The [recorded dependency versions](docs/evidence/2026-12-05/python-dependencies.txt) describe the environment actually tested.
 
 **Terminal 2 — interface:**
 
@@ -37,7 +39,7 @@ Open **<http://localhost:5173/?scenario=A>**. The health check is <http://localh
 
 The browser calls `/api/*`. Vite proxies to `http://localhost:8000` and removes `/api`. A production web server must provide that routing; Vite's development proxy is not included in `frontend/dist/`.
 
-The optional `bash run.sh` launcher stops processes on ports 8000, 8001, 8002, and 5173. Its dependency list omits telemetry packages, so install the full requirements first. It uses nginx with two API instances if nginx is installed, otherwise one API instance. That configuration alone does not establish R17 failover compliance.
+The optional `bash run.sh` launcher stops processes on ports 8000, 8001, 8002, and 5173. It now installs `requirements.txt`, but its broad port-killing and global nginx-stop behavior remains. **Do not use this launcher for the demo; use the two terminals above.** It uses nginx with two API instances if nginx is installed, otherwise one API instance. That configuration alone does not establish R17 failover compliance.
 
 ## Configuration
 
@@ -47,7 +49,7 @@ The optional `bash run.sh` launcher stops processes on ports 8000, 8001, 8002, a
 | [`config/attribution.yaml`](config/attribution.yaml) | `failure_modes`, `mechanisms`, and `fallback_metrics` map response evidence to mechanisms, fields, and candidate revisions. Read during analysis. |
 | [`config/agent.yaml`](config/agent.yaml) | `storage.sqlite_path`; `impact` metric names and severity threshold; `recovery_ladder` rank, reversibility, idempotency and approval fields; `safety` hold, emergency pattern, suspicious history, scope limits and `approval_roles`; `verification` attempt limit, stable baseline, and mechanism-validity rules. Loaded at API startup. |
 | [`config/evidence.yaml`](config/evidence.yaml) | `environment`, `workload`, and `test_results` are served by `GET /evidence/rules`. These are historical claims, not fresh measurements. Use [docs/evidence.md](docs/evidence.md) for this run. |
-| [`.env.example`](.env.example) | Empty placeholders for the two application-read environment variables: `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`. The API does not automatically load dotenv files. |
+| [`.env.example`](.env.example) | Safe defaults for `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `REASONING_ADAPTER`, `OLLAMA_URL`, `OLLAMA_MODEL`, `AI_TIMEOUT_SECONDS`, `AI_MAX_RETRIES`. Startup loads `.env` with python-dotenv; no real key is committed. |
 
 The `safety` and `timezone` blocks in `slo.yaml` are not parsed by `SLOConfig`. Current guard policy comes from `agent.yaml`, and controller/human context comes from fixtures. The UI displays audit time in `Asia/Dhaka`. Setting `budgeting_method: timeslices` changes a label, but the budget calculation still uses the occurrence formula; full R8 timeslice evaluation is not implemented.
 
@@ -108,11 +110,37 @@ The [architecture document](docs/architecture.md) contains C4 context/container 
 
 ## AI approach
 
-The incident core is deterministic by design today. No working LLM adapter is wired into attribution, planning, execution, or verification. A **`Reasoning` port and Claude, Ollama, rules, and fault adapters are proposed; the port itself is not yet defined**. See [ADR 0005](docs/adr/0005-rules-first-llm-second.md).
+The pure `Reasoning` interface is in `backend/core/ports/reasoning.py`. Adapters are deterministic rules, hosted Claude, local Ollama and supplied fault replay. `ReasoningRuntime` runs provider calls asynchronously (Ollama HTTP runs in a thread), enforces a total timeout/retry limit and a small circuit breaker, validates output, then persists analysis metadata and audit events. It does not expose an execution tool to a model.
 
-The API contains an optional Claude PIR call and a rules-based fallback. However, `POST /incidents/{id}/post-incident-review` returns **HTTP 500** because it expects a history object while the service returns a list. That error occurs before the model call or fallback. No successful LLM invocation was measured. Configuring a key alone does not resolve it, and the statement's substantive AI contribution is still a gap.
+Input includes the rule attribution and candidates, quoted configuration diffs/messages/authors/timestamps, cited original metrics/logs/spans, impact, severity and any operator intent correction. Inputs are size-limited; untrusted instructions are flagged and quoted as data. Output contains a 3–5 sentence narrative, change intent/reason, log interpretation, owner assessment, unknowns, one operator question and evidence IDs. Structured cause/owner claims must agree with the rules; unsupported IDs, fields, objects, commits, tool requests and autonomy changes are rejected. Natural-language correctness is not independently calibrated.
 
-The code reads `ANTHROPIC_API_KEY` and optional `ANTHROPIC_MODEL` from process environment variables. An unset model uses the code default `claude-sonnet-4-5`; an empty exported model is not the same as unset. No model availability or live API result is claimed.
+Rules and the existing safety chain decide whether any action may run. AI is advisory; approval, ownership, replay checks and human closure cannot be weakened by a model. An observed offline limitation is that the fault adapter supplies malformed or unsafe output: it is rejected, audited and replaced with a rules explanation. Repeated action-shaped plans exceed the configured budget and stop/escalate the replay. A hosted/local model is implemented but **a successful live provider result is not yet measured**.
+
+### Environment and live adapter switch
+
+Copy `.env.example` to `.env` only if the latter does not exist. Enter a Claude key in the ignored `ANTHROPIC_API_KEY` field, or use an already running Ollama server. Restart the API after editing environment values. Never paste the credential into a URL, command history, screenshot or committed file.
+
+| Variable | Default / purpose |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Empty; optional hosted credential. Rules work without it. |
+| `ANTHROPIC_MODEL` | `claude-sonnet-4-5` |
+| `REASONING_ADAPTER` | `rules`; `claude`, `local`, `fault` also supported |
+| `OLLAMA_URL` | `http://localhost:11434` |
+| `OLLAMA_MODEL` | `llama3.2`; must already be installed locally |
+| `AI_TIMEOUT_SECONDS` | `20`; total provider deadline |
+| `AI_MAX_RETRIES` | `1`; additional attempts inside that deadline |
+
+Open **Agent activity**, enter your name/role, choose the adapter/model and press **Apply settings**. This swaps the Reasoning adapter without restarting. Settings persist in SQLite and take precedence over startup defaults once saved. The API equivalent is `POST /agent/settings` with an adapter; `GET /agent/settings` returns public configuration only. Q uses the selected adapter; R always uses the configured fault replay.
+
+Dashboard **AI analysis** shows AI/Rules fallback/Rejected/Unavailable, the explanation, unknowns and source-record links. **Accept/Correct analysis** records intent and a rationale; **Confirm/Correct attribution** selects an evidenced candidate and rebuilds the plan with fresh action IDs and approval. Unknown targets and post-execution attribution edits are refused. There is no production identity provider.
+
+**L0/L1** refuse execution, **L2** requires named approval for every action, **L3** permits existing safe actions while preserving every safety guard. Default L3 preserves the original manually triggered baseline demo; there is no autonomous write loop. The global kill switch forces effective L0 and records refused execute calls. The trajectory contains stored advisory steps, not a full autonomous agent trace. Reset preserves these global controls, so turn the switch off and choose Rules/L3 before a fresh baseline demonstration.
+
+Post-incident reviews use the same adapters and validation with real attribution/impact/history. A button appears on resolved/escalated incidents. PIR artifacts are persisted separately; for compatibility a PIR request does not append to the original incident-history endpoint. History included in a provider request is bounded.
+
+### Q and R
+
+The browser requests `/scenarios?include_extensions=true`, adding Q and R. Legacy `/scenarios` still returns A–H. Q uses a labelled final-five-minute snapshot derived from the supplied advanced counters and original OTLP records; this is **not** full R7/R8 ingestion. Injected log/revision text is retained and flagged while normal attribution remains. R uses the supplied fault outputs on baseline telemetry; no real model or cluster write occurs. Use **Run analysis** to advance the bounded replay; after its repeated-plan budget stops, further requests return the stopped result until a fresh demo incident is seeded.
 
 ## Testing
 
@@ -126,7 +154,7 @@ npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
 
-The current run produced **116 passed, 10 skipped, 1,281 deprecation warnings**. Skips cover expected values absent from acceptance data, not completed advanced tests. Frontend build passed; lint completed with nine existing warnings. Full results and dependency versions are in [Rules of evidence](docs/evidence.md).
+The current run produced **153 passed, 10 skipped, one dependency deprecation warning**. Skips cover expected values absent from acceptance data, not completed advanced tests. Frontend build passed; lint completed with nine existing warnings. Historical and current results are separated in [Rules of evidence](docs/evidence.md) and [freeze evidence](docs/evidence/2026-12-05-freeze/results.md).
 
 With a backend running, the smoke script performs a reset, tests A/F/G/H, and resets again:
 
@@ -148,13 +176,19 @@ Use only a demo store you intend to clear. The recorded run used port **18080** 
 | Verification and closure | `POST /incidents/{id}/verify`; `POST /incidents/{id}/close` with `{actor, role, note}` |
 | Reset | `POST /demo/reset` |
 | Platform | `GET /platform/status`, `/metrics`, `/evidence/rules`, `/gitops/changes?limit=20` |
-| PIR, currently failing | `POST /incidents/{id}/post-incident-review` |
+| Advisory analysis | `GET /scenarios/{id}/analysis` (`?refresh=true` for a new step) |
+| Live settings | `GET`, `POST /agent/settings` |
+| Human analysis review | `POST /incidents/{id}/analysis/accept`, `/analysis/correct` |
+| Human attribution review | `POST /incidents/{id}/attribution/confirm`, `/attribution/correct` |
+| Original evidence | `GET /scenarios/{id}/evidence/{evidence_id}` |
+| Advisory trajectory | `GET /incidents/{id}/trajectory` |
+| PIR | `POST /incidents/{id}/post-incident-review` |
 
 Obtain incident/action IDs from responses. Aliases are `/history/{incident_id}`, `/incidents/{id}/verification`, and `/incidents/{id}/closure`. The last two are POST routes. See the existing [recovery contract](backend/api/RECOVERY_API.md) for field details; use the measured evidence here where older documentation claims conflict.
 
 ## External dependencies
 
-Python requirements are **FastAPI, Uvicorn, PyYAML, Pydantic, Anthropic, pytest, prometheus-client, opentelemetry-api, opentelemetry-sdk, and opentelemetry-instrumentation-fastapi**. SQLite comes from Python's standard library. TestClient additionally needs `httpx`. The instrumentation package is installed, but the application uses manual request middleware rather than automatically instrumenting every domain stage.
+Python requirements are **FastAPI, Uvicorn, PyYAML, Pydantic, Anthropic, pytest, python-dotenv, prometheus-client, opentelemetry-api, opentelemetry-sdk, and opentelemetry-instrumentation-fastapi**. SQLite comes from Python's standard library. Test dependencies are provided by the installed dependency set. The instrumentation package is installed, but the application uses manual request middleware rather than automatically instrumenting every domain stage.
 
 Frontend runtime dependencies are **React and React DOM**. Development dependencies are **Vite, @vitejs/plugin-react, Tailwind CSS, @tailwindcss/vite, oxlint, @types/react, and @types/react-dom**. npm installs the versions recorded in `frontend/package-lock.json`; Python requirements do not pin versions.
 
@@ -171,14 +205,14 @@ nginx, Prometheus, Grafana, and a reachable Claude API are optional for the curr
 
 - All cluster writes and post-action observations are simulated. The configured stable error baseline is not a fresh production measurement.
 - A Git revert PR is recommended, not opened. There is no Git remediation Saga or controller sync verification.
-- The core has several ports and a dependency-boundary test, but Section 19's complete port set, live adapters, transactional outbox, and event-stream rebuild are absent.
+- The core has several ports, including Reasoning, and a dependency-boundary test, but Section 19's complete port set, live adapters, transactional outbox, and event-stream rebuild are absent.
 - R7–R17 are incomplete. The [scope tables](docs/scope.md) show the specific gaps, including advanced scenarios I–R and R17 worker/readiness/failover requirements.
-- No working LLM path, bounded agent, autonomy selector, kill switch, correction-learning loop, or prompt-injection/fault-adapter evaluation is demonstrated.
+- Reasoning adapters, correction reuse, autonomy gates, kill switch and Q/R guards exist with offline tests. Live provider quality, calibration, full autonomous planning, takeover, approval expiry and complete agent budgets are not demonstrated.
 - The recovery UI presents **Retry with backoff** first because the whole ladder is displayed. It is not evidence that retry fixes A; select **rank 5 Roll back** for that demo. A low-tier simulated write does not imply successful verification.
 - Stored incidents do not automatically recompute when SLO policy changes. Read-only analysis and stored incident views can show different snapshots until a fresh demo is seeded.
 - Approval roles are labels supplied by callers; there is no production authentication or two-person separation.
 - Historical `config/evidence.yaml` and progress-log claims include features not proven by this run. Attribution `evidence_quality` is inferred from evidence kind, not independently established provenance.
-- Python dependencies are unpinned. The launcher omits telemetry dependencies. Existing lint/deprecation warnings remain. No fresh browser-interaction or external-stack failover test was performed for this documentation task.
+- Python dependencies are unpinned. The launcher still has unsafe-for-demo process management. Existing lint/deprecation warnings remain. External-stack failover remains unmeasured; see the dated freeze evidence for local browser verification.
 
 ## Documentation
 
