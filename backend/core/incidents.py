@@ -262,6 +262,16 @@ class IncidentService:
             return public_incident(incident)
         return self.command(incident_id, operation, actor, role)
 
+    def stop_reasoning(self, tx, incident, reason):
+        incident["reasoning_stopped"] = {"reason": reason, "at": self.clock.now()}
+        previous = incident["status"]
+        if previous in ("PLANNING", "AWAITING_APPROVAL", "EXECUTING", "VERIFYING"):
+            transition(incident, "ESCALATED")
+            incident["evidence_bundle"] = self.evidence_bundle(incident)
+        self.event(tx, incident, "reasoning_budget_stopped", reason,
+                   before={"status": previous}, after={"status": incident["status"], "reasoning_stopped": incident["reasoning_stopped"]})
+        tx.save(incident)
+
     def review_attribution(self, incident_id, actor, role, note, fixture, attribution, impact,
                            candidate_id=None, object_kind=None, object_name=None, field=None, correct=False):
         def operation(tx, incident):

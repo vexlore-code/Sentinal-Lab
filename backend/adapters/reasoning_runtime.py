@@ -1,6 +1,7 @@
 """Async reasoning composition, output checks, cache, persistence and circuit breaker."""
 
 import asyncio
+import hashlib
 from copy import deepcopy
 import os
 from pathlib import Path
@@ -9,7 +10,7 @@ import time
 from uuid import uuid4
 from backend.core.lifecycle import IncidentError
 from backend.adapters.reasoning_input import analysis_bundle, input_digest
-from backend.adapters.reasoning_validation import validate_output, OutputRejected
+from backend.adapters.reasoning_validation import validate_output, screen_fault_reply, OutputRejected
 from backend.adapters.rules_reasoning import RulesReasoning
 from backend.adapters.provider_reasoning import ClaudeReasoning, LocalReasoning, FaultReasoning
 
@@ -67,10 +68,15 @@ class ReasoningRuntime:
 
     async def run(self, fixture, incident_id, task="analysis", refresh=False):
         settings = self.settings()
+        if fixture.extra.get("reasoning_adapter") in self.models:
+            configured = fixture.extra["reasoning_adapter"]
+            settings = {**settings, "adapter": configured, "model": self.models[configured]}
         with self.incidents.store.transaction() as tx:
             incident = deepcopy(self.incidents._get(tx, incident_id))
             history = tx.events(incident_id) if task == "pir" else []
             prior = tx.analyses(incident_id, task)
+        if prior and prior[-1].get("budget_stopped"):
+            return {**prior[-1], "cached": True}
         bundle = analysis_bundle(fixture, incident, self.incidents.policy, task, history)
         digest = input_digest(bundle)
         cache_key = f"{digest}:{settings['revision']}:{settings['adapter']}:{settings['model']}"
@@ -80,6 +86,8 @@ class ReasoningRuntime:
         requested = settings["adapter"]
         status, reason, layer = "rules" if requested == "rules" else "ai", None, None
         reply = None
+        provider_digest = None
+        repeat_count = 0
         acquired = False
         try:
             with self.lock:
@@ -103,6 +111,9 @@ class ReasoningRuntime:
                         await asyncio.sleep(min(.05 * (i + 1), self.timeout / 10))
 
             reply = await asyncio.wait_for(attempt(), timeout=self.timeout)
+            provider_digest = hashlib.sha256(reply.text.encode()).hexdigest()
+            repeat_count = 1 + sum(r.get("provider_output_digest") == provider_digest for r in prior)
+            screen_fault_reply(reply.text, bundle, self.policy, repeat_count)
             output = validate_output(reply.text, bundle, task)
             with self.lock:
                 self.failures[requested] = 0
@@ -133,12 +144,21 @@ class ReasoningRuntime:
                   "tokens_used": reply.tokens_used if reply else 0,
                   "at": self.incidents.clock.now(), "cache_key": cache_key, "cached": False,
                   "requires_manual_review": status in ("rejected", "unavailable") or output.get("policy_recommendation") == "hold_for_review"}
+        record.update(input_warnings=bundle["injection_findings"], source_note=bundle["source_note"],
+                      provider_output_digest=provider_digest, identical_plan_count=repeat_count, budget_stopped=layer == "budget")
         with self.incidents.store.transaction() as tx:
             current = self.incidents._get(tx, incident_id)
             # Reject stale completions after a correction/reset or an adapter switch.
             if current["_attribution"] != incident["_attribution"] or tx.settings()["revision"] != settings["revision"]:
                 raise IncidentError("ANALYSIS_STALE", "The incident or adapter changed; refresh the analysis.")
             tx.save_analysis(incident_id, task, record)
+            if record["budget_stopped"]:
+                self.incidents.stop_reasoning(tx, current, reason)
+            known_warnings = {w["id"] for r in prior for w in r.get("input_warnings", [])}
+            for warning in record["input_warnings"]:
+                if warning["id"] not in known_warnings:
+                    self.incidents.event(tx, current, "prompt_injection_suspected", warning["handling"],
+                                         after=warning, record_id=warning["id"])
             if task == "analysis":
                 self.incidents.event(tx, current, "analysis_recorded", record["status_label"],
                                      after=record, record_id=record["analysis_id"])

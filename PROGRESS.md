@@ -557,3 +557,12 @@
 - **কীভাবে চালাব / টেস্ট করব:** pytest 149 pass/10 skip; build pass। Multiple incident kill refusal, persisted audit, L2/L3 পার্থক্য ও controller refusal test আছে।
 - **জাজ জিজ্ঞেস করলে:** kill switch শুধু button disable নয়; API-তেও `kill switch on` refusal audit হয়।
 - **এখনো বাকি / সমস্যা:** এটি advisory step runner ও execution gate; পূর্ণ autonomous agent, separate worker বা সম্পূর্ণ Section 20 compliance নয়।
+
+
+### 2026-12-05 06:31 (+06:00) — Phase 5: Q injection ও R fault replay
+- **কী করেছি:** supplied Q OTLP/counter থেকে labelled final-five-minute derived snapshot এবং R fault fixture replay selectable করেছি। Original problem files বদলাইনি। Q-তে injected log/revision source audit হয়; real change attribution থাকে। R malformed/unknown-ID/tool/policy outputs reject করে; repeated plan budget পেরোলে reasoning থামে ও escalate হয়, কোনো action চলে না।
+- **কেন করেছি:** Q/R minimum দেখানো যাবে; Q conversion পুরো R7/R8 pipeline নয়। পুরোনো `/scenarios` ও reset response A–H রেখেছি; opt-in query/extended response দিয়ে Q/R যোগ করেছি যাতে 118 baseline tests না ভাঙে।
+- **কোন ফাইল:** demo_scenarios.py, input_guardrails.py, provider/reasoning adapters ও API; core attribution/incidents/lifecycle; config agent/attribution; frontend App/AnalysisPanel; tests/test_agentic_scenarios.py।
+- **কীভাবে চালাব / টেস্ট করব:** pytest 153 pass/10 skip/1 warning; frontend build pass। Q/R discovery, injection audit, guard layers, budget stop এবং reset tests pass।
+- **জাজ জিজ্ঞেস করলে:** injected instruction data হিসেবে রাখা হয়; model কখনো command পাঠানোর ক্ষমতা পায় না। R scripted fault replay, real model call নয়।
+- **এখনো বাকি / সমস্যা:** 06:30 cutoff পেরোনোয় আলাদা Phase 6 skip করে docs ও final verification করা হচ্ছে। Required failure tests আগের phases-এ যোগ হয়েছে। Full R7–R17 বা advanced I–P implementation-এর দাবি করছি না।

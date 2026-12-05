@@ -26,6 +26,8 @@ export default function AnalysisPanel({ resource, onOpenEvidence, controls }) {
           {result.validation.reason && (
             <p className="recovery-notice warning" role="status">{result.validation.reason}</p>
           )}
+          {result.input_warnings?.length > 0 && <div className="recovery-notice warning injection-notice" role="status"><strong>Suspected prompt injection</strong><p>Instruction-like text was ignored as instructions and preserved as evidence.</p><ul>{result.input_warnings.map(w => <li key={`${w.kind}-${w.id}`}>{w.kind}: <EvidenceId id={w.id} /> · {w.handling}</li>)}</ul></div>}
+          {result.source_note && <p className="ai-footnote">{result.source_note}</p>}
           <p className="ai-narrative">{output.narrative}</p>
           <div className="ai-analysis-grid">
             <div>

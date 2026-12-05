@@ -168,7 +168,7 @@ def _extract_log_evidence(
                 if all(payload.get(k) == v for k, v in m.items())
             )
             detail = "marker " + ", ".join(f"{k}={v}" for k, v in marker.items())
-        elif mode.log_patterns:
+        elif mode.log_patterns and any(p in str(log.get("message", "")) for p in mode.log_patterns):
             message = str(log.get("message", ""))
             hits = [p for p in mode.log_patterns if p in message]
             if hits:

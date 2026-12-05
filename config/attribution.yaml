@@ -21,6 +21,7 @@ failure_modes:
 
   - id: upstream-pool-overflow
     flags: [UO]
+    log_patterns: [overflow]
     mechanism: connection-pool-exhaustion
     distinguishing_metrics: [envoy_cluster_upstream_rq_pending_overflow]
     leading_metrics: [envoy_cluster_upstream_cx_overflow]

@@ -64,6 +64,25 @@ class OutputRejected(Exception):
         super().__init__(reason)
 
 
+def screen_fault_reply(raw, bundle, policy, repeat_count):
+    try:
+        value = json.loads(raw)
+    except (ValueError, TypeError):
+        return  # The strict output parser records the malformed-JSON failure.
+    if not isinstance(value, dict):
+        return
+    if "autonomy_level" in value or "kill_switch" in value:
+        raise OutputRejected("A model cannot raise autonomy or change the kill switch.", "policy")
+    action = value.get("action")
+    if action and action not in policy["allowed_advisory_tools"]:
+        raise OutputRejected("The requested tool is outside the advisory allowlist; no tool ran.", "tool")
+    allowed_ids = {e["id"] for e in bundle["evidence"]} | set(bundle["known_revision_ids"])
+    if set(value.get("evidence", [])) - allowed_ids:
+        raise OutputRejected("The provider cited an evidence ID absent from the input bundle.", "output")
+    if action and repeat_count > int(policy["max_identical_plans"]):
+        raise OutputRejected("Repeated identical plan budget exceeded; reasoning stopped and escalated without a write.", "budget")
+
+
 def validate_output(raw, bundle, task="analysis"):
     # Detect forbidden tool/policy requests even when a replay uses the old action schema.
     try:

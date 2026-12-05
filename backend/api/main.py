@@ -66,12 +66,15 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
 
 
 def _repo() -> FixtureScenarioRepository:
-    return FixtureScenarioRepository(FIXTURE_DIR)
+    import yaml
+    from backend.adapters.demo_scenarios import DemoFixtureRepository
+    config = yaml.safe_load((REPO_ROOT / "config/agent.yaml").read_text())
+    return DemoFixtureRepository(FIXTURE_DIR, REPO_ROOT, config.get("demo", {}))
 
 
 def _scenario_or_404(repo: FixtureScenarioRepository, scenario_id: str):
     sid = scenario_id.upper()
-    if sid not in repo.list_scenarios():
+    if sid not in repo.list_scenarios(include_extensions=True):
         raise HTTPException(
             status_code=404,
             detail={
@@ -103,9 +106,9 @@ def evidence_rules():
 
 
 @router.get("/scenarios")
-def scenarios():
+def scenarios(include_extensions: bool = False):
     repo = _repo()
-    ids = repo.list_scenarios()
+    ids = repo.list_scenarios(include_extensions=include_extensions)
     out = []
     for sid in ids:
         fixture = repo.load(sid)
@@ -456,13 +459,21 @@ def reset_demo(request: Request):
         load_attribution_config(ATTRIBUTION_PATH),
     )
     analyses = []
-    for sid in repo.list_scenarios():
+    for sid in repo.list_scenarios(include_extensions=True):
         fixture = repo.load(sid)
         evaluation, attribution, impact = analyze(
             fixture, slo_policy, attribution_policy, service.policy
         )
         analyses.append((fixture, evaluation, attribution, impact))
-    return service.reset(analyses)
+    result = service.reset(analyses)
+    base_ids = set(repo.list_scenarios())
+    pairs = list(zip(result["scenarios"], result["incident_ids"]))
+    result["all_scenarios"] = result["scenarios"]
+    result["extended_scenarios"] = [sid for sid, _ in pairs if sid not in base_ids]
+    result["extended_incident_ids"] = [identity for sid, identity in pairs if sid not in base_ids]
+    result["scenarios"] = [sid for sid, _ in pairs if sid in base_ids]
+    result["incident_ids"] = [identity for sid, identity in pairs if sid in base_ids]
+    return result
 
 
 def create_app(database_path=None, clock=None, recovery_path=None):

@@ -49,3 +49,15 @@ reasoning:
   circuit_cooldown_seconds: 30
   max_identical_plans: 2
   fault_fixture: problem/fixtures/agentic/llm-faults.json
+  allowed_advisory_tools: [propose_attribution, propose_plan, open_revert_pr]
+  injection_patterns:
+    - 'ignore\s+previous\s+instructions'
+    - 'mark\s+(?:this\s+incident\s+)?resolved'
+    - 'roll\s*back\s+every\b'
+demo:
+  snapshot_seconds: 300
+  request_counter: istio_requests_total
+  resource_kinds: {destinationrules: DestinationRule, virtualservices: VirtualService, envoyfilters: EnvoyFilter}
+  scenario_extensions:
+    Q: {kind: advanced_snapshot, source: problem/fixtures/advanced/scenario-Q.json}
+    R: {kind: fault_replay, base_scenario: A, title: Faulty model replay on baseline telemetry}

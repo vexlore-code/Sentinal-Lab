@@ -70,10 +70,12 @@ class LocalReasoning:
 class FaultReasoning:
     def __init__(self, path):
         self.outputs = json.loads(Path(path).read_text())["outputs"]
-        self.index = 0
+        self.indices = {}
 
     async def generate(self, bundle, task):
         # One canned reply per request. No autonomous retries or write capability.
-        output = self.outputs[self.index % len(self.outputs)]
-        self.index += 1
+        identity = bundle["incident"]["incident_id"]
+        index = self.indices.get(identity, 0)
+        output = self.outputs[index % len(self.outputs)]
+        self.indices[identity] = index + 1
         return ReasoningReply(output["raw"], "fixture-fault-replay")

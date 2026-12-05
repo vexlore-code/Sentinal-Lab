@@ -38,7 +38,7 @@ export default function App() {
   const [identity, setIdentity] = useState({ actor: '', role: 'operator' })
   const [resetOpen, setResetOpen] = useState(false)
   const [resetError, setResetError] = useState('')
-  const scenarios = useResource('/scenarios', reloadKey)
+  const scenarios = useResource('/scenarios?include_extensions=true', reloadKey)
   const health = useResource('/health', reloadKey)
   const agentSettings = useResource('/agent/settings', reloadKey)
   const base = selected ? `/scenarios/${encodeURIComponent(selected)}` : null
@@ -53,6 +53,7 @@ export default function App() {
       : null,
     reloadKey,
   )
+  useEffect(() => { if (analysis.data?.budget_stopped) incident.reload() }, [analysis.data?.analysis_id])
 
   useEffect(() => {
     window.scrollTo(0, 0)

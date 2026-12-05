@@ -15,11 +15,11 @@ router = APIRouter()
 def original_evidence(scenario_id: str, evidence_id: str, request: Request):
     repo = request.app.state.fixture_repository
     sid = scenario_id.upper()
-    if sid not in repo.list_scenarios():
+    if sid not in repo.list_scenarios(include_extensions=True):
         raise IncidentError("NOT_FOUND", "The requested scenario was not found.", 404)
     fixture = repo.load(sid)
     from dataclasses import asdict
-    for kind, records in (("metric", [asdict(m) for m in fixture.metrics]), ("log", fixture.log_lines), ("span", fixture.trace_spans)):
+    for kind, records in (("metric", [asdict(m) for m in fixture.metrics]), ("log", fixture.log_lines), ("span", fixture.trace_spans), ("revision", fixture.config_revisions)):
         record = next((r for r in records if str(r.get("id")) == evidence_id), None)
         if record is not None:
             return {"scenario": sid, "kind": kind, "id": evidence_id, "record": record, "source": fixture.source_path,
@@ -98,7 +98,7 @@ async def get_analysis(scenario_id: str, request: Request, refresh: bool = False
     state = request.app.state
     repo = state.fixture_repository
     sid = scenario_id.upper()
-    if sid not in repo.list_scenarios():
+    if sid not in repo.list_scenarios(include_extensions=True):
         raise IncidentError("NOT_FOUND", f"Scenario '{scenario_id}' was not found.", 404)
     fixture = repo.load(sid)
     evaluation, attribution, impact = analyze(
