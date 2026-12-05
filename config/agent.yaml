@@ -1,4 +1,6 @@
 # R3-R6 policy. All effects are simulated; no real cluster credentials are used.
+git_remediation:
+  target_branch: main
 storage:
   sqlite_path: backend/data/demo.db
 impact:

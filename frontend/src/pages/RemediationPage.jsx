@@ -13,6 +13,7 @@ import VerificationCard from '../components/VerificationCard'
 import EscalationBanner from '../components/EscalationBanner'
 import { AnalysisIntent } from '../components/AnalysisPanel'
 import PostIncidentReview from '../components/PostIncidentReview'
+import RevertPrDraft from '../components/RevertPrDraft'
 import { slugToSentence } from '../lib/format'
 
 function executionKey(incidentId, actionId) {
@@ -232,6 +233,7 @@ export default function RemediationPage({
             </div>
           </section>
           <EscalationBanner incident={incident} />
+          <RevertPrDraft key={incident.incident_id} incident={incident} onDrafted={historyResource.reload} />
           <AnalysisIntent resource={analysisResource} />
           <PostIncidentReview incident={incident} />
           <LifecycleStepper

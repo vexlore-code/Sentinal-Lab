@@ -517,11 +517,15 @@ def create_app(database_path=None, clock=None, recovery_path=None):
     )
     from backend.adapters.reasoning_runtime import ReasoningRuntime
     from backend.api.reasoning import router as reasoning_router
+    from backend.api.git_remediation import router as git_remediation_router
+    from backend.adapters.dry_run_git_remediation import DryRunGitRemediation
     application.state.repo_root = REPO_ROOT
     application.state.fixture_repository = _repo()
     application.state.reasoning = ReasoningRuntime(application.state.incidents, REPO_ROOT)
+    application.state.git_remediation = DryRunGitRemediation.from_config(recovery_path or RECOVERY_PATH)
     application.include_router(router)
     application.include_router(reasoning_router)
+    application.include_router(git_remediation_router)
     return application
 
 

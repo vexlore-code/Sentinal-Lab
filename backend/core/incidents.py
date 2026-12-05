@@ -5,6 +5,7 @@ from dataclasses import asdict, replace
 from backend.core.lifecycle import IncidentError, transition
 from backend.core.planning import build_incident, public_incident
 from backend.core.planning import plan_recovery
+from backend.core.ports.git_remediation import GitRemediation
 
 
 class IncidentService:
@@ -163,6 +164,23 @@ class IncidentService:
         with self.store.transaction() as tx:
             self._get(tx, incident_id)
             return tx.events(incident_id)
+
+    def revert_pr_draft(self, incident_id, revisions, git_remediation: GitRemediation):
+        with self.store.transaction() as tx:
+            incident = self._get(tx, incident_id)
+            refused = any(
+                action["ladder_level"] == "roll_back" and action["decision"] == "REFUSED"
+                and any(f.get("guard") == "self-heal-ownership" and f.get("decision") == "REFUSED"
+                        for f in action.get("evidence", []))
+                for action in incident["plan"]["actions"]
+            )
+            if incident["status"] != "ESCALATED" or not refused:
+                raise IncidentError("NOT_FOUND", "A Git revert draft does not apply to this incident.", 404)
+            draft = git_remediation.draft_revert(incident, revisions, self.policy.safety["approval_roles"])
+            if draft is None:
+                raise IncidentError("NOT_FOUND", "No complete fixture-supported Git revert draft is available.", 404)
+            self.event(tx, incident, "revert_pr_drafted", "Dry run — not opened. No Git or cluster change was made.", after=draft)
+            return draft
 
     def command(
         self, incident_id, operation, actor="system", role="platform", record_id=None
