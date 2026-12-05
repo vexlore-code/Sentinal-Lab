@@ -854,7 +854,7 @@ export default function App() {
               onClick={() => navigateTab('solutions')}
             >
               <Award size={16} />
-              <span>Solutions Done</span>
+              <span>Solutions &amp; Delivery</span>
               <span className="sidebar-item-badge">17/17</span>
             </button>
             <button
@@ -872,10 +872,10 @@ export default function App() {
           <div className="sidebar-pro-icon">
             <Award size={22} />
           </div>
-          <div className="sidebar-pro-title">Cha-Bagan Ops AI</div>
-          <div className="sidebar-pro-sub">17/17 Reqs · 28 Scenarios · 29 Tests</div>
+          <div className="sidebar-pro-title">Delivered to GitHub</div>
+          <div className="sidebar-pro-sub">Sentinal-Lab (Ali) · 17/17 Reqs · 29 Tests</div>
           <button className="sidebar-pro-btn" onClick={() => navigateTab('solutions')}>
-            Scorecard
+            Where It Went
           </button>
         </div>
       </aside>
@@ -989,6 +989,9 @@ export default function App() {
                   <span className="badge badge-muted">Scenario {selectedScenario}: {incident.title}</span>
                 </h1>
                 <div className="controls-row">
+                  <button className="btn" onClick={() => navigateTab('solutions')} title="See GitHub branch, local folders, and file mapping for every requirement">
+                    <GitBranch size={13} /> Where It Went (Sentinal-Lab / Ali)
+                  </button>
                   <button className="btn" onClick={() => runScenario(selectedScenario, 'workbench')} title="Reset this scenario">
                     <RotateCcw size={13} /> Reset
                   </button>
