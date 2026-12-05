@@ -353,3 +353,25 @@ def test_r7_and_r11_api_endpoints(tmp_path: Path):
     r_prs = client.get("/gitops/prs")
     assert r_prs.status_code == 200
     assert len(r_prs.json()["git_log"]) >= 1
+
+
+def test_in_memory_sqlite_audit_store_works_reliably():
+    """SQLiteEventAuditStore(':memory:') persists schema and projections across calls via shared-cache URI."""
+    container = AppContainer(db_path=":memory:", use_fixed_clock=True)
+    inc = container.service.run_scenario("A", reading="corrected")
+    assert inc.id == "INC-001"
+    loaded = container.audit_store.get_incident(inc.id)
+    assert loaded is not None and loaded.scenario_id == "A"
+
+
+def test_scenario_J_and_N_rich_promql_evidence_links():
+    """Scenario J (delayed peak binding) and Scenario N (latency gray failure) emit PromQL metric evidence links."""
+    container = AppContainer(db_path=":memory:", use_fixed_clock=True)
+    inc_j = container.service.run_scenario("J", reading="corrected")
+    inc_n = container.service.run_scenario("N", reading="corrected")
+    assert inc_j.attribution is not None
+    assert len(inc_j.attribution.evidence_links) >= 3
+    assert any(ev.query_language == "PromQL" for ev in inc_j.attribution.evidence_links)
+    assert inc_n.attribution is not None
+    assert len(inc_n.attribution.evidence_links) >= 3
+    assert any("duration_milliseconds_bucket" in ev.query for ev in inc_n.attribution.evidence_links)

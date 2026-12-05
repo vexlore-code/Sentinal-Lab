@@ -118,16 +118,28 @@ class SQLiteEventAuditStore:
     adapter_name = "sqlite_event_store"
 
     def __init__(self, db_path: Path | str) -> None:
-        self.db_path = Path(db_path)
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        raw = str(db_path)
+        self._is_memory = raw == ":memory:"
         self._lock = threading.RLock()
         self._healthy = True
+        self._anchor_conn: Optional[sqlite3.Connection] = None
+        if self._is_memory:
+            self._uri = f"file:cha_bagan_mem_{uuid.uuid4().hex}?mode=memory&cache=shared"
+            self.db_path = Path(":memory:")
+            self._anchor_conn = sqlite3.connect(self._uri, uri=True, timeout=15.0, isolation_level=None, check_same_thread=False)
+        else:
+            self._uri = ""
+            self.db_path = Path(db_path)
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()
 
     def _conn(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(str(self.db_path), timeout=15.0, isolation_level=None)
+        if self._is_memory:
+            conn = sqlite3.connect(self._uri, uri=True, timeout=15.0, isolation_level=None, check_same_thread=False)
+        else:
+            conn = sqlite3.connect(str(self.db_path), timeout=15.0, isolation_level=None)
+            conn.execute("PRAGMA journal_mode=WAL;")
         conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("PRAGMA synchronous=NORMAL;")
         conn.execute("PRAGMA busy_timeout=10000;")
         return conn

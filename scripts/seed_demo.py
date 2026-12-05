@@ -147,6 +147,13 @@ def main() -> None:
     worker = OutboxWorker(ctx.audit_store, worker_id="worker-1")
     worker.run_once()
 
+    meta_tel = ctx.meta.summary(
+        ctx.audit_store.list_incidents(),
+        ctx.audit_store.outbox_stats(),
+        ctx.audit_store.get_worker_heartbeats(),
+    )
+    meta_tel["otel_pipeline"] = ctx.otel_inspector.full_diagnostics()
+
     ev = SLOEvaluator(ctx.slo_config)
     snapshot = {
         "generated_by": "CHA-BAGAN OPS AI Python Hexagonal Engine",
@@ -158,11 +165,12 @@ def main() -> None:
         "scenarios": scenarios_meta,
         "runs": all_runs,
         "calibration": ctx.service.get_calibration_report(),
-        "meta_telemetry": ctx.meta.summary(
-            ctx.audit_store.list_incidents(),
-            ctx.audit_store.outbox_stats(),
-            ctx.audit_store.get_worker_heartbeats(),
-        ),
+        "meta_telemetry": meta_tel,
+        "gitops_prs": {
+            "repo_path": str(ctx.git_pr_remediation.repo_dir),
+            "pull_requests": ctx.git_pr_remediation.pull_requests,
+            "git_log": ctx.git_pr_remediation.git_log_summary(limit=10),
+        },
     }
 
     out_path = ROOT / "web" / "src" / "data" / "demoSnapshot.json"

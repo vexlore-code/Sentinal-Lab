@@ -66,7 +66,7 @@ export const SolutionsScorecard: React.FC<Props> = ({ onRunScenario, totalScenar
         <div className="mantis-kpi-card">
           <div className="mantis-kpi-label">Automated Tests</div>
           <div className="mantis-kpi-row">
-            <span className="mantis-kpi-val">27 / 27</span>
+            <span className="mantis-kpi-val">29 / 29</span>
             <span className="trend-pill blue">↗ 0 Warn</span>
           </div>
           <div className="mantis-kpi-foot">

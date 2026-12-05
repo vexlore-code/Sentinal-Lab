@@ -240,19 +240,45 @@ class TelemetryCorrelator:
                     service=m.labels.get("service") or m.labels.get("workload") or service,
                 )
             )
+        def _safe_delta(vals: list[Any], series_type: str) -> float:
+            clean = [float(v) for v in vals if v is not None]
+            if not clean:
+                return 0.0
+            if series_type != "counter":
+                return max(clean)
+            total = 0.0
+            for prev_v, cur_v in zip(clean, clean[1:]):
+                total += (cur_v - prev_v) if cur_v >= prev_v else cur_v
+            return total
+
         for idx, c in enumerate(counters):
-            if c.name.startswith("envoy_") or (c.name == "istio_requests_total" and str(c.labels.get("response_code", "")).startswith("5")):
+            is_envoy = c.name.startswith("envoy_")
+            is_5xx = c.name == "istio_requests_total" and str(c.labels.get("response_code", "")).startswith("5")
+            is_lat_hist = c.name == "istio_request_duration_milliseconds_bucket" and str(c.labels.get("le", "")) in ("300", "+Inf")
+            if is_envoy or is_5xx or is_lat_hist:
                 lbl_str = ",".join(f'{k}="{v}"' for k, v in c.labels.items())
                 cid = c.id or f"CNT-{idx + 1:02d}"
-                tail_vals = [v for v in c.values[-30:] if v is not None]
-                delta_30m = (tail_vals[-1] - tail_vals[0]) if len(tail_vals) >= 2 and c.series_type == "counter" else (tail_vals[-1] if tail_vals else 0)
-                if delta_30m and delta_30m > 0:
+                delta_30m = _safe_delta(c.values[-30:], c.series_type)
+                delta_180m = _safe_delta(c.values[-180:], c.series_type)
+                if delta_30m > 0:
                     evidence_links.append(
                         EvidenceLink(
                             evidence_id=cid,
                             kind="metric",
                             summary=f"{c.name}{{{lbl_str}}} (30m={delta_30m:.0f})",
                             query=f'increase({c.name}{{{lbl_str}}}[30m])' if c.series_type == "counter" else f'{c.name}{{{lbl_str}}}',
+                            query_language="PromQL",
+                            service=c.labels.get("destination_service") or c.labels.get("workload") or service,
+                        )
+                    )
+                elif delta_180m > 0 and (is_envoy or is_5xx):
+                    # Capture delayed peak-window evidence (e.g., Scenario J)
+                    evidence_links.append(
+                        EvidenceLink(
+                            evidence_id=cid,
+                            kind="metric",
+                            summary=f"{c.name}{{{lbl_str}}} (peak 180m={delta_180m:.0f})",
+                            query=f'increase({c.name}{{{lbl_str}}}[180m])' if c.series_type == "counter" else f'{c.name}{{{lbl_str}}}',
                             query_language="PromQL",
                             service=c.labels.get("destination_service") or c.labels.get("workload") or service,
                         )

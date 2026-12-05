@@ -30,4 +30,5 @@ export interface DemoSnapshot {
   runs: Record<string, SnapshotRun>;
   calibration: any;
   meta_telemetry: any;
+  gitops_prs?: any;
 }
