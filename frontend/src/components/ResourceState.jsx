@@ -6,7 +6,23 @@ export default function ResourceState({
   className = 'card',
   children,
 }) {
-  if (resource?.data != null) return children
+  if (resource?.data != null) {
+    if (!resource.error) return children
+    return (
+      <>
+        <section className="recovery-notice warning" role="status">
+          Unable to refresh {title}. Showing the last observation in read-only
+          mode.{' '}
+          <button className="button" onClick={resource.reload}>
+            Try again
+          </button>
+        </section>
+        <fieldset disabled className="resource-stale">
+          {children}
+        </fieldset>
+      </>
+    )
+  }
   return (
     <section
       className={`resource-state ${className}`}

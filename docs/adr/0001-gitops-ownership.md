@@ -1,5 +1,17 @@
 # ADR 0001: Avoid fighting the GitOps controller
 
+## Current decision — 5 December 2026
+
+Accepted for controller refusal and human-reviewed Git-native recovery. Real isolated local commit → approval → simulated CI/sync → independent verification → human closure is measured, including browser checks. Sync changes matching simulated fields with a stable Saga key; it does not prove recovery. Deny windows hold execution.
+
+Exact field preconditions preserve siblings. Local compensation restores only matching current values once. GitHub preparation uses the current remote base; merged compensation creates a separate inverse draft PR requiring review/CI/sync. Unique phase reservations prevent stale acknowledgements. Explicit reconciliation inspects existing prepare output and rechecks CI/sync without duplicating creation. Active unacknowledged work remains held.
+
+`tests/test_git_saga.py` covers these behaviors, including lost prepare acknowledgement, uncertain CI, compensation and concurrency. GitHub/Argo CD code is tested locally/mocked but no real target PR/merge/controller write was performed. Configuration defaults to disabled; full local profile generates a separate ignored demo target.
+
+## Historical baseline decision
+
+The text below records the earlier documentation-only assessment. Its absent-feature statements are superseded by the current decision above.
+
 ## Status
 
 Accepted for refusal and escalation. Opening a Git revert PR is Proposed.

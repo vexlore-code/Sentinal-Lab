@@ -516,3 +516,97 @@
   `git check-ignore --no-index -q` দিয়ে ৫৩টি generated/private path ignore হচ্ছে এবং ৩১টি source/example/evidence path visible আছে—মোট ৮৪টি case যাচাই হয়েছে। Tracked file-এর মধ্যে নতুন rule শুধু আগে থেকেই tracked `.DS_Store`-এর সঙ্গে মিলে। এই পরিবর্তন runtime code ছোঁয় না, তাই application test suite পুনরায় চালানোর বদলে Git rule সরাসরি যাচাই করেছি।
 - **জাজ জিজ্ঞেস করলে:** “Dependency, local database, secret environment file আর temporary output source থেকে আলাদা রাখা হয়েছে। কিন্তু acceptance fixture, configuration example, diagrams এবং raw evidence ইচ্ছাকৃতভাবে versionable আছে।”
 - **এখনো বাকি / সমস্যা:** Ignore rule আগে থেকেই tracked file-কে untrack করে না; `.DS_Store` এখনো tracked। কোনো file delete/untrack, commit বা push করা হয়নি। Trunk-এর local exclude ও অন্য directory-র নিজস্ব `.gitignore` পরিবর্তন করিনি।
+
+
+### 2026-12-05 05:20 (+06:00) — বাকি advanced requirement-এর বড় অংশ বাস্তবায়ন ও যাচাই
+
+- **কী করেছি:** R7–R17-এর জন্য advanced SLO ও attribution, real telemetry query/replay, model adapter, bounded agent, human controls, correction learning, Git Saga এবং separate worker যোগ করেছি। আগের PIR-এর HTTP 500 ঠিক করেছি এবং launcher এখন অন্য process বন্ধ না করে নিজের worker/API/UI চালায়। UI-তে Advanced telemetry ও Agent activity ব্যবহার করা যায়। আগের কাজ ও demo database reset করিনি।
+- **কেন করেছি:** শুধু feature-এর নাম বা diagram দিয়ে বাকি requirement পূরণ হয় না। তাই deterministic policy core-এর বাইরে real backend/model adapter রেখেছি, আর ভুল output, সীমা অতিক্রম, approval, kill switch ও crash-এর সময় কী হয় তা আলাদা করে পরীক্ষা করেছি। অসম্পূর্ণ evidence থেকে scenario answer বানাইনি।
+- **কোন ফাইল:**
+  - `backend/core/counters.py` — reset/gap-aware counter, occurrences/timeslices, merchant ও latency SLO।
+  - `backend/core/advanced_analysis.py` — reporter/mechanism/field অনুযায়ী candidate ranking, correlation gaps, controller context ও M-এর পৃথক cause/symptom verification।
+  - `config/advanced.yaml` — metric selector, objective, field direction, query limit ও live backend address।
+  - `backend/adapters/advanced_fixtures.py` — advanced fixture allowlist ও OTLP normalization।
+  - `backend/adapters/live_telemetry.py` — real Prometheus/Loki/Tempo query এবং labelled read-only fallback।
+  - `backend/adapters/otlp_replay.py` — Collector replay ledger; accepted payload suppress করে, uncertain acknowledgement blind retry করে না।
+  - `ops/telemetry/compose.yaml` — project-এর নিজস্ব Collector/Prometheus/Loki/Tempo stack; পাশের YAML-এ backend/pipeline configuration।
+  - `backend/adapters/reasoning.py` — rules/Claude/Ollama/fault adapter, concurrency limit, circuit breaker ও PIR fallback।
+  - `backend/core/review.py` — প্রকৃত history list দিয়ে factual rules review।
+  - `backend/core/agent.py` — persistent bounded step, L0–L3, exact approval, takeover ও kill switch।
+  - `backend/core/guardrails.py` — input finding, output schema/evidence/tool/policy validation।
+  - `backend/adapters/agent_tools.py` — incident scope-এর bounded read tools ও tracing।
+  - `backend/core/learning.py` — evidenced candidate-এর correction reuse ও human-review calibration।
+  - `backend/core/git_saga.py` — human-reviewed Git phases, concurrent dispatch reservation ও uncertain outcome hold।
+  - `backend/adapters/git_remediation.py` — isolated local field-level Git commit; optional GitHub/Argo CD adapter।
+  - `backend/adapters/sqlite_store.py` — additive outbox, lease, agent/trajectory, correction, delivery ও Saga records।
+  - `backend/worker.py` — separate leased dispatcher, crash replay ও bounded retry।
+  - `backend/adapters/platform_status.py` — durable outcome metric, self-SLO ও worker dead-man alert।
+  - `backend/adapters/telemetry.py` — application span export ও scrape-এ actual gauge update।
+  - `backend/api/main.py` — adapter composition, PIR fix, incoming trace context ও bounded metric labels।
+  - `backend/api/advanced.py` — advanced analysis ও occurrence rule export।
+  - `backend/api/agents.py` — human controls, approval, correction/edit, readiness ও durable enqueue API।
+  - `backend/api/telemetry.py` — explicit signal query/replay API।
+  - `backend/api/gitops.py` — Git Saga API।
+  - `frontend/src/pages/AdvancedPage.jsx` — advanced selector, SLO/quality/candidate/verification UI।
+  - `frontend/src/pages/AgentPage.jsx` — agent controls, review, plan edit, correction ও trajectory UI।
+  - `config/agent.yaml` — reasoning, agent/worker budgets, self-observability ও disabled-by-default GitOps settings।
+  - `run.sh` — full dependency install, port collision check ও project-owned worker/API/UI process lifecycle।
+  - `nginx/nginx.conf` — unprivileged local load balancer ও bounded upstream failover।
+  - `requirements.txt` — missing httpx এবং HTTP OTLP exporter dependency।
+  - `.env.example` — credential placeholder ও optional trace-export নির্দেশনা; কোনো credential যোগ করিনি।
+  - `.gitignore` — generated nginx/Git workspaces ignore।
+  - `tests/test_advanced.py`, `tests/test_live_telemetry.py`, `tests/test_agent_worker.py`, `tests/test_git_saga.py`, `tests/test_learning.py`, `tests/test_reasoning.py`, `tests/test_platform_status.py` — নতুন behavior ও failure boundary-এর পরীক্ষা।
+  - `README.md`, `docs/scope.md`, `docs/implementation.md` এবং ADR — বর্তমান implementation, run command ও বাকি সীমা।
+  - `docs/evidence/2026-12-05-implementation/` — raw tests, real backend/model, outage/failover, browser ও content-hash evidence। আগের evidence অক্ষত।
+- **কীভাবে চালাব / টেস্ট করব:** Repository root থেকে `bash run.sh` চালালে worker, API ও frontend উঠবে; port দখল থাকলে পুরোনো নিজের project server আগে বন্ধ করতে হবে। আলাদা terminal-এ `.venv/bin/python -m uvicorn backend.api.main:app --reload --port 8000`, `.venv/bin/python -m backend.worker` এবং `npm --prefix frontend run dev` চালানো যায়। পরীক্ষা: `OTEL_TRACES_EXPORTER=none .venv/bin/python -m pytest -q -ra`, `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `.venv/bin/python -m pip check`। Real telemetry: `docker compose -f ops/telemetry/compose.yaml up -d`, তারপর `.venv/bin/python -m backend.telemetry_replay I`; live query চাইলে `config/advanced.yaml`-এ adapter বদলাতে হবে।
+
+  Final backend suite-এ **158 passed, 10 skipped**; Python deprecation warning আছে। Build pass; lint-এ আগের ৯টি warning। Real backend থেকে ২০টি metric series, ৪টি log ও ৪৪টি span পাওয়া গেছে, ১৫টি query-তে; recent SLO fixture-এর সঙ্গে ঠিক মিলে। Collector ৯০ সেকেন্ড বন্ধ রেখে fallback ও restart যাচাই হয়েছে। একটি API SIGKILL-এর পর ২০/২০ request সফল; worker effect commit করে crash করার পর replay-এ একবারই mutation হয়েছে। Actual local model দিয়ে API review ও guarded L1 proposal হয়েছে; demo-তে model write চালাইনি। Browser-এ I/M/Q ও Agent view পরীক্ষা হয়েছে।
+- **জাজ জিজ্ঞেস করলে:** “Real telemetry ও model integration-এর raw evidence আছে, কিন্তু cluster recovery simulated। Agent নিজে safety বা human authority বদলাতে পারে না; worker crash হলেও একই command key-এর effect দ্বিতীয়বার হয় না।”
+- **এখনো বাকি / সমস্যা:** Real GitHub PR/merge/Argo CD recovery, merged-change compensation, complete unattended agent loop, organiser-truth calibration, independent TraceQL/exemplar discovery ও পূর্ণ telemetry-chaos/load benchmark বাকি। J/K-এর supplied evidence পুরো expected cause প্রমাণ করে না; N-তে একটি histogram route আছে। তাই সব R7–R17 সম্পূর্ণ দাবি করিনি। কোনো commit বা push করিনি; `problem/` বদলাইনি।
+
+
+### 2026-12-05 06:45 (+06:00) — Project চালু আছে কি না যাচাই
+
+- **কী করেছি:** Frontend, API ও separate worker আগে থেকেই চলছিল। Dashboard, health, readiness এবং frontend proxy দিয়ে baseline/advanced scenario endpoint যাচাই করেছি; সবগুলো HTTP 200 দিয়েছে।
+- **কেন করেছি:** নতুন server শুরু করে port conflict না তৈরি করে ব্যবহারযোগ্য চলমান app নিশ্চিত করতে; R17-এর worker readiness-ও যাচাই হয়েছে।
+- **কোন ফাইল:** `PROGRESS.md` — শুধু এই যাচাইয়ের বিবরণ যোগ করেছি।
+- **কীভাবে চালাব / টেস্ট করব:** Browser-এ `http://localhost:5173/?scenario=A` খুলুন। API দেখতে `curl http://localhost:8000/ready`; interactive API docs `http://localhost:8000/docs`।
+- **জাজ জিজ্ঞেস করলে:** “Frontend proxy ও API দুটোই কাজ করছে; readiness-এ database, fixtures ও worker সক্রিয় পাওয়া গেছে।”
+- **এখনো বাকি / সমস্যা:** এই run verification-এ নতুন startup সমস্যা পাওয়া যায়নি; আগে নথিভুক্ত implementation সীমাগুলো বহাল।
+
+
+### 2026-12-05 08:14 (+06:00) — পূর্ণ local workflow, audit replay ও failure verification শেষ
+
+- **কী করেছি:** Background bounded agent এখন observe → plan → human approval → queue → execute → verify/reflect পর্যন্ত এগোয়; incident close করতে মানুষের সিদ্ধান্ত লাগে। Advanced incident-ও একই recovery workspace ব্যবহার করে, আর M-এর আগের restore/sync নতুন execution ছাড়াই ধরে persistent symptom আলাদা দেখায়। Stored evidence, committed row-event stream, নতুন database-এ rebuild, durable notification ও real OTLP audit log যোগ করেছি। Local Git recovery-এর diff, approval, CI/sync, স্বাধীন verification, compensation ও হারানো acknowledgement reconcile UI/API-তে আছে।
+- **কেন করেছি:** R7–R17-এর যে local runtime অংশগুলো আগে বাকি ছিল সেগুলো কার্যকর করা এবং failure-এর সময় অনুমতি বা evidence ছাড়াই action না হওয়া নিশ্চিত করতে। Sync বা simulated action সফল হলেও burning telemetry-কে healthy ধরি না; missing counter interval-ও zero বানাই না। Model কাজের আলাদা bounded thread থাকায় dispatcher ও heartbeat সচল থাকে।
+- **কোন ফাইল:**
+  - `backend/core/agent_loop.py`, `backend/core/agent.py` — persistent background loop, lease recovery, exact approval, controls ও verification।
+  - `backend/core/counters.py`, `backend/core/advanced_analysis.py` — historical cursor, latency lead, error classification ও consecutive recovery hold।
+  - `backend/core/events.py`, `backend/adapters/event_stream.py`, `backend/audit.py` — atomic row events ও নতুন store-এ projection rebuild; external command replay করে না।
+  - `backend/adapters/sqlite_store.py` — stored evidence, event migration, settings, notification ও outbox persistence।
+  - `backend/adapters/advanced_incidents.py` — advanced analysis থেকে persisted incident, prior restoration ও observation-aware verification।
+  - `backend/adapters/change_feed.py`, `backend/adapters/agent_tools.py` — চারটি bounded local JSONL feed; analysis ও agent একই configured source ব্যবহার করে।
+  - `backend/core/git_saga.py`, `backend/adapters/git_remediation.py` — field precondition, sync projection, once-only compensation, inverse draft PR adapter ও explicit reconciliation।
+  - `backend/core/safety.py` — sync-window/autonomy guard এবং emergency evidence link।
+  - `backend/adapters/outbound.py` — dependency অনুযায়ী shared circuit ও concurrency limit।
+  - `backend/adapters/live_telemetry.py` — fixture trace seed ছাড়া TraceQL/log/exemplar discovery ও explicit missing joins।
+  - `backend/adapters/telemetry.py`, `backend/adapters/notifications.py`, `backend/worker.py` — compatible SDK log export, durable local notification delivery এবং nonblocking agent work।
+  - `backend/api/advanced.py`, `backend/api/agents.py`, `backend/api/gitops.py`, `backend/api/main.py` — advanced recovery, background run/replay, evidence ও Git verification/reconcile endpoints।
+  - `backend/demo_setup.py`, `run.sh`, `nginx/nginx.conf`, `config/agent.yaml`, `config/advanced.yaml` — full local profile, isolated Git target, installed-model policy, pinned SDK-compatible startup ও port restart check।
+  - `requirements.txt`, `frontend/package.json`, `frontend/package-lock.json` — verified direct Python pins ও browser test dependency/command।
+  - `frontend/src/pages/AgentPage.jsx`, `AdvancedPage.jsx`, `PlatformPage.jsx`, `frontend/src/components/GitRecovery.jsx` — agent/Git checkpoints, historical indicators ও platform health UI।
+  - `frontend/src/hooks/useResource.js`, `ResourceState.jsx`, `TopBar.jsx`, `Sidebar.jsx`, `frontend/src/lib/navigation.js`, `frontend/src/App.jsx` — stale observation read-only রাখা, recovery controls disable করা এবং page অনুযায়ী সঠিক heading/search।
+  - `frontend/src/components/EvidencePage.jsx`, `AttributionPanel.jsx`, `frontend/src/pages/AuditHistoryPage.jsx` — আগের lint warning সরানো।
+  - `ops/telemetry/` — historical Loki/Tempo query configuration ও দুই real tail sampler-এর optional fault profile।
+  - `scripts/verify_local_integrations.py`, `verify_browser.py`, `browser_smoke.cjs`, `verify_model_api.py` — disposable database/process/Git দিয়ে পুনরায় চালানো যায় এমন integration checks।
+  - `tests/test_agent_loop.py`, `test_event_rebuild.py`, `test_completion_workflows.py`, `test_ports_and_configuration.py`, `test_platform_status.py`, `test_git_saga.py` — loop/rebuild/evidence/reconcile/SDK delivery ও recovery boundary পরীক্ষা।
+  - `README.md`, `docs/scope.md`, `docs/implementation.md`, `docs/architecture.md`, `docs/adr/` — বর্তমান command, architecture, সিদ্ধান্ত ও measured সীমা।
+  - `docs/architecture/render_architecture.py`, `project-architecture.svg`, `project-architecture.png`, `project-architecture.excalidraw` — বর্তমান full visual architecture; supplied problem diagrams বদলাইনি।
+  - `docs/evidence/2026-12-05-completion/` — final test/build/browser, real model/signals, outage/failover এবং source/fixture hash।
+- **কীভাবে চালাব / টেস্ট করব:** Full local profile বর্তমানে `bash run.sh --full --model swift-local:latest` দিয়ে চলছে; browser `http://localhost:5173`, API docs `http://localhost:8000/docs`, readiness `curl http://localhost:8000/ready`। অন্য machine-এ নিজের installed model-এর নাম ব্যবহার করতে হবে; Docker/nginx ছাড়া `bash run.sh --single` ব্যবহার করা যায়। Launcher চালানোর আগে আগের নিজের project server বন্ধ করুন। শুরু করার আগে বর্তমান database-এর SQLite backup `/tmp/sentinal-before-full-20261205-080755.db`-এ রেখেছি; demo reset করিনি।
+
+  যাচাই: `OTEL_TRACES_EXPORTER=none .venv/bin/python -m pytest -q -ra` → **183 passed, 10 skipped**; deprecation warning আছে। `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `.venv/bin/python -m pip check`, `uvx ruff check --select F backend tests scripts docs/architecture/render_architecture.py`, `uvx --from shellcheck-py shellcheck run.sh` pass। Browser: `npm --prefix frontend run test:e2e` (প্রথমবার `cd frontend && npx playwright install chromium`)। Real model: `OTEL_TRACES_EXPORTER=none .venv/bin/python scripts/verify_model_api.py --model swift-local:latest`। Integration: `.venv/bin/python scripts/verify_local_integrations.py discovery`, তারপর একই command-এ `failover`, `model-failure`, `signal-faults`, `audit-logs`; `collector-outage` শুধু নিজের Collector ৯০ সেকেন্ড বন্ধ করে। Rebuild: `.venv/bin/python -m backend.audit --database-path backend/data/demo.db --output /tmp/sentinal-rebuilt.db` (output নতুন file হতে হবে)।
+
+  Live discovery-তে fixture trace seed **শূন্য**, backend থেকে ২০ metric series/৪ log/৪৪ span, ১৮ query পাওয়া গেছে। Collector ৯০ সেকেন্ড outage/recovery, real split sampler/malformed propagation, এক API SIGKILL-এর পর ২০/২০ HTTP200 এবং worker effect commit-এর পর crash/replay-এ একবার mutation যাচাই হয়েছে। Synthetic model endpoint SIGKILL-এর সময় independent action ও readiness সচল ছিল। Actual installed model আলাদা পরীক্ষায় review ও validated L1 proposal দিয়েছে, effect শূন্য। Worker audit log বাস্তবে Collector দিয়ে Loki-তে এবং application spans Tempo-তে পৌঁছেছে।
+- **জাজ জিজ্ঞেস করলে:** “Full local incident workflow কার্যকর, কিন্তু cluster effect simulated। Evidence-ভিত্তিক guard ও human checkpoints model-এর বাইরে; database rebuild পুরোনো external action আবার চালায় না। Real backends/model/local Git ও failure checks-এর raw ফল আলাদা করে রাখা আছে।”
+- **এখনো বাকি / সমস্যা:** Real GitHub PR/merge, Argo CD target ও production mesh recovery চালানো হয়নি; এগুলোর target/credentials এবং deployment verification দরকার। JSONL producer integration, organiser-ground-truth calibration, positive exemplar-delivery fault matrix ও sustained load/SLA benchmark মাপা হয়নি। J/K-এর supplied evidence পুরো prose cause প্রমাণ করে না; N-তে একটি histogram route আছে। Demo role label authentication নয়; SQLite local store ও process launcher production supervisor নয়। কোনো commit/push করিনি; বর্তমান `Mamun` branch, আগের কাজ ও `problem/` অক্ষত রেখেছি।

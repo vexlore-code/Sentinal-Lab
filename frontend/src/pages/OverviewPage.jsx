@@ -8,6 +8,7 @@ import ExclusionsPanel from '../components/ExclusionsPanel'
 import CanaryCard from '../components/CanaryCard'
 import ShedRateCard from '../components/ShedRateCard'
 import Icon from '../components/Icon'
+import Dropdown from '../components/Dropdown'
 import ImpactPanel from '../components/ImpactPanel'
 import ResourceState from '../components/ResourceState'
 import { StatusBadge } from '../components/StatusBadge'
@@ -50,17 +51,18 @@ function BurnChart({ slo }) {
           <p>Your service's burn across evaluated alert windows.</p>
         </div>
         <label className="chart-picker">
-          <select
-            aria-label="Burn chart window type"
+          <Dropdown
+            label="Burn chart window type"
             value={windowType}
-            onChange={(e) => {
-              setWindowType(e.target.value)
+            onChange={(value) => {
+              setWindowType(value)
               setActive(null)
             }}
-          >
-            <option value="short">Short windows</option>
-            <option value="long">Long windows</option>
-          </select>
+            options={[
+              { value: 'short', label: 'Short windows' },
+              { value: 'long', label: 'Long windows' },
+            ]}
+          />
         </label>
       </div>
       <div className="burn-chart">
@@ -302,16 +304,17 @@ function AlertTable({ slo, setPage }) {
             <span>Sort</span>
           </button>
           <label className="filter-picker">
-            <Icon name="filter" size={15} />
-            <select
-              aria-label="Filter alert windows"
+            <Dropdown
+              icon="filter"
+              label="Filter alert windows"
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            >
-              <option value="all">All tiers</option>
-              <option value="firing">Firing</option>
-              <option value="pending">Not firing</option>
-            </select>
+              onChange={setFilter}
+              options={[
+                { value: 'all', label: 'All tiers' },
+                { value: 'firing', label: 'Firing' },
+                { value: 'pending', label: 'Not firing' },
+              ]}
+            />
           </label>
         </div>
       </div>

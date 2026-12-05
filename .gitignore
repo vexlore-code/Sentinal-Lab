@@ -42,6 +42,9 @@ dist-ssr/
 *.sqlite3-journal
 *.sqlite3-wal
 *.sqlite3-shm
+/backend/data/nginx/
+/backend/data/gitops/
+/backend/data/changefeeds/
 
 # Runtime logs. Deliberate evidence logs remain versionable.
 *.log

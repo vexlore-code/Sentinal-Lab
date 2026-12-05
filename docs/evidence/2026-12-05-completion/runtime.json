@@ -1,0 +1,70 @@
+{
+  "passed": true,
+  "profile": "bash run.sh --full --model swift-local:latest",
+  "checks": [
+    {
+      "port": 5173,
+      "path": "/",
+      "status": 200
+    },
+    {
+      "port": 5173,
+      "path": "/api/ready",
+      "status": 200,
+      "response": {
+        "status": "ready",
+        "dependencies": {
+          "database": true,
+          "worker": true,
+          "worker_last_seen": 1796436792.3182166,
+          "fixtures": true
+        }
+      }
+    },
+    {
+      "port": 8000,
+      "path": "/ready",
+      "status": 200,
+      "response": {
+        "status": "ready",
+        "dependencies": {
+          "database": true,
+          "worker": true,
+          "worker_last_seen": 1796436792.3182166,
+          "fixtures": true
+        }
+      }
+    },
+    {
+      "port": 8001,
+      "path": "/health",
+      "status": 200
+    },
+    {
+      "port": 8002,
+      "path": "/health",
+      "status": 200
+    },
+    {
+      "port": 8000,
+      "path": "/gitops/config",
+      "status": 200,
+      "response": {
+        "mode": "local",
+        "enabled": true,
+        "effects": "simulated cluster"
+      }
+    },
+    {
+      "port": 8000,
+      "path": "/advanced/scenarios/I/analysis",
+      "status": 200
+    }
+  ],
+  "model_policy": {
+    "adapter": "ollama",
+    "model": "swift-local:latest",
+    "timeout_seconds": 45,
+    "max_output_tokens": 600
+  }
+}

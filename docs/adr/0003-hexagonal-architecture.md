@@ -1,5 +1,17 @@
 # ADR 0003: Keep the domain independent of infrastructure
 
+## Current decision — 5 December 2026
+
+Accepted. `Reasoning`, `AgentReadTools`, `MetricsQuery`, `LogQuery`, `TraceQuery`, `ChangeEvent`, `Notification` and `IncidentCommand` complement the original fixture/store/remediation/clock contracts. Core owns deterministic measurement, policy, lifecycle, bounded loop and Saga decisions. Adapters own SDK/HTTP/SQLite/YAML/telemetry/Git access; API and worker composition select them.
+
+Advanced tools use configured live or fixture telemetry and independently bounded local change feeds. Notifications have a durable transactional outbox/local delivery projection with best-effort OTLP logs. Projection triggers append committed row events; rebuild into a new store restores incident/evidence/effect/agent/notification projections without replaying external effects. Worker heartbeats remain ephemeral. Existing stores receive an additive one-time snapshot migration.
+
+The AST test rejects framework/database/HTTP/model/telemetry/process imports in core; configuration/port contract and rebuild tests cover adapters. SQLite atomicity applies to simulated effects, not arbitrary remote effects. See [implementation inventory](../implementation.md).
+
+## Historical baseline decision
+
+The text below records the earlier documentation-only assessment. Its absent-feature statements are superseded by the current decision above.
+
 ## Status
 
 Accepted for the implemented boundary. Completing every Section 19 port and adapter is Proposed.

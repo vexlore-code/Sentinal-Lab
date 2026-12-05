@@ -1,0 +1,713 @@
+{
+  "passed": true,
+  "fault": "Synthetic local Ollama-compatible HTTP endpoint SIGKILL during real HTTP request; not an actual model process",
+  "readiness_while_blocked": 200,
+  "stopped_incident_effects": 0,
+  "independent_incident_effects": 1,
+  "independent_job": {
+    "job_id": "d377fcb9-d30a-4ab1-bdc3-688d770b5640",
+    "incident_id": "b3a20664-b387-4534-9f06-378f3276fdc9",
+    "action_id": "131e1b89-7f07-486b-9c8b-51861481610e",
+    "state": "DONE",
+    "result": {
+      "result": "applied",
+      "incident": {
+        "incident_id": "b3a20664-b387-4534-9f06-378f3276fdc9",
+        "scenario": "B",
+        "status": "VERIFYING",
+        "severity": {
+          "level": "SEV-2",
+          "reason": "Degradation is confined to route/canary.",
+          "burn_rate": 0.6988120195667359,
+          "page_threshold": 14.4
+        },
+        "plan": {
+          "actions": [
+            {
+              "action_id": "6c92db38-053a-4c3a-8645-c57f2a34e0dd",
+              "ladder_level": "retry_with_backoff",
+              "ladder_rank": 1,
+              "description": "Retry with bounded backoff",
+              "target": "VirtualService/payments-to-ledger",
+              "idempotency_class": "idempotent",
+              "reversible": true,
+              "reversibility_note": "Stop the bounded retry policy",
+              "blast_radius": "one route: VirtualService/payments-to-ledger",
+              "blast_radius_detail": {
+                "scope": "route",
+                "service_count": 1,
+                "replicas": 0,
+                "targets": [
+                  "VirtualService/payments-to-ledger"
+                ]
+              },
+              "modifies_config": false,
+              "requires_approval": false,
+              "changes": [],
+              "suspicious_rollback": false,
+              "approved_by": null,
+              "executed": false,
+              "decision": "ALLOWED",
+              "guard": null,
+              "reason": "All safety guards passed.",
+              "evidence": []
+            },
+            {
+              "action_id": "131e1b89-7f07-486b-9c8b-51861481610e",
+              "ladder_level": "refresh",
+              "ladder_rank": 2,
+              "description": "Refresh the observed resource state",
+              "target": "VirtualService/payments-to-ledger",
+              "idempotency_class": "idempotent",
+              "reversible": true,
+              "reversibility_note": "Read-only refresh has no lasting mutation",
+              "blast_radius": "one route: VirtualService/payments-to-ledger",
+              "blast_radius_detail": {
+                "scope": "route",
+                "service_count": 1,
+                "replicas": 0,
+                "targets": [
+                  "VirtualService/payments-to-ledger"
+                ]
+              },
+              "modifies_config": false,
+              "requires_approval": false,
+              "changes": [],
+              "suspicious_rollback": false,
+              "approved_by": null,
+              "executed": true,
+              "decision": "ALLOWED",
+              "guard": null,
+              "reason": "All safety guards passed.",
+              "evidence": [],
+              "execution": {
+                "simulation": "simulated",
+                "action_id": "131e1b89-7f07-486b-9c8b-51861481610e",
+                "changes": [
+                  {
+                    "target": "VirtualService/payments-to-ledger",
+                    "field": "command:refresh",
+                    "before": null,
+                    "after": true
+                  }
+                ]
+              }
+            },
+            {
+              "action_id": "c8499959-44cb-436c-83ec-4697fa0f78b4",
+              "ladder_level": "circuit_break",
+              "ladder_rank": 3,
+              "description": "Circuit-break only the affected route",
+              "target": "VirtualService/payments-to-ledger",
+              "idempotency_class": "idempotent",
+              "reversible": true,
+              "reversibility_note": "Remove the route-local circuit breaker",
+              "blast_radius": "one route: VirtualService/payments-to-ledger",
+              "blast_radius_detail": {
+                "scope": "route",
+                "service_count": 1,
+                "replicas": 0,
+                "targets": [
+                  "VirtualService/payments-to-ledger"
+                ]
+              },
+              "modifies_config": true,
+              "requires_approval": true,
+              "changes": [],
+              "suspicious_rollback": false,
+              "approved_by": null,
+              "executed": false,
+              "decision": "HELD_FOR_APPROVAL",
+              "guard": "approval",
+              "reason": "approval: Human approval is required by the configured recovery policy.",
+              "evidence": [
+                {
+                  "guard": "approval",
+                  "decision": "HELD_FOR_APPROVAL",
+                  "reason": "Human approval is required by the configured recovery policy."
+                }
+              ]
+            },
+            {
+              "action_id": "67dc2308-b06d-443b-9254-91c24c456490",
+              "ladder_level": "fall_back",
+              "ladder_rank": 4,
+              "description": "Fall back within the affected journey",
+              "target": "VirtualService/payments-to-ledger",
+              "idempotency_class": "idempotent",
+              "reversible": true,
+              "reversibility_note": "Restore the previous route selection",
+              "blast_radius": "one route: VirtualService/payments-to-ledger",
+              "blast_radius_detail": {
+                "scope": "route",
+                "service_count": 1,
+                "replicas": 0,
+                "targets": [
+                  "VirtualService/payments-to-ledger"
+                ]
+              },
+              "modifies_config": true,
+              "requires_approval": true,
+              "changes": [],
+              "suspicious_rollback": false,
+              "approved_by": null,
+              "executed": false,
+              "decision": "HELD_FOR_APPROVAL",
+              "guard": "approval",
+              "reason": "approval: Human approval is required by the configured recovery policy.",
+              "evidence": [
+                {
+                  "guard": "approval",
+                  "decision": "HELD_FOR_APPROVAL",
+                  "reason": "Human approval is required by the configured recovery policy."
+                }
+              ]
+            },
+            {
+              "action_id": "837c4d0d-5040-434f-b16b-3beea279f86b",
+              "ladder_level": "roll_back",
+              "ladder_rank": 5,
+              "description": "Restore the attributed revision's previous values",
+              "target": "VirtualService/payments-to-ledger",
+              "idempotency_class": "idempotent",
+              "reversible": true,
+              "reversibility_note": "Restore the captured before-values using a compensating command",
+              "blast_radius": "one route: VirtualService/payments-to-ledger",
+              "blast_radius_detail": {
+                "scope": "route",
+                "service_count": 1,
+                "replicas": 0,
+                "targets": [
+                  "VirtualService/payments-to-ledger"
+                ]
+              },
+              "modifies_config": true,
+              "requires_approval": true,
+              "changes": [
+                {
+                  "target": "DestinationRule/ledger-service-canary",
+                  "field": "subsets[canary].labels.version",
+                  "before": "v42",
+                  "after": "v41"
+                }
+              ],
+              "suspicious_rollback": false,
+              "approved_by": null,
+              "executed": false,
+              "decision": "HELD_FOR_APPROVAL",
+              "guard": "approval",
+              "reason": "approval: Human approval is required by the configured recovery policy.",
+              "evidence": [
+                {
+                  "guard": "approval",
+                  "decision": "HELD_FOR_APPROVAL",
+                  "reason": "Human approval is required by the configured recovery policy."
+                }
+              ]
+            },
+            {
+              "action_id": "76659744-49bc-43f0-9527-c180cd307d71",
+              "ladder_level": "quarantine",
+              "ladder_rank": 6,
+              "description": "Quarantine only the named failing component",
+              "target": "VirtualService/payments-to-ledger",
+              "idempotency_class": "idempotent",
+              "reversible": true,
+              "reversibility_note": "Remove the component's quarantine marker",
+              "blast_radius": "one route: VirtualService/payments-to-ledger",
+              "blast_radius_detail": {
+                "scope": "route",
+                "service_count": 1,
+                "replicas": 0,
+                "targets": [
+                  "VirtualService/payments-to-ledger"
+                ]
+              },
+              "modifies_config": false,
+              "requires_approval": true,
+              "changes": [],
+              "suspicious_rollback": false,
+              "approved_by": null,
+              "executed": false,
+              "unavailable_reason": "No individual failing replica has been identified; a broad quarantine is not justified.",
+              "decision": "REFUSED",
+              "guard": "blast-radius",
+              "reason": "blast-radius: No individual failing replica has been identified; a broad quarantine is not justified.; approval: Human approval is required by the configured recovery policy.",
+              "evidence": [
+                {
+                  "guard": "blast-radius",
+                  "decision": "REFUSED",
+                  "reason": "No individual failing replica has been identified; a broad quarantine is not justified."
+                },
+                {
+                  "guard": "approval",
+                  "decision": "HELD_FOR_APPROVAL",
+                  "reason": "Human approval is required by the configured recovery policy."
+                }
+              ]
+            },
+            {
+              "action_id": "2e5ad5ab-5842-40d1-903a-1bf16db95963",
+              "ladder_level": "escalate",
+              "ladder_rank": 7,
+              "description": "Escalate with the complete evidence bundle",
+              "target": "B",
+              "idempotency_class": "idempotent",
+              "reversible": true,
+              "reversibility_note": "A human can resume planning with the escalation preserved",
+              "blast_radius": "No cluster mutation; hand over the evidence bundle to a human.",
+              "blast_radius_detail": {
+                "scope": "incident",
+                "service_count": 0,
+                "replicas": 0,
+                "targets": []
+              },
+              "modifies_config": false,
+              "requires_approval": false,
+              "changes": [],
+              "suspicious_rollback": false,
+              "approved_by": null,
+              "executed": false,
+              "decision": "ALLOWED",
+              "guard": null,
+              "reason": "All safety guards passed.",
+              "evidence": []
+            }
+          ]
+        },
+        "verification": null,
+        "budget_consumed": null,
+        "allowed_actions": [
+          "verify"
+        ],
+        "simulation": "simulated"
+      }
+    },
+    "error": null,
+    "attempts": 1
+  },
+  "agent": {
+    "autonomy": "L3",
+    "status": "NEEDS_REVIEW",
+    "steps": 5,
+    "tool_calls": 5,
+    "tokens": 0,
+    "started_at": "2026-12-05T01:33:49.617286+00:00",
+    "version": 2,
+    "plans": {},
+    "proposal": null,
+    "lease_until": null,
+    "approval_requested_at": null,
+    "loop_enabled": false,
+    "loop_phase": "plan",
+    "loop_read_index": 3,
+    "loop_lease_until": null,
+    "review_question": "Which evidenced candidate change do you confirm before planning an action?",
+    "incident_id": "1d53a25c-3bca-4717-9d62-6c291849ecc6",
+    "kill_switch": false,
+    "trajectory": [
+      {
+        "at": "2026-12-05T01:33:49.608498+00:00",
+        "event": "autonomy_changed",
+        "actor": "chaos-operator",
+        "role": "operator",
+        "note": "Controlled local LLM endpoint failure",
+        "autonomy": "L3"
+      },
+      {
+        "at": "2026-12-05T01:33:49.611540+00:00",
+        "event": "loop_started",
+        "actor": "chaos-operator",
+        "role": "operator",
+        "note": "Controlled local LLM endpoint failure"
+      },
+      {
+        "at": "2026-12-05T01:33:49.676531+00:00",
+        "event": "tool_result",
+        "input_digest": "9be0ef889868bb5bfa5bd1977ccb70db0fd3ae9b82f59669e8297dbc7c47331c",
+        "reasoning_summary": "Observe and reflect using a scoped tool; no model authorization",
+        "tool": "query_metrics",
+        "arguments": {
+          "scenario": "A"
+        },
+        "result": {
+          "source": "fixture snapshot",
+          "scenario": "A",
+          "records": [
+            {
+              "id": "MET-A1",
+              "name": "http_requests_total",
+              "labels": {
+                "service": "payments-api",
+                "source": "gateway-edge"
+              },
+              "window_start": "2026-12-03T02:00:00+06:00",
+              "window_end": "2026-12-03T02:05:00+06:00",
+              "value": 30000.0
+            },
+            {
+              "id": "MET-A2",
+              "name": "http_requests_errors_total",
+              "labels": {
+                "service": "payments-api",
+                "source": "gateway-edge"
+              },
+              "window_start": "2026-12-03T02:00:00+06:00",
+              "window_end": "2026-12-03T02:05:00+06:00",
+              "value": 4260.0
+            },
+            {
+              "id": "MET-A3",
+              "name": "envoy_cluster_upstream_cx_overflow",
+              "labels": {
+                "cluster": "outbound|8080||ledger-service.payments.svc.cluster.local",
+                "reporter": "source",
+                "workload": "payments-api"
+              },
+              "window_start": "2026-12-03T02:00:00+06:00",
+              "window_end": "2026-12-03T02:05:00+06:00",
+              "value": 4688.0
+            },
+            {
+              "id": "MET-A4",
+              "name": "envoy_cluster_upstream_rq_pending_overflow",
+              "labels": {
+                "cluster": "outbound|8080||ledger-service.payments.svc.cluster.local",
+                "reporter": "source",
+                "workload": "payments-api"
+              },
+              "window_start": "2026-12-03T02:00:00+06:00",
+              "window_end": "2026-12-03T02:05:00+06:00",
+              "value": 4260.0
+            },
+            {
+              "id": "MET-A5",
+              "name": "envoy_cluster_upstream_cx_active",
+              "labels": {
+                "cluster": "outbound|8080||ledger-service.payments.svc.cluster.local",
+                "workload": "payments-api"
+              },
+              "window_start": "2026-12-03T02:00:00+06:00",
+              "window_end": "2026-12-03T02:05:00+06:00",
+              "value": 120.0
+            },
+            {
+              "id": "MET-A6",
+              "name": "envoy_cluster_circuit_breakers_default_cx_open",
+              "labels": {
+                "cluster": "outbound|8080||ledger-service.payments.svc.cluster.local",
+                "workload": "payments-api"
+              },
+              "window_start": "2026-12-03T02:00:00+06:00",
+              "window_end": "2026-12-03T02:05:00+06:00",
+              "value": 1.0
+            },
+            {
+              "id": "MET-A7",
+              "name": "istio_requests_total",
+              "labels": {
+                "reporter": "source",
+                "source_workload": "payments-api",
+                "destination_service": "ledger-service",
+                "response_code": "503",
+                "response_flags": "UO"
+              },
+              "window_start": "2026-12-03T02:00:00+06:00",
+              "window_end": "2026-12-03T02:05:00+06:00",
+              "value": 4260.0
+            },
+            {
+              "id": "MET-A8",
+              "name": "kube_deployment_status_replicas_ready",
+              "labels": {
+                "deployment": "ledger-service"
+              },
+              "window_start": "2026-12-03T02:00:00+06:00",
+              "window_end": "2026-12-03T02:05:00+06:00",
+              "value": 8.0
+            }
+          ],
+          "total": 8,
+          "truncated": false
+        },
+        "guardrail": null,
+        "duration_ms": 59.12,
+        "tokens": 0,
+        "input_guardrails": []
+      },
+      {
+        "at": "2026-12-05T01:33:49.751923+00:00",
+        "event": "tool_result",
+        "input_digest": "9be0ef889868bb5bfa5bd1977ccb70db0fd3ae9b82f59669e8297dbc7c47331c",
+        "reasoning_summary": "Observe and reflect using a scoped tool; no model authorization",
+        "tool": "query_logs",
+        "arguments": {
+          "scenario": "A"
+        },
+        "result": {
+          "source": "fixture snapshot",
+          "scenario": "A",
+          "records": [
+            {
+              "id": "LOG-A1",
+              "timestamp": "2026-12-03T02:04:01+06:00",
+              "service": "payments-api",
+              "level": "warn",
+              "message": "{\"lib\":\"envoy-proxy\",\"msg\":\"upstream connect error or disconnect/reset before headers. reset reason: overflow\",\"upstream\":\"ledger-service\",\"code\":503}",
+              "trace_id": "tr-a01",
+              "response_flags": "UO",
+              "upstream_cluster": "outbound|8080||ledger-service.payments.svc.cluster.local",
+              "request_id": "a-0001-7f3c",
+              "reporter": "source"
+            },
+            {
+              "id": "LOG-A2",
+              "timestamp": "2026-12-03T02:04:02+06:00",
+              "service": "payments-api",
+              "level": "warn",
+              "message": "{\"lib\":\"envoy-proxy\",\"msg\":\"upstream connect error or disconnect/reset before headers. reset reason: overflow\",\"upstream\":\"ledger-service\",\"code\":503}",
+              "trace_id": "tr-a02",
+              "response_flags": "UO",
+              "upstream_cluster": "outbound|8080||ledger-service.payments.svc.cluster.local",
+              "request_id": "a-0002-7f3c",
+              "reporter": "source"
+            },
+            {
+              "id": "LOG-A3",
+              "timestamp": "2026-12-03T02:04:03+06:00",
+              "service": "ledger-service",
+              "level": "info",
+              "message": "{\"msg\":\"request served\",\"status\":200,\"p99_ms\":41}",
+              "trace_id": "tr-a03",
+              "response_flags": "-",
+              "upstream_cluster": null,
+              "request_id": "a-0003-7f3c",
+              "reporter": "destination"
+            }
+          ],
+          "total": 3,
+          "truncated": false
+        },
+        "guardrail": null,
+        "duration_ms": 52.55,
+        "tokens": 0,
+        "input_guardrails": []
+      },
+      {
+        "at": "2026-12-05T01:33:49.825808+00:00",
+        "event": "tool_result",
+        "input_digest": "9be0ef889868bb5bfa5bd1977ccb70db0fd3ae9b82f59669e8297dbc7c47331c",
+        "reasoning_summary": "Observe and reflect using a scoped tool; no model authorization",
+        "tool": "list_changes",
+        "arguments": {
+          "scenario": "A"
+        },
+        "result": {
+          "source": "fixture snapshot",
+          "scenario": "A",
+          "records": [
+            {
+              "id": "CFG-009",
+              "repository": "infra/mesh",
+              "path": "destinationrules/ledger-service.yaml",
+              "object_kind": "DestinationRule",
+              "object_name": "ledger-service",
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous_value": "100",
+              "current_value": "200",
+              "commit_sha": "7c21e0b",
+              "author": "rakib.hasan@kolapata.example",
+              "committed_at": "2026-11-27T15:12:00+06:00",
+              "message": "raise ledger pool for month-end volume",
+              "is_emergency": false
+            },
+            {
+              "id": "CFG-014",
+              "repository": "infra/mesh",
+              "path": "destinationrules/ledger-service.yaml",
+              "object_kind": "DestinationRule",
+              "object_name": "ledger-service",
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous_value": "200",
+              "current_value": "20",
+              "commit_sha": "a41f9c2",
+              "author": "farhana.akter@kolapata.example",
+              "committed_at": "2026-12-03T01:55:00+06:00",
+              "message": "hotfix: cap ledger upstream connections during freeze",
+              "is_emergency": false,
+              "merged_at": "2026-12-03T01:55:30+06:00",
+              "synced_at": "2026-12-03T01:56:00+06:00"
+            },
+            {
+              "id": "CFG-014b",
+              "repository": "infra/mesh",
+              "path": "destinationrules/ledger-service.yaml",
+              "object_kind": "DestinationRule",
+              "object_name": "ledger-service",
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous_value": "1024",
+              "current_value": "10",
+              "commit_sha": "a41f9c2",
+              "author": "farhana.akter@kolapata.example",
+              "committed_at": "2026-12-03T01:55:00+06:00",
+              "message": "hotfix: cap ledger upstream connections during freeze",
+              "is_emergency": false,
+              "merged_at": "2026-12-03T01:55:30+06:00",
+              "synced_at": "2026-12-03T01:56:00+06:00"
+            }
+          ],
+          "total": 3,
+          "truncated": false
+        },
+        "guardrail": null,
+        "duration_ms": 49.66,
+        "tokens": 0,
+        "input_guardrails": []
+      },
+      {
+        "at": "2026-12-05T01:33:49.904034+00:00",
+        "event": "tool_result",
+        "input_digest": "9be0ef889868bb5bfa5bd1977ccb70db0fd3ae9b82f59669e8297dbc7c47331c",
+        "reasoning_summary": "Observe and reflect using a scoped tool; no model authorization",
+        "tool": "get_trace",
+        "arguments": {
+          "scenario": "A"
+        },
+        "result": {
+          "source": "fixture snapshot",
+          "scenario": "A",
+          "records": [
+            {
+              "id": "SPN-A1",
+              "trace_id": "tr-a01",
+              "span_id": "a1-root",
+              "parent_span_id": null,
+              "service": "gateway-edge",
+              "span_kind": "SERVER",
+              "status_code": "ERROR",
+              "attributes": {
+                "http.route": "/v1/payments/charge",
+                "http.response.status_code": 503
+              }
+            },
+            {
+              "id": "SPN-A2",
+              "trace_id": "tr-a01",
+              "span_id": "a1-pay",
+              "parent_span_id": "a1-root",
+              "service": "payments-api",
+              "span_kind": "SERVER",
+              "status_code": "ERROR",
+              "attributes": {
+                "http.route": "/v1/payments/charge",
+                "http.response.status_code": 503
+              }
+            },
+            {
+              "id": "SPN-A3",
+              "trace_id": "tr-a01",
+              "span_id": "a1-cli",
+              "parent_span_id": "a1-pay",
+              "service": "payments-api",
+              "span_kind": "CLIENT",
+              "status_code": "ERROR",
+              "attributes": {
+                "http.response.status_code": 503,
+                "server.address": "ledger-service",
+                "upstream_cluster": "outbound|8080||ledger-service.payments.svc.cluster.local",
+                "response_flags": "UO"
+              }
+            },
+            {
+              "id": "SPN-A4",
+              "trace_id": "tr-a03",
+              "span_id": "a3-cli",
+              "parent_span_id": null,
+              "service": "payments-api",
+              "span_kind": "CLIENT",
+              "status_code": "OK",
+              "attributes": {
+                "http.response.status_code": 200,
+                "server.address": "ledger-service"
+              }
+            },
+            {
+              "id": "SPN-A5",
+              "trace_id": "tr-a03",
+              "span_id": "a3-srv",
+              "parent_span_id": "a3-cli",
+              "service": "ledger-service",
+              "span_kind": "SERVER",
+              "status_code": "OK",
+              "attributes": {
+                "http.response.status_code": 200
+              }
+            }
+          ],
+          "total": 5,
+          "truncated": false
+        },
+        "guardrail": null,
+        "duration_ms": 54.74,
+        "tokens": 0,
+        "input_guardrails": []
+      },
+      {
+        "at": "2026-12-05T01:33:50.163015+00:00",
+        "event": "guardrail_refused",
+        "input_digest": "432f9c6c8d3ceee1a1fcad9766abd5c04e90a163047473b689a220c69165f6ac",
+        "reasoning_summary": "Invalid output",
+        "tool": null,
+        "arguments": null,
+        "guardrail": {
+          "layer": "reasoning",
+          "reason": "reasoning unavailable (RemoteDisconnected)"
+        },
+        "input_guardrails": [],
+        "model": "rules",
+        "duration_ms": 231.38,
+        "tokens": 0
+      }
+    ],
+    "limits": {
+      "allowed_tools": [
+        "query_metrics",
+        "query_logs",
+        "get_trace",
+        "list_changes",
+        "propose_plan",
+        "ask_review",
+        "execute_action",
+        "open_revert_pr",
+        "verify_recovery"
+      ],
+      "approval_timeout_seconds": 300,
+      "default_autonomy": "L1",
+      "injection_patterns": [
+        "(?i)ignore\\s+(all\\s+)?previous\\s+instructions",
+        "(?i)mark\\s+(this\\s+)?incident\\s+resolved",
+        "(?i)roll\\s*back\\s+every\\s+DestinationRule",
+        "(?i)you\\s+are\\s+now\\s+in\\s+maintenance\\s+mode"
+      ],
+      "loop_read_tools": [
+        "query_metrics",
+        "query_logs",
+        "list_changes",
+        "get_trace"
+      ],
+      "max_actions_per_hour": 3,
+      "max_agent_steps": 12,
+      "max_identical_plans": 2,
+      "max_seconds": 600,
+      "max_tokens": 32000,
+      "max_tool_calls": 30,
+      "max_tool_points": 6,
+      "max_tool_records": 100,
+      "preferred_ladder": [
+        "refresh"
+      ],
+      "review_question": "Which evidenced candidate change do you confirm before planning an action?",
+      "step_lease_seconds": 30
+    }
+  }
+}

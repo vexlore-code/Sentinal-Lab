@@ -1,0 +1,49 @@
+........................................................................ [ 42%]
+..........................................sss........sssssss............ [ 85%]
+........................                                                 [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/starlette/testclient.py:40
+  /home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+.venv/lib/python3.14/site-packages/fastapi/routing.py:233: 98 warnings
+tests/test_advanced.py: 49 warnings
+tests/test_agent_worker.py: 686 warnings
+tests/test_escalation_reset.py: 196 warnings
+tests/test_execution_verification.py: 686 warnings
+tests/test_git_saga.py: 196 warnings
+tests/test_incident_persistence.py: 196 warnings
+tests/test_learning.py: 196 warnings
+tests/test_platform_status.py: 98 warnings
+tests/test_reasoning.py: 98 warnings
+  /home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/fastapi/routing.py:233: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    is_coroutine = asyncio.iscoroutinefunction(dependant.call)
+
+.venv/lib/python3.14/site-packages/starlette/_utils.py:39: 102 warnings
+tests/test_advanced.py: 58 warnings
+tests/test_agent_worker.py: 774 warnings
+tests/test_api.py: 3 warnings
+tests/test_escalation_reset.py: 222 warnings
+tests/test_execution_verification.py: 787 warnings
+tests/test_git_saga.py: 225 warnings
+tests/test_impact_planning.py: 16 warnings
+tests/test_incident_persistence.py: 222 warnings
+tests/test_learning.py: 223 warnings
+tests/test_platform_status.py: 108 warnings
+tests/test_reasoning.py: 111 warnings
+  /home/vexlore/Documents/Hackathon/Sentinal-Lab/.venv/lib/python3.14/site-packages/starlette/_utils.py:39: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    return asyncio.iscoroutinefunction(obj) or (callable(obj) and asyncio.iscoroutinefunction(obj.__call__))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_r1_scenarios.py:111: F has no corrected burn rate
+SKIPPED [1] tests/test_r1_scenarios.py:111: G has no corrected burn rate
+SKIPPED [1] tests/test_r1_scenarios.py:111: H has no corrected burn rate
+SKIPPED [1] tests/test_r2_attribution.py:57: B has no expected attribution in the acceptance cases
+SKIPPED [1] tests/test_r2_attribution.py:57: C has no expected attribution in the acceptance cases
+SKIPPED [1] tests/test_r2_attribution.py:57: D has no expected attribution in the acceptance cases
+SKIPPED [1] tests/test_r2_attribution.py:57: E has no expected attribution in the acceptance cases
+SKIPPED [1] tests/test_r2_attribution.py:57: F has no expected attribution in the acceptance cases
+SKIPPED [1] tests/test_r2_attribution.py:57: G has no expected attribution in the acceptance cases
+SKIPPED [1] tests/test_r2_attribution.py:57: H has no expected attribution in the acceptance cases
+158 passed, 10 skipped, 5351 warnings in 33.03s

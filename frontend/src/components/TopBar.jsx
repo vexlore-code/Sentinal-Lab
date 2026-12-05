@@ -1,16 +1,10 @@
 import { useState } from 'react'
 import Icon from './Icon'
+import Dropdown from './Dropdown'
 import { ratePercent, times } from '../lib/format'
 
-const PAGES = [
-  { id: 'overview', label: 'Dashboard', icon: 'grid' },
-  { id: 'incidents', label: 'Incidents', icon: 'alert' },
-  { id: 'service-map', label: 'Service map', icon: 'network' },
-  { id: 'slo', label: 'SLO & error budgets', icon: 'gauge' },
-  { id: 'evidence', label: 'Evidence explorer', icon: 'search' },
-  { id: 'remediation', label: 'Remediation', icon: 'tool' },
-  { id: 'audit', label: 'Audit history', icon: 'history' },
-]
+import { PAGES } from '../lib/navigation'
+
 
 function incidentSummary(slo, selected, error) {
   if (error)
@@ -43,9 +37,10 @@ export function TopBar({
   setPage,
   error,
   busy,
+  context,
 }) {
   const [query, setQuery] = useState('')
-  const summary = incidentSummary(slo, selected, error)
+  const summary = context || incidentSummary(slo, selected, error)
   const results = PAGES.filter((page) =>
     page.label.toLowerCase().includes(query.trim().toLowerCase()),
   )
@@ -78,7 +73,7 @@ export function TopBar({
           aria-label="View current incident"
         >
           <Icon name="bell" />
-          {slo?.indicator.single_window_burn >= 1 && (
+          {!context && slo?.indicator.single_window_burn >= 1 && (
             <span className="notification-dot" />
           )}
         </button>
@@ -114,29 +109,22 @@ export function TopBar({
             </div>
           )}
         </div>
-        <label className="scenario-picker">
+        {!context && <label className="scenario-picker">
           <span>Scenario</span>
-          <select
-            aria-label="Scenario"
+          <Dropdown
+            label="Scenario"
             value={selected}
-            onChange={(e) => setSelected(e.target.value)}
+            onChange={setSelected}
             disabled={!scenarios.length || Boolean(busy)}
-          >
-            {!scenarios.length && <option>Loading…</option>}
-            {selected &&
-              scenarios.length > 0 &&
-              !scenarios.some((s) => s.id === selected) && (
-                <option value={selected} disabled>
-                  {selected} · unavailable
-                </option>
-              )}
-            {scenarios.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.id} · {s.title}
-              </option>
-            ))}
-          </select>
-        </label>
+            placeholder="Loading scenarios…"
+            options={[
+              ...(selected && scenarios.length && !scenarios.some((s) => s.id === selected)
+                ? [{ value: selected, meta: selected, label: 'Unavailable scenario', disabled: true }]
+                : []),
+              ...scenarios.map((s) => ({ value: s.id, meta: s.id, label: s.title })),
+            ]}
+          />
+        </label>}
       </div>
     </header>
   )

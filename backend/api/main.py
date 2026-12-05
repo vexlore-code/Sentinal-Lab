@@ -22,10 +22,7 @@ from backend.adapters.fixture_loader import FixtureScenarioRepository
 from backend.adapters.telemetry import (
     tracer,
     metrics_output,
-    INCIDENT_COUNT,
     ACTION_COUNT,
-    BURN_RATE,
-    BUDGET_REMAINING,
     REQUEST_COUNT,
     REQUEST_LATENCY,
 )
@@ -44,7 +41,6 @@ from backend.core.lifecycle import IncidentError
 from backend.adapters.clock import SystemClock
 from backend.adapters.sqlite_store import SQLiteStore
 from backend.adapters.simulated_cluster import SimulatedCluster
-
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_DIR = REPO_ROOT / "problem/fixtures/corrected"
@@ -86,7 +82,8 @@ def health():
 
 
 @router.get("/metrics")
-def prometheus_metrics():
+def prometheus_metrics(request: Request):
+    request.app.state.platform.snapshot()
     body, content_type = metrics_output()
     return Response(content=body, media_type=content_type)
 
@@ -95,6 +92,7 @@ def prometheus_metrics():
 def evidence_rules():
     """14D: Rules of Evidence — structured labels for all test claims."""
     import yaml as _yaml
+
     with open(EVIDENCE_PATH) as f:
         return _yaml.safe_load(f)
 
@@ -138,11 +136,16 @@ def scenario_slo(scenario_id: str):
 
 
 @router.get("/scenarios/{scenario_id}/attribution")
-def scenario_attribution(scenario_id: str):
+def scenario_attribution(scenario_id: str, request: Request):
     repo = _repo()
     fixture = _scenario_or_404(repo, scenario_id)
     attribution_config = load_attribution_config(ATTRIBUTION_PATH)
-    result = attribute(fixture, attribution_config)
+    from backend.core.learning import apply_corrections
+
+    result = apply_corrections(
+        attribute(fixture, attribution_config),
+        request.app.state.incidents.corrections(),
+    )
     return serialize_attribution(fixture, result)
 
 
@@ -162,6 +165,7 @@ def scenario_impact(scenario_id: str, request: Request):
         load_slo_config(CONFIG_PATH),
         load_attribution_config(ATTRIBUTION_PATH),
         request.app.state.incidents.policy,
+        request.app.state.incidents.corrections(),
     )[2]
 
 
@@ -174,6 +178,7 @@ def scenario_incident(scenario_id: str, request: Request):
         load_slo_config(CONFIG_PATH),
         load_attribution_config(ATTRIBUTION_PATH),
         service.policy,
+        service.corrections(),
     )
     return service.get_or_create(fixture, evaluation, attribution, impact)
 
@@ -234,9 +239,11 @@ def reject_action(
 def execute_action(
     incident_id: str, action_id: str, body: ExecuteRequest, request: Request
 ):
-    return request.app.state.incidents.execute(
+    result = request.app.state.incidents.execute(
         incident_id, action_id, body.idempotency_key
     )
+    ACTION_COUNT.labels(outcome=result["result"]).inc()
+    return result
 
 
 @router.post("/incidents/{incident_id}/verify")
@@ -267,283 +274,38 @@ async def validation_error_handler(_request: Request, error: RequestValidationEr
     )
 
 
-def _rules_based_pir(incident: dict, history: dict) -> str:
-    """Fallback PIR built from structured incident data when Claude API is unavailable."""
-    events = history.get("events") or []
-    timeline_lines = [
-        f"  - [{e.get('timestamp', '')}] {e.get('event', '')}: {e.get('note', '') or e.get('reason', '')}"
-        for e in events
-    ]
-    timeline = "\n".join(timeline_lines) or "  - (no events recorded)"
-
-    actions = incident.get("plan", {}).get("actions") or []
-    succeeded = [a for a in actions if a.get("status") == "DONE"]
-    failed = [a for a in actions if a.get("status") == "FAILED"]
-
-    action_items = []
-    for a in failed:
-        action_items.append(f"  - [HIGH] Retry failed action '{a.get('command', a.get('action_id', ''))}' — owner: on-call SRE")
-    action_items.append("  - [MEDIUM] Add runbook for failure mode: " + str(incident.get("failure_mode", "unknown")))
-    action_items.append("  - [LOW] Review alerting thresholds for scenario: " + str(incident.get("scenario", "unknown")))
-
-    return f"""## Post-Incident Review (rules-based fallback — AI unavailable)
-
-### 1. Summary
-Incident {incident.get("id", "")} in scenario {incident.get("scenario", "unknown")} reached status {incident.get("status", "unknown")}.
-Failure mode: {incident.get("failure_mode", "unknown")}. Mechanism: {incident.get("mechanism", "unknown")}.
-{incident.get("summary", "") or "No summary available."}
-
-### 2. Timeline
-{timeline}
-
-### 3. Root Cause
-{incident.get("failure_mode", "unknown")} via {incident.get("mechanism", "unknown")}.
-Attributed cause: {incident.get("cause", {}).get("message", "see /attribution") if isinstance(incident.get("cause"), dict) else "see /attribution"}.
-
-### 4. Impact
-Error budget consumed. Consult /slo for exact burn-rate figures.
-
-### 5. What Went Well
-- {len(succeeded)} of {len(actions)} recovery actions completed successfully.
-- Incident lifecycle (observe → attribute → plan → execute → verify → close) followed.
-
-### 6. What Went Wrong
-- {len(failed)} action(s) failed during recovery.
-- AI-assisted PIR unavailable (ANTHROPIC_API_KEY not configured or API unreachable).
-
-### 7. Action Items
-{chr(10).join(action_items)}"""
-
-
 @router.post("/incidents/{incident_id}/post-incident-review")
 async def post_incident_review(incident_id: str, request: Request):
-    import os
-    import anthropic
+    from starlette.concurrency import run_in_threadpool
 
-    service = request.app.state.incidents
-    incident = service.get(incident_id)
-    history = service.history(incident_id)
-
-    history_text = "\n".join(
-        f"[{e.get('timestamp', '')}] {e.get('event', '')} — {e.get('note', '') or e.get('reason', '')}"
-        for e in (history.get("events") or [])
-    )
-
-    prompt = f"""You are writing a post-incident review (PIR) for an SRE team.
-
-Incident ID: {incident.get("id", incident_id)}
-Scenario: {incident.get("scenario", "unknown")}
-Status: {incident.get("status", "unknown")}
-Failure mode: {incident.get("failure_mode", "unknown")}
-Mechanism: {incident.get("mechanism", "unknown")}
-Summary: {incident.get("summary", "")}
-
-Timeline of events:
-{history_text or "(no events recorded)"}
-
-Write a structured PIR with these sections:
-1. Summary (2-3 sentences)
-2. Timeline (key events in order)
-3. Root Cause
-4. Impact
-5. What Went Well
-6. What Went Wrong
-7. Action Items (at least 3, with owner and priority)
-
-Be specific, concise, and actionable."""
-
-    api_key = os.environ.get("ANTHROPIC_API_KEY")
-    if not api_key:
-        return {
-            "incident_id": incident_id,
-            "post_incident_review": _rules_based_pir(incident, history),
-            "generated_by": "rules-based-fallback",
-            "degraded": True,
-            "degraded_reason": "ANTHROPIC_API_KEY not configured",
-            "tokens_used": 0,
-        }
-
-    model = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-5")
-    try:
-        client = anthropic.Anthropic(api_key=api_key)
-        message = client.messages.create(
-            model=model,
-            max_tokens=1500,
-            messages=[{"role": "user", "content": prompt}],
+    context = request.app.state.incidents.review_context(incident_id)
+    with tracer.start_as_current_span("learn.post_incident_review"):
+        result = await run_in_threadpool(
+            request.app.state.reasoning.complete, "review", context
         )
-        pir_text = message.content[0].text if message.content else ""
-        return {
-            "incident_id": incident_id,
-            "post_incident_review": pir_text,
-            "generated_by": model,
-            "degraded": False,
-            "tokens_used": message.usage.input_tokens + message.usage.output_tokens,
-        }
-    except anthropic.APIStatusError as exc:
-        return {
-            "incident_id": incident_id,
-            "post_incident_review": _rules_based_pir(incident, history),
-            "generated_by": "rules-based-fallback",
-            "degraded": True,
-            "degraded_reason": f"Claude API error {exc.status_code}",
-            "tokens_used": 0,
-        }
-    except anthropic.APIConnectionError as exc:
-        return {
-            "incident_id": incident_id,
-            "post_incident_review": _rules_based_pir(incident, history),
-            "generated_by": "rules-based-fallback",
-            "degraded": True,
-            "degraded_reason": f"Claude API unreachable: {exc}",
-            "tokens_used": 0,
-        }
+    rules = result["model"] == "rules"
+    return {
+        "incident_id": incident_id,
+        "post_incident_review": result["text"],
+        "generated_by": "rules-based-fallback" if rules else result["model"],
+        "degraded": rules or result.get("degraded", False),
+        "degraded_reason": result.get(
+            "degraded_reason",
+            "Deterministic rules adapter configured" if rules else None,
+        ),
+        "tokens_used": result["tokens_used"],
+        "duration_ms": result.get("duration_ms", 0),
+    }
 
 
 @router.get("/platform/status")
 def platform_status(request: Request):
-    """14B: Live observability — platform's own metrics."""
-    import sqlite3 as _sqlite3
-    import os as _os
-    from pathlib import Path as _Path
-
-    service = request.app.state.incidents
-    store = service.store
-
-    # Read all incidents and actions directly from SQLite for aggregate metrics
-    conn = _sqlite3.connect(store.path, timeout=10)
-    conn.row_factory = _sqlite3.Row
-    try:
-        incidents_rows = conn.execute("SELECT data FROM incidents").fetchall()
-        actions_rows = conn.execute("SELECT data FROM actions").fetchall()
-        executions_count = conn.execute("SELECT COUNT(*) FROM executions").fetchone()[0]
-        history_count = conn.execute("SELECT COUNT(*) FROM history").fetchone()[0]
-    finally:
-        conn.close()
-
-    import json as _json
-
-    incidents = [_json.loads(r["data"]) for r in incidents_rows]
-    actions = [_json.loads(r["data"]) for r in actions_rows]
-
-    # Incident status counts
-    status_counts: dict = {}
-    for inc in incidents:
-        s = inc.get("status", "UNKNOWN")
-        status_counts[s] = status_counts.get(s, 0) + 1
-
-    # Action outcome counts
-    action_success = sum(1 for a in actions if a.get("status") == "DONE")
-    action_failed = sum(1 for a in actions if a.get("status") == "FAILED")
-    action_pending = sum(
-        1 for a in actions if a.get("status") in ("PENDING", "AWAITING_APPROVAL")
-    )
-
-    total_incidents = len(incidents)
-    closed = status_counts.get("CLOSED", 0)
-    open_count = total_incidents - closed
-
-    # Burn rate summary across all scenarios (best-effort: read from last SLO evaluation)
-    slo_config = load_slo_config(CONFIG_PATH)
-    repo = _repo()
-    burn_summaries = []
-    for sid in repo.list_scenarios():
-        try:
-            fixture = repo.load(sid)
-            from backend.core.sli import evaluate_service
-            from datetime import datetime as _dt
-
-            observed_services = {row.service for row in fixture.observations}
-            svc = next(
-                (s for name, s in slo_config.services.items() if name in observed_services and s.edge_path),
-                None,
-            )
-            if svc is None:
-                continue
-            start, end = fixture.window_start, fixture.window_end
-            obs_seconds = (_dt.fromisoformat(end) - _dt.fromisoformat(start)).total_seconds()
-            ev = evaluate_service(
-                svc,
-                fixture.observations,
-                requests_per_second=fixture.requests_per_second,
-                observed_seconds=obs_seconds,
-                context=fixture.context,
-                config_revisions=fixture.config_revisions,
-            )
-            top_tier = next((t for t in ev.tiers if t.firing), None)
-            burn_summaries.append(
-                {
-                    "scenario": sid,
-                    "burn_rate": round(ev.single_window_burn, 4),
-                    "budget_remaining_fraction": round(ev.budget.remaining_fraction, 4),
-                    "budget_remaining": ev.budget.remaining,
-                    "alert_tier": top_tier.tier if top_tier else None,
-                    "alert_action": top_tier.action if top_tier else None,
-                }
-            )
-        except Exception:
-            pass
-
-    # 14B alert definitions (3 required)
-    alerts = [
-        {
-            "name": "BudgetExhausted",
-            "condition": "budget_remaining_fraction <= 0.0",
-            "severity": "critical",
-            "description": "Error budget fully consumed — SLO breached.",
-        },
-        {
-            "name": "FastBurn",
-            "condition": "burn_rate >= 14.4",
-            "severity": "page",
-            "description": "Fast-burn tier firing: consuming 1-hour budget in 5 minutes.",
-        },
-        {
-            "name": "SlowBurn",
-            "condition": "burn_rate >= 1.0",
-            "severity": "ticket",
-            "description": "Slow-burn tier firing: budget draining faster than replenishment.",
-        },
-    ]
-
-    api_key_configured = bool(_os.environ.get("ANTHROPIC_API_KEY"))
-
-    # Export live values to Prometheus gauges/counters
-    for status, count in status_counts.items():
-        INCIDENT_COUNT.labels(status=status).set(count)
-    for outcome_key, outcome_label in (
-        ("succeeded", "succeeded"),
-        ("failed", "failed"),
-        ("pending", "pending"),
-    ):
-        ACTION_COUNT.labels(outcome=outcome_label).inc(0)  # counters are cumulative; set via gauge alternative
-    for summary in burn_summaries:
-        BURN_RATE.labels(scenario=summary["scenario"]).set(summary["burn_rate"])
-        BUDGET_REMAINING.labels(scenario=summary["scenario"]).set(
-            summary["budget_remaining_fraction"]
-        )
+    import os
 
     return {
-        "platform": "cha-bagan-ops-ai",
-        "api_key_configured": api_key_configured,
-        "ai_mode": "live" if api_key_configured else "degraded-rules-fallback",
-        "incidents": {
-            "total": total_incidents,
-            "open": open_count,
-            "closed": closed,
-            "by_status": status_counts,
-        },
-        "actions": {
-            "total": len(actions),
-            "succeeded": action_success,
-            "failed": action_failed,
-            "pending": action_pending,
-        },
-        "audit": {
-            "history_events": history_count,
-            "idempotent_executions": executions_count,
-        },
-        "slo_burn_rates": burn_summaries,
-        "alert_definitions": alerts,
+        **request.app.state.platform.snapshot(),
+        "api_key_configured": bool(os.environ.get("ANTHROPIC_API_KEY")),
+        "ai_mode": type(request.app.state.reasoning).__name__,
     }
 
 
@@ -551,6 +313,7 @@ def platform_status(request: Request):
 def gitops_changes(limit: int = 20):
     """GitOps integration: config/ git history as desired-state change events."""
     from backend.adapters.gitops_adapter import config_change_events
+
     return {"changes": config_change_events(limit=limit)}
 
 
@@ -572,8 +335,23 @@ def reset_demo(request: Request):
     return service.reset(analyses)
 
 
-def create_app(database_path=None, clock=None, recovery_path=None):
+def create_app(
+    database_path=None,
+    clock=None,
+    recovery_path=None,
+    reasoning=None,
+    advanced_path=None,
+):
     import time as _time
+    import os
+
+    recovery_path = (
+        recovery_path or os.environ.get("SENTINAL_RECOVERY_CONFIG") or RECOVERY_PATH
+    )
+    advanced_path = advanced_path or os.environ.get("SENTINAL_ADVANCED_CONFIG")
+    if advanced_path:
+        advanced_path = Path(advanced_path)
+
     policy = load_recovery_config(recovery_path or RECOVERY_PATH)
     path = database_path or policy.storage["sqlite_path"]
     if not Path(path).is_absolute():
@@ -590,24 +368,96 @@ def create_app(database_path=None, clock=None, recovery_path=None):
     async def _telemetry_middleware(request: Request, call_next):
         path_str = request.url.path
         method = request.method
-        with tracer.start_as_current_span(f"{method} {path_str}") as span:
+        from opentelemetry.propagate import extract
+
+        with tracer.start_as_current_span(
+            f"{method} {path_str}", context=extract(request.headers)
+        ) as span:
             span.set_attribute("http.method", method)
             span.set_attribute("http.url", str(request.url))
             t0 = _time.perf_counter()
-            response = await call_next(request)
-            duration = _time.perf_counter() - t0
-            status = str(response.status_code)
-            span.set_attribute("http.status_code", response.status_code)
-            REQUEST_COUNT.labels(method=method, path=path_str, status=status).inc()
-            REQUEST_LATENCY.labels(method=method, path=path_str).observe(duration)
-        return response
+            status = "500"
+            try:
+                response = await call_next(request)
+                status = str(response.status_code)
+                return response
+            finally:
+                duration = _time.perf_counter() - t0
+                route = request.scope.get("route")
+                label = getattr(route, "path", "unmatched")
+                span.set_attribute("http.status_code", int(status))
+                span.set_attribute("http.route", label)
+                REQUEST_COUNT.labels(method=method, path=label, status=status).inc()
+                REQUEST_LATENCY.labels(method=method, path=label).observe(duration)
+                request.app.state.platform.record(int(status), duration)
 
     application.add_exception_handler(HTTPException, http_exception_handler)
     application.add_exception_handler(IncidentError, incident_error_handler)
     application.add_exception_handler(RequestValidationError, validation_error_handler)
     application.state.incidents = IncidentService(
-        SQLiteStore(path), policy, clock or SystemClock(), SimulatedCluster()
+        SQLiteStore(path),
+        policy,
+        clock or SystemClock(),
+        SimulatedCluster(),
     )
+    from backend.adapters.observed_incidents import ObservedIncidentCommands
+
+    application.state.incidents = ObservedIncidentCommands(application.state.incidents)
+    from backend.adapters.platform_status import PlatformStatus
+    import yaml
+
+    settings = yaml.safe_load(Path(recovery_path or RECOVERY_PATH).read_text())
+    application.state.platform = PlatformStatus(
+        application.state.incidents, REPO_ROOT, settings["self_observability"]
+    )
+    from backend.adapters.reasoning import build_reasoning
+
+    application.state.reasoning = reasoning or build_reasoning(
+        policy.reasoning, REPO_ROOT
+    )
+    from backend.core.agent import AgentService
+    from backend.adapters.agent_tools import FixtureAgentTools
+    from backend.api.agents import router as agents_router
+
+    application.state.agent = AgentService(
+        application.state.incidents,
+        application.state.reasoning,
+        FixtureAgentTools(_repo(), policy.agent["max_tool_records"]),
+    )
+    application.include_router(agents_router)
+    from backend.core.git_saga import GitSagaService
+    from backend.adapters.git_remediation import GitPullRequestAdapter
+    from backend.api.gitops import router as gitops_router
+
+    from backend.adapters.observed_incidents import ObservedGitSaga
+
+    application.state.git_sagas = ObservedGitSaga(
+        GitSagaService(
+            application.state.incidents, GitPullRequestAdapter(policy.gitops, REPO_ROOT)
+        )
+    )
+    application.include_router(gitops_router)
+    from backend.adapters.advanced_analysis import AdvancedAnalysis
+    from backend.api.advanced import router as advanced_router
+
+    application.state.advanced = AdvancedAnalysis(
+        REPO_ROOT, advanced_path, application.state.incidents.store
+    )
+    application.state.agent.tools = FixtureAgentTools(
+        _repo(),
+        policy.agent["max_tool_records"],
+        application.state.advanced,
+        policy.agent["max_tool_points"],
+    )
+    from backend.adapters.advanced_incidents import ObservationAwareRemediation
+
+    application.state.incidents.remediation = ObservationAwareRemediation(
+        application.state.incidents.remediation, application.state.advanced
+    )
+    application.include_router(advanced_router)
+    from backend.api.telemetry import router as telemetry_router
+
+    application.include_router(telemetry_router)
     application.include_router(router)
     return application
 

@@ -1,0 +1,28 @@
+name: sentinal-observability
+services:
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.123.0
+    command: [--config=/etc/otelcol/config.yaml]
+    volumes: [./collector.yaml:/etc/otelcol/config.yaml:ro]
+    ports: [127.0.0.1:14318:4318, 127.0.0.1:11333:13133]
+    environment:
+      SENTINAL_API_TARGET: ${SENTINAL_API_TARGET:-host.docker.internal:8000}
+    extra_hosts: [host.docker.internal:host-gateway]
+    depends_on: [prometheus, loki, tempo]
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    command: [--config.file=/etc/prometheus/prometheus.yml, --web.enable-remote-write-receiver, --storage.tsdb.retention.time=15d]
+    volumes: [./prometheus.yaml:/etc/prometheus/prometheus.yml:ro, prom-data:/prometheus]
+    ports: [127.0.0.1:19090:9090]
+  loki:
+    image: grafana/loki:3.4.2
+    command: [-config.file=/etc/loki/local-config.yaml]
+    volumes: [./loki.yaml:/etc/loki/local-config.yaml:ro]
+    ports: [127.0.0.1:13100:3100]
+  tempo:
+    image: grafana/tempo:2.7.1
+    command: [-config.file=/etc/tempo.yaml]
+    volumes: [./tempo.yaml:/etc/tempo.yaml:ro]
+    ports: [127.0.0.1:13200:3200]
+volumes:
+  prom-data: {}
