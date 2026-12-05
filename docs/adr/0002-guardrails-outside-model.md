@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for the tested safety chain, lifecycle/command controls, advisory output boundary, Q input flags, execution autonomy gates, persistent kill switch and R repeated-plan stop. Full Section 20 tool/agent budgets, sync-window handling, takeover, approval expiry and dry-run workflow remain Proposed.
+Accepted for the tested safety chain, lifecycle/command controls, advisory output boundary, Q input flags, execution autonomy gates, persistent kill switch and R repeated-plan stop. Full Section 20 tool/agent budgets, sync-window handling, takeover, approval expiry and a general typed tool dry-run workflow remain proposed. The narrow GitOps revert-PR draft is implemented without executing any tool.
 
 ## Context
 
@@ -16,7 +16,7 @@ At the adapter boundary, validate JSON with strict Pydantic schemas and reject u
 
 Scan supplied untrusted records with configured injection patterns and retain source IDs in audit. Q proves that instructions can be ignored while the normal cause remains attributed; this pattern scan is not a universal injection detector.
 
-Bound provider calls with the configured total timeout/retries, parallel-call limit and a small circuit breaker. An outage preserves input and returns rules fallback. R replays supplied malformed/unknown-ID/tool/policy outputs; its repeated action-shaped plan hash crosses a configured limit and stops/escalates without execution. The first action-shaped replies are already rejected; the budget stops further replay. No autonomous loop or general tool dispatcher is claimed.
+Bound provider calls with the configured total timeout/retries, parallel-call limit and a small circuit breaker. An outage preserves input and returns rules fallback with a manual-review marker. The shipped total provider deadline is 20 seconds; this final demo uses a 45-second local environment override for slow gateways. SDK internal retries are disabled; bounded runtime retries share the total deadline. R replays supplied malformed/unknown-ID/tool/policy outputs; its repeated action-shaped plan hash crosses a configured limit and stops/escalates without execution. The first action-shaped replies are already rejected; the budget stops further replay. No autonomous loop or general tool dispatcher is claimed.
 
 Inside the execution transaction, the persisted global kill switch forces L0 and refuses every execute request with `kill switch on`. L0/L1 refuse execution; L2 requires named approval of the exact action; L3 preserves every existing safety restriction. Global controls and advisory steps survive restart. Caller-supplied demo roles are not authentication.
 

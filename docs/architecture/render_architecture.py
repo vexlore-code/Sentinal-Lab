@@ -73,7 +73,7 @@ class Diagram:
         svg = [
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="title description">',
             '<title id="title">Sentinal-Lab: current project architecture</title>',
-            '<desc id="description">React and the Vite proxy call FastAPI, which composes fixture and YAML adapters, the R1 to R6 domain core, SQLite persistence, a simulated cluster, and a clock. Optional nginx, Prometheus, and Grafana are distinguished with dashed outlines. Console tracing and Git history are implemented. Advisory Reasoning supports rules, Claude, local and fault adapters with validated fallback; live provider quality is unmeasured. The lower strip describes the human-supervised recovery lifecycle.</desc>',
+            '<desc id="description">React and the Vite proxy call FastAPI, which composes fixture and YAML adapters, the R1 to R6 domain core, SQLite persistence, a simulated cluster, and a clock. Optional nginx, Prometheus, and Grafana are distinguished with dashed outlines. Console tracing and Git history are implemented. Advisory Reasoning supports rules, Claude, local and fault adapters with validated fallback; MiraiAPI analysis is live-verified for A/F/Q; Ollama is not live-verified. GitRemediation produces dry-run proposals without GitHub or cluster writes. The lower strip describes the human-supervised recovery lifecycle.</desc>',
             '<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke"/></marker></defs>',
             f'<rect width="{WIDTH}" height="{HEIGHT}" fill="#ffffff"/>',
         ]
@@ -136,7 +136,7 @@ def architecture():
     d.rect(555, 141, 48, 28, fill="#fff9ed", stroke=AMBER, dashed=True)
     d.text(618, 140, "Optional service or deployment", 21, MUTED, width=450)
     d.rect(1115, 141, 48, 28, fill="#fff1f1", stroke=RED, dashed=True)
-    d.text(1178, 140, "Live provider unmeasured", 21, MUTED, width=450)
+    d.text(1178, 140, "Planned / not live-verified", 21, MUTED, width=450)
     d.text(1810, 140, "Recovery effects are simulated", 21, TEAL, bold=True, width=510)
 
     # Containers are always behind connectors and nodes.
@@ -160,7 +160,7 @@ def architecture():
     d.rect(80, 700, 530, 470, fill="#edf3fa", stroke="#cad8e9")
     d.text(104, 718, "INPUT ADAPTERS", 23, BLUE, bold=True, width=480)
     d.card(104, 770, 482, 145, "Corrected fixture repository", "Corrected A–H; opt-in Q/R\nRequests + quoted telemetry\nDerived Q snapshot; R fault replay", size=20)
-    d.card(104, 930, 482, 145, "YAML configuration loaders", "config/slo.yaml · attribution.yaml\nagent.yaml · evidence.yaml\nObjectives · guards · recovery policy", size=20)
+    d.card(104, 930, 482, 145, "YAML configuration loaders", "config/slo.yaml · attribution.yaml\nagent.yaml · evidence.yaml · ignored .env\nPolicy + backend-only credentials", size=20)
     d.text(104, 1092, "CLI → same SLI / attribution modules\npython -m backend.cli all", 19, BLUE, width=482)
 
     d.rect(690, 700, 1000, 470, fill="#edf7f5", stroke="#bcdad3")
@@ -173,7 +173,7 @@ def architecture():
     d.arrow([(1324, 855), (1354, 855)], TEAL)
     d.arrow([(586, 1010), (714, 1010)], BLUE)
     d.card(714, 970, 610, 165, "R4–R6 · IncidentService + lifecycle", "Ordered plan → guards → human decision\nIdempotent execute → verify → human close\nHold / refuse / escalate + audit every step", accent=TEAL, size=22)
-    d.card(1354, 970, 312, 165, "Pure ports", "FixtureRepository\nAuditStore + unit of work\nRemediation · Clock\nReasoning (core/ports)", accent=TEAL, size=20)
+    d.card(1354, 970, 312, 190, "Pure ports", "FixtureRepository\nAuditStore + unit of work\nRemediation · Clock\nReasoning\nGitRemediation", accent=TEAL, size=18)
     d.arrow([(1510, 920), (1510, 945), (1018, 945), (1018, 970)], TEAL)
     d.arrow([(1324, 1050), (1354, 1050)], TEAL)
 
@@ -195,12 +195,14 @@ def architecture():
     d.arrow([(1010, 1400), (940, 1400)], AMBER, dashed=True)
     d.card(550, 1490, 390, 105, "Console trace exporter", "Local spans; no OTLP collector", accent=BLUE, size=20)
     d.arrow([(500, 1540), (550, 1540)], BLUE)
-    d.card(1010, 1490, 420, 120, "Evidence + Git history", "/evidence/rules → evidence.yaml\n/gitops/changes → git log config/", accent=BLUE, size=20)
+    d.card(1010, 1490, 420, 130, "Git history + dry-run revert", "config Git history: read-only\nGitRemediation → DryRunGitRemediation\nDraft only; no GitHub / push / patch", accent=BLUE, size=17)
 
-    d.rect(1520, 1345, 800, 250, fill="#fff3f2", stroke=RED, dashed=True)
-    d.text(1540, 1362, "Advisory analysis and PIR", 25, RED, bold=True, width=750)
-    d.text(1540, 1406, "Reasoning port → rules / Claude / local / fault\nStrict JSON + known evidence / claim checks", 22, RED, width=750)
-    d.text(1540, 1480, "Async deadline, fallback and persisted trajectory\nHuman correction + live adapter swap + kill switch\nLive provider quality remains unmeasured.", 21, MUTED, width=750)
+    d.rect(1520, 1345, 800, 250, fill="#eef7f7", stroke=TEAL)
+    d.text(1540, 1362, "Advisory analysis and PIR", 25, TEAL, bold=True, width=750)
+    d.text(1540, 1406, "Reasoning → rules / Claude SDK / Ollama / fault\nClaude: optional MiraiAPI; official API by default\nStrict JSON + known evidence / claim checks", 19, TEAL, width=750)
+    d.text(1540, 1500, "MiraiAPI A/F/Q live-verified; Ollama not live-verified\n20s default / 45s local deadline; safe fallback\nCorrection · adapter swap · kill switch · autonomy", 18, MUTED, width=750)
+
+    d.text(80, 1649, "Planned: Collector + telemetry query ports, separate worker/outbox and real Git PR opener. No production mesh is connected.", 18, MUTED, width=2250)
 
     # Workflow is descriptive, not a separate automatic agent loop.
     steps = [

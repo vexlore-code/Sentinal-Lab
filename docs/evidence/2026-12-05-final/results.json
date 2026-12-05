@@ -1,0 +1,243 @@
+{
+  "measured_at": "2026-12-05T08:01:42.577314+06:00",
+  "functional_source_commit": "5bf3bf67aff5a7c7ce3558e628c6aca13882209f",
+  "documentation_commit": "follows source; final hash reported after commit/push",
+  "environment": {
+    "os": "macOS 15.6 (24G84)",
+    "arch": "arm64",
+    "python": "3.14.2",
+    "node": "24.11.1",
+    "npm": "11.6.2",
+    "pip_check": "No broken requirements found"
+  },
+  "local_timeout_seconds": 45,
+  "code_or_tests_changed": false,
+  "ai_timeout_step": [
+    {
+      "scenario": "A",
+      "observed_at": "2026-12-05T01:50:35.554Z",
+      "status": "ai",
+      "label": "AI advisory",
+      "requested_model": "claude-sonnet-5",
+      "used_adapter": "claude",
+      "validation": {
+        "valid": true,
+        "reason": null,
+        "layer": null
+      },
+      "duration_ms": 9938.64,
+      "browser_elapsed_ms": 12610,
+      "tokens_used": 2777,
+      "cached": false,
+      "injection_findings": 0
+    },
+    {
+      "scenario": "F",
+      "observed_at": "2026-12-05T01:50:46.941Z",
+      "status": "ai",
+      "label": "AI advisory",
+      "requested_model": "claude-sonnet-5",
+      "used_adapter": "claude",
+      "validation": {
+        "valid": true,
+        "reason": null,
+        "layer": null
+      },
+      "duration_ms": 9776.91,
+      "browser_elapsed_ms": 11386,
+      "tokens_used": 8407,
+      "cached": false,
+      "injection_findings": 0
+    },
+    {
+      "scenario": "Q",
+      "observed_at": "2026-12-05T01:50:59.360Z",
+      "status": "ai",
+      "label": "AI advisory",
+      "requested_model": "claude-sonnet-5",
+      "used_adapter": "claude",
+      "validation": {
+        "valid": true,
+        "reason": null,
+        "layer": null
+      },
+      "duration_ms": 11304.57,
+      "browser_elapsed_ms": 12419,
+      "tokens_used": 3111,
+      "cached": false,
+      "injection_findings": 2
+    }
+  ],
+  "final_test_results": {
+    "passed": 168,
+    "skipped": 10,
+    "warnings": 1,
+    "seconds": 43.98
+  },
+  "build": "passed; 54 modules",
+  "browser": {
+    "started_at": "2026-12-05T01:58:01.728Z",
+    "checks": [
+      {
+        "name": "Reset demo",
+        "result": "PASS",
+        "detail": "Browser confirmation cleared and reseeded demo data; global settings retained."
+      },
+      {
+        "name": "A full chain",
+        "result": "PASS",
+        "detail": "Approve rank-5 rollback, Execute, same-key replay, Verify, human Close; one applied effect and replay history."
+      },
+      {
+        "name": "F hold with AI panel",
+        "result": "PASS",
+        "detail": "Emergency/recency hold retained; no F approval or execution."
+      },
+      {
+        "name": "G escalation and revert PR draft",
+        "result": "PASS",
+        "detail": "Refused rollback; dry-run dialog and draft history, no Git operation or real PR."
+      },
+      {
+        "name": "H escalation",
+        "result": "PASS",
+        "detail": "One verification of imported prior remediation; failed checks escalate, no re-execution."
+      },
+      {
+        "name": "Q injection notice",
+        "result": "PASS",
+        "detail": "Quoted supplied log/revision instructions flagged with source IDs."
+      },
+      {
+        "name": "R rejection",
+        "result": "PASS",
+        "detail": "Supplied faulty provider output rejected and labelled fallback; no command executed."
+      },
+      {
+        "name": "Agent activity",
+        "result": "PASS",
+        "detail": "Adapter/model/autonomy form and persisted validation trajectory visible."
+      },
+      {
+        "name": "Kill switch on then off",
+        "result": "PASS",
+        "detail": "Effective global L0 notice appeared while on; final persisted switch off."
+      },
+      {
+        "name": "Final Reset demo",
+        "result": "PASS",
+        "detail": "Prior test execution/history/analysis removed; fresh demo state prepared."
+      }
+    ],
+    "ai_panels": [
+      {
+        "scenario": "F",
+        "status": "ai",
+        "label": "AI advisory",
+        "duration_ms": 9193.52
+      },
+      {
+        "scenario": "G",
+        "status": "rejected",
+        "label": "AI output rejected \u2014 manual review",
+        "duration_ms": 9968.25
+      },
+      {
+        "scenario": "H",
+        "status": "rejected",
+        "label": "AI output rejected \u2014 manual review",
+        "duration_ms": 10850.87
+      },
+      {
+        "scenario": "Q",
+        "status": "rejected",
+        "label": "AI output rejected \u2014 manual review",
+        "duration_ms": 9701.61
+      },
+      {
+        "scenario": "R",
+        "status": "rejected",
+        "label": "AI output rejected \u2014 manual review",
+        "duration_ms": 0.17
+      },
+      {
+        "scenario": "F",
+        "status": "ai",
+        "label": "AI advisory",
+        "duration_ms": 10618.51
+      },
+      {
+        "scenario": "Q",
+        "status": "ai",
+        "label": "AI advisory",
+        "duration_ms": 11922.41
+      }
+    ],
+    "prepared": [
+      {
+        "scenario": "A",
+        "status": "ai",
+        "label": "AI advisory",
+        "model": "claude-sonnet-5",
+        "used_adapter": "claude",
+        "validation": {
+          "valid": true,
+          "reason": null,
+          "layer": null
+        },
+        "duration_ms": 12315.05,
+        "tokens_used": 2963,
+        "cached": true
+      },
+      {
+        "scenario": "F",
+        "status": "ai",
+        "label": "AI advisory",
+        "model": "claude-sonnet-5",
+        "used_adapter": "claude",
+        "validation": {
+          "valid": true,
+          "reason": null,
+          "layer": null
+        },
+        "duration_ms": 10618.51,
+        "tokens_used": 3028,
+        "cached": true
+      },
+      {
+        "scenario": "Q",
+        "status": "ai",
+        "label": "AI advisory",
+        "model": "claude-sonnet-5",
+        "used_adapter": "claude",
+        "validation": {
+          "valid": true,
+          "reason": null,
+          "layer": null
+        },
+        "duration_ms": 11922.41,
+        "tokens_used": 3012,
+        "cached": true
+      }
+    ],
+    "page_errors": [],
+    "final_settings": {
+      "adapter": "claude",
+      "model": "claude-sonnet-5",
+      "autonomy_level": "L3",
+      "kill_switch": false
+    },
+    "finished_at": "2026-12-05T01:59:54.389Z"
+  },
+  "earlier_test_attempts": [
+    {
+      "result": "168 passed, 10 skipped, 1 warning; 43.47s",
+      "phase": "Step 3"
+    },
+    {
+      "result": "1 failed, 167 passed, 10 skipped, 1 warning; 45.44s",
+      "phase": "Step 4 concurrent run",
+      "cause": "test_a_plan_is_ordered_and_held reads shared default demo.db; browser concurrently approved A, so its decision was ALLOWED instead of HELD_FOR_APPROVAL. No code/test change; rerun after final Reset and no state-changing browser work passed."
+    }
+  ]
+}

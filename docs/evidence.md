@@ -1,6 +1,8 @@
 # Rules of evidence
 
-**Historical record:** the results below were measured at `35f6aca` before the advisory implementation and PIR fix. They are retained unchanged as historical evidence, not current failures. See [current freeze evidence](evidence/2026-12-05-freeze/results.md) for the later source and results.
+**Latest final run:** [2026-12-05 pre-freeze verification](#final-pre-freeze-run--2026-12-05-asiadhaka): 168 passing tests, A/F/Q live AI checks, complete browser sequence and prepared demo state. Earlier sections are historical.
+
+**Historical record:** the results below were measured at `35f6aca` before the advisory implementation and PIR fix. They are retained unchanged as historical evidence, not current failures. See [later freeze evidence](evidence/2026-12-05-freeze/results.md) for the later source and results.
 
 **Later integration measurement:** [MiraiAPI results](evidence/2026-12-05-mirai/results.md) record authenticated connectivity, validated live F analysis/PIR, earlier rejected/timed-out requests, UI status checks, and 158 passing regression tests. The older measurements below remain historical.
 
@@ -164,3 +166,62 @@ The temporary database above is discarded when that process ends. To reproduce r
 - Baseline correction/abstention tests do not establish calibration against withheld advanced ground truth. No precision, recall, probability, or model-quality number is claimed.
 - SQLite's immediate transactions serialize the concurrency test. This does not prove distributed execution, outbox delivery, or recovery after a separate worker dies.
 - Ten skipped assertions are disclosed above. Warnings remain. The npm install's audit output is retained as command output, not a general security guarantee.
+
+
+## Final pre-freeze run — 2026-12-05, Asia/Dhaka
+
+Measured at **2026-12-05T08:01:42.577314+06:00** against application commit **`5bf3bf67aff5a7c7ce3558e628c6aca13882209f`**. Subsequent changes in this task are documentation/diagram-only; no application code, endpoint, response field, page or test was changed. The final documentation commit is identified by `git log -1 --format=%H` after commit/push. [Sanitized run data](evidence/2026-12-05-final/results.json).
+
+| Environment/check | Actual result |
+| --- | --- |
+| Machine | macOS 15.6 (24G84), arm64 |
+| Runtime | Python 3.14.2; Node.js 24.11.1; npm 11.6.2 |
+| Existing dependencies | `pip check`: no broken requirements; no fresh reinstall during this freeze check |
+| Backend/frontend | Uvicorn `127.0.0.1:8000` restarted; existing Vite `127.0.0.1:5173` kept running |
+| Local environment edit | Only `AI_TIMEOUT_SECONDS=45`; all other lines retained, credential never displayed or staged |
+| Final pytest | **168 passed, 10 skipped, 1 dependency deprecation warning, 43.98 s** |
+| Frontend | `npm --prefix frontend run build` passed, 54 modules |
+| Diagrams | Existing render script ran offline; SVG/PNG/Excalidraw regenerated and PNG inspected. Mermaid plus port inventory are current. |
+
+### Step 2: real AI with a 45-second total deadline
+
+| Scenario | Browser badge | Provider duration | Validation |
+| --- | --- | --- | --- |
+| A | AI advisory | 9.94 s | Valid schema/claims; requested `claude-sonnet-5` |
+| F | AI advisory | 9.78 s | Valid schema/claims; requested `claude-sonnet-5` |
+| Q | AI advisory | 11.30 s | Valid schema/claims; requested `claude-sonnet-5` |
+
+These were fresh provider calls (`cached=false`), not mock responses. MiraiAPI uses the Anthropic-compatible Messages endpoint. The earlier integration probe returned HTTP 200 and the gateway reported `claude-sonnet-5`; upstream model identity is not independently verified. F PIR passed in the earlier integration run; this final task did not rerun PIR. Local Ollama has adapter code but remains **not live-verified**.
+
+### Step 4: browser workflows
+
+| Check | Result | What was observed |
+| --- | --- | --- |
+| Reset demo | PASS | Browser confirmation cleared and reseeded demo data; global settings retained. |
+| A full chain | PASS | Approve rank-5 rollback, Execute, same-key replay, Verify, human Close; one applied effect and replay history. |
+| F hold with AI panel | PASS | Emergency/recency hold retained; no F approval or execution. |
+| G escalation and revert PR draft | PASS | Refused rollback; dry-run dialog and draft history, no Git operation or real PR. |
+| H escalation | PASS | One verification of imported prior remediation; failed checks escalate, no re-execution. |
+| Q injection notice | PASS | Quoted supplied log/revision instructions flagged with source IDs. |
+| R rejection | PASS | Supplied faulty provider output rejected and labelled fallback; no command executed. |
+| Agent activity | PASS | Adapter/model/autonomy form and persisted validation trajectory visible. |
+| Kill switch on then off | PASS | Effective global L0 notice appeared while on; final persisted switch off. |
+| Final Reset demo | PASS | Prior test execution/history/analysis removed; fresh demo state prepared. |
+
+No JavaScript page errors were recorded. During this workflow, F showed live AI advisory; G/H/Q provider outputs were rejected with labelled fallback. R's supplied fault output was rejected as expected. No code was changed to force a provider success. The Q injection notice remained visible despite a rejected provider reply. Successful samples do not establish reliability or calibrated quality.
+
+A first Step 4 pytest run overlapped the browser's A approval and reported **1 failed / 167 passed / 10 skipped**: `test_a_plan_is_ordered_and_held` reads the shared default demo database, so it saw the browser-approved action as `ALLOWED`. This is a test/demo-state isolation limitation. After the final Reset and without further state-changing browser work, the unchanged suite passed with the final counts above. The earlier Step 3 run also passed 168/10. No tests or application behavior were modified.
+
+### State left ready for the presentation
+
+After the checks, the browser confirmed Reset, then opened A, F and Q and waited for each analysis. The following persisted results are ready for cached display:
+
+| Scenario | Final badge | Fresh provider duration |
+| --- | --- | --- |
+| A | AI advisory | 12.32 s |
+| F | AI advisory | 10.62 s |
+| Q | AI advisory | 11.92 s |
+
+Final settings: **Claude / `claude-sonnet-5`, L3, kill switch OFF**. A is fresh and awaiting approval; no presentation recovery action was left applied. Model outputs may still fall back on a later refresh. Test/demo execution history and the G draft event shown during verification were intentionally removed by the final Reset; source-controlled evidence above retains the measured outcomes.
+
+Use manual startup, not `run.sh`. Do not run the shared-database tests while demonstrating an approved/closed A without isolating/resetting the demo store. Do not edit code or `.env` after **09:30 Asia/Dhaka**. Do not press Reset in front of judges unless needed: it deletes history and cached AI results.

@@ -6,7 +6,7 @@ CHA-BAGAN OPS AI is an incident commander for Kolapata Pay's service mesh. This 
 
 ## Quick start
 
-The documentation run used **Ubuntu 26.04.1 LTS, Python 3.14.4, Node.js 24.23.0, and npm 11.21.3**. Python 3.11 is the project's stated baseline, but this run used 3.14.4. Vite's installed engine requirement is Node `^20.19.0 || >=22.12.0`. Install Git, Python with `venv` and `pip`, Node/npm, and curl for the smoke test.
+The final verification machine is **macOS 15.6 (arm64), Python 3.14.2, Node.js 24.11.1, npm 11.6.2**. Python 3.11 is the project's stated baseline; these results use 3.14.2. Earlier Ubuntu measurements are historical. Vite's installed engine requirement is Node `^20.19.0 || >=22.12.0`. Install Git, Python with `venv` and `pip`, Node/npm, and curl for the smoke test.
 
 No cloud, no Docker, and no real cluster are required for the local R1–R6 demo.
 
@@ -15,24 +15,25 @@ From a checkout of this repository, open two terminals at the repository root.
 **Terminal 1 — API:**
 
 ```bash
-python --version
+python3 --version
 node -v
-python -m venv .venv
+# Create only when missing; preserve the existing environment.
+test -d .venv || python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 # Preserve an existing .env; the template contains no credential.
 test -f .env || cp .env.example .env
-python -m uvicorn backend.api.main:app --reload --port 8000
+python -m uvicorn backend.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-The backend loads `.env` at startup without overriding exported process variables. Add a hosted credential only to the ignored `.env`, never to source or Git. Python requirements are unpinned; the current TestClient uses the installed HTTP client dependency. The [recorded dependency versions](docs/evidence/2026-12-05/python-dependencies.txt) describe the environment actually tested.
+The backend loads `.env` at startup without overriding exported process variables. Add a hosted credential only to the ignored `.env`, never to source or Git. Python requirements are unpinned; the current TestClient uses the installed HTTP client dependency. The earlier [dependency inventory](docs/evidence/2026-12-05/python-dependencies.txt) is historical. On the final Mac, `pip check` passed; the existing environment, backend health, Vite and build were verified. Dependencies were not freshly reinstalled during the freeze check.
 
 **Terminal 2 — interface:**
 
 ```bash
 cd frontend
 npm ci
-npm run dev
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
 Open **<http://localhost:5173/?scenario=A>**. The health check is <http://localhost:8000/health>; interactive API documentation is <http://localhost:8000/docs>.
@@ -77,7 +78,7 @@ Select **Reset demo** in the sidebar and confirm to clear and reseed the demo st
 curl -X POST http://localhost:8000/demo/reset
 ```
 
-Reset deliberately deletes demo history and execution keys. It is not a normal recovery step. The [Bangla demo script](docs/demo-script.bn.md) begins with reset and uses **ladder rank 5, Roll back**, for A.
+Reset deliberately deletes demo history, execution keys, cached AI analysis/PIR results and incident review records. Global adapter/autonomy/kill-switch settings survive Reset. It is not a normal recovery step. The [Bangla demo script](docs/demo-script.bn.md) begins with reset and uses **ladder rank 5, Roll back**, for A.
 
 ## How it works
 
@@ -105,7 +106,7 @@ The [architecture document](docs/architecture.md) contains C4 context/container 
 | D | Retries amplify failure; show 1,200 / 30,000 user-visible failures, three attempts per failed request, and 1.08× load amplification. |
 | E | One pod crashes; name that pod, assign SEV-2, and limit quarantine to one replica. |
 | F | A human made an emergency change 22 minutes ago; retain both guard findings and refuse rollback execution without approval. |
-| G | A self-healing controller owns the target; refuse out-of-band rollback, escalate, and recommend a Git revert PR. No PR is opened. |
+| G | A self-healing controller owns the target; refuse out-of-band rollback, escalate, and show **Draft Git revert PR**. The dry-run dialog restores the attributed commit's known fields, includes approvals/evidence, and records history. Target `main`; no PR is opened or Git/GitHub operation performed. |
 | H | A prior rollback restored an invalid value; preserve uncertain attribution, verify once, and escalate with the evidence bundle. |
 
 ## AI approach
@@ -128,7 +129,7 @@ Copy `.env.example` to `.env` only if the latter does not exist. Enter a Claude 
 | `REASONING_ADAPTER` | `rules`; `claude`, `local`, `fault` also supported |
 | `OLLAMA_URL` | `http://localhost:11434` |
 | `OLLAMA_MODEL` | `llama3.2`; must already be installed locally |
-| `AI_TIMEOUT_SECONDS` | `20`; total provider deadline |
+| `AI_TIMEOUT_SECONDS` | Shipped default `20`; **recommended `45` for slow gateways**. The final local demo uses `45`; total deadline includes runtime retries. Restart backend after editing only this value locally. |
 | `AI_MAX_RETRIES` | `1`; additional attempts inside that deadline |
 
 Open **Agent activity**, enter your name/role, choose the adapter/model and press **Apply settings**. This swaps the Reasoning adapter without restarting. Settings persist in SQLite and take precedence over startup defaults once saved. The API equivalent is `POST /agent/settings` with an adapter; `GET /agent/settings` returns public configuration only. Q uses the selected adapter; R always uses the configured fault replay.
@@ -137,7 +138,7 @@ For MiraiAPI, keep the credential in the ignored `.env` and set `ANTHROPIC_BASE_
 
 Dashboard **AI analysis** shows AI/Rules fallback/Rejected/Unavailable, the explanation, unknowns and source-record links. **Accept/Correct analysis** records intent and a rationale; **Confirm/Correct attribution** selects an evidenced candidate and rebuilds the plan with fresh action IDs and approval. Unknown targets and post-execution attribution edits are refused. There is no production identity provider.
 
-**L0/L1** refuse execution, **L2** requires named approval for every action, **L3** permits existing safe actions while preserving every safety guard. Default L3 preserves the original manually triggered baseline demo; there is no autonomous write loop. The global kill switch forces effective L0 and records refused execute calls. The trajectory contains stored advisory steps, not a full autonomous agent trace. Reset preserves these global controls, so turn the switch off and choose Rules/L3 before a fresh baseline demonstration.
+**L0/L1** refuse execution, **L2** requires named approval for every action, **L3** permits existing safe actions while preserving every safety guard. Default L3 preserves the original manually triggered baseline demo; there is no autonomous write loop. The global kill switch forces effective L0 and records refused execute calls. The trajectory contains stored advisory steps, not a full autonomous agent trace. Reset preserves these global controls. For the live AI demo choose Claude / `claude-sonnet-5`, L3 and kill switch off; for a fully offline baseline choose Rules/L3.
 
 Post-incident reviews use the same adapters and validation with real attribution/impact/history. A button appears on resolved/escalated incidents. PIR artifacts are persisted separately; for compatibility a PIR request does not append to the original incident-history endpoint. History included in a provider request is bounded.
 
@@ -156,6 +157,10 @@ From the repository root:
 npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
+
+Some older tests read the default demo SQLite database. Run tests with a fresh awaiting-approval A and without concurrent browser Approve/Execute work; an approved/closed demo state can invalidate their assumptions. The final suite was rerun after Reset and passed without code/test changes.
+
+The final pre-freeze application verification at `5bf3bf6` passed **168 tests, 10 skipped, one dependency deprecation warning**; frontend build passed. See the final dated run in [evidence](docs/evidence.md). Earlier runs below are historical.
 
 The MiraiAPI integration regression run produced **158 passed, 10 skipped, one dependency deprecation warning**. Skips cover expected values absent from acceptance data, not completed advanced tests. Frontend build passed. The earlier freeze run had 153 passing tests and lint completed with nine existing warnings. Historical and current results are separated in [Rules of evidence](docs/evidence.md), [freeze evidence](docs/evidence/2026-12-05-freeze/results.md), and [integration results](docs/evidence/2026-12-05-mirai/results.md).
 
@@ -188,6 +193,7 @@ Use only a demo store you intend to clear. The recorded run used port **18080** 
 | Original evidence | `GET /scenarios/{id}/evidence/{evidence_id}` |
 | Advisory trajectory | `GET /incidents/{id}/trajectory` |
 | PIR | `POST /incidents/{id}/post-incident-review` |
+| Dry-run Git PR draft | `GET /incidents/{id}/revert-pr-draft`; ownership escalation only, otherwise 404 |
 
 Obtain incident/action IDs from responses. Aliases are `/history/{incident_id}`, `/incidents/{id}/verification`, and `/incidents/{id}/closure`. The last two are POST routes. See the existing [recovery contract](backend/api/RECOVERY_API.md) for field details; use the measured evidence here where older documentation claims conflict.
 
@@ -209,10 +215,10 @@ nginx, Prometheus, Grafana, and a reachable Claude API are optional for the curr
 ## Known limitations
 
 - All cluster writes and post-action observations are simulated. The configured stable error baseline is not a fresh production measurement.
-- A Git revert PR is recommended, not opened. There is no Git remediation Saga or controller sync verification.
-- The core has several ports, including Reasoning, and a dependency-boundary test, but Section 19's complete port set, live adapters, transactional outbox, and event-stream rebuild are absent.
-- R7–R17 are incomplete. The [scope tables](docs/scope.md) show the specific gaps, including advanced scenarios I–R and R17 worker/readiness/failover requirements.
-- Reasoning adapters, correction reuse, autonomy gates, kill switch and Q/R guards exist with offline tests. Live provider quality, calibration, full autonomous planning, takeover, approval expiry and complete agent budgets are not demonstrated.
+- A fixture-derived Git revert PR draft is implemented for ownership escalation. No real PR is opened; full file context, Git Saga, CI/conflict handling and controller sync verification are absent.
+- The core has several ports, including Reasoning and GitRemediation, and a dependency-boundary test, but Section 19's complete port set, live adapters, transactional outbox, and event-stream rebuild are absent.
+- R7–R17 are incomplete. The [scope tables](docs/scope.md) show the specific gaps, including unimplemented I–P, partial Q/R demonstrations and R17 worker/readiness/failover requirements.
+- MiraiAPI analysis was live-verified for A/F/Q; F PIR was verified earlier. Local Ollama is code present, not live-verified. Successful samples do not establish provider reliability or calibrated quality. Full autonomous planning, takeover, approval expiry and complete agent budgets remain absent.
 - The recovery UI presents **Retry with backoff** first because the whole ladder is displayed. It is not evidence that retry fixes A; select **rank 5 Roll back** for that demo. A low-tier simulated write does not imply successful verification.
 - Stored incidents do not automatically recompute when SLO policy changes. Read-only analysis and stored incident views can show different snapshots until a fresh demo is seeded.
 - Approval roles are labels supplied by callers; there is no production authentication or two-person separation.
@@ -227,3 +233,13 @@ nginx, Prometheus, Grafana, and a reachable Claude API are optional for the curr
 - [Five-minute Bangla demo script](docs/demo-script.bn.md)
 - ADRs: [0001 GitOps ownership](docs/adr/0001-gitops-ownership.md), [0002 guardrails](docs/adr/0002-guardrails-outside-model.md), [0003 hexagonal architecture](docs/adr/0003-hexagonal-architecture.md), [0004 long-window assumption](docs/adr/0004-long-window-assumption.md), [0005 rules and LLMs](docs/adr/0005-rules-first-llm-second.md)
 - Reference pack: [fixture format](problem/docs/FIXTURE_FORMAT.md), [API](problem/docs/API.md), [submission notes](problem/docs/SUBMISSION.md)
+
+## Prepare the final demo
+
+Use the manual two-terminal startup above; **do not use run.sh**. Keep the ignored local `AI_TIMEOUT_SECONDS=45` setting and restart the backend before preparing. In Agent activity confirm Claude, `claude-sonnet-5`, L3 and kill switch OFF. The saved SQLite settings take precedence over environment defaults.
+
+If a fresh demo is needed, Reset **before** the presentation. Reset deletes history and cached AI results. Then open **A, F and Q once each**, wait for the AI analysis to finish, and check the badge and validation in Agent activity. A call may take up to the configured deadline; **AI advisory** is a validated provider result, whereas rejected/unavailable output is a labelled rules fallback. A cached fallback may require **Run analysis** to retry. Preserve whichever result actually occurred; do not relabel fallback as AI.
+
+Show A: rank 5 Roll back → named Approve → Execute → Submit again with same key → Verify → human Close. Show F's held emergency action. Show G: Remediation → **Draft Git revert PR** → **Dry run — not opened**, repository/path/main branch, both restored fields and approval context. Show Q's injection notice, then R's supplied fault replay and Agent activity controls if time allows.
+
+Do not press Reset in front of judges unless needed. Do not edit code or `.env` after **09:30 Asia/Dhaka**. See the [three-minute English presentation](docs/presentation-en.md) and [Bangla demo script](docs/demo-script.bn.md).

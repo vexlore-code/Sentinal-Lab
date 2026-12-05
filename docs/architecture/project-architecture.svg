@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1990" viewBox="0 0 2400 1990" role="img" aria-labelledby="title description">
 <title id="title">Sentinal-Lab: current project architecture</title>
-<desc id="description">React and the Vite proxy call FastAPI, which composes fixture and YAML adapters, the R1 to R6 domain core, SQLite persistence, a simulated cluster, and a clock. Optional nginx, Prometheus, and Grafana are distinguished with dashed outlines. Console tracing and Git history are implemented. Advisory Reasoning supports rules, Claude, local and fault adapters with validated fallback; live provider quality is unmeasured. The lower strip describes the human-supervised recovery lifecycle.</desc>
+<desc id="description">React and the Vite proxy call FastAPI, which composes fixture and YAML adapters, the R1 to R6 domain core, SQLite persistence, a simulated cluster, and a clock. Optional nginx, Prometheus, and Grafana are distinguished with dashed outlines. Console tracing and Git history are implemented. Advisory Reasoning supports rules, Claude, local and fault adapters with validated fallback; MiraiAPI analysis is live-verified for A/F/Q; Ollama is not live-verified. GitRemediation produces dry-run proposals without GitHub or cluster writes. The lower strip describes the human-supervised recovery lifecycle.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke"/></marker></defs>
 <rect width="2400" height="1990" fill="#ffffff"/>
 <rect x="56" y="200" width="2288" height="350" rx="12" fill="#f3f6f8" stroke="#dce4e9" stroke-width="2"/>
@@ -45,7 +45,7 @@
 <rect x="1034" y="790" width="290" height="130" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
 <rect x="1354" y="790" width="312" height="130" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
 <rect x="714" y="970" width="610" height="165" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
-<rect x="1354" y="970" width="312" height="165" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="1354" y="970" width="312" height="190" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
 <rect x="1760" y="700" width="560" height="470" rx="12" fill="#f5f1e9" stroke="#ddd2bd" stroke-width="2"/>
 <rect x="1784" y="770" width="512" height="155" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
 <rect x="1784" y="955" width="512" height="105" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
@@ -54,8 +54,8 @@
 <rect x="550" y="1345" width="390" height="105" rx="12" fill="#fff9ed" stroke="#996015" stroke-width="2" stroke-dasharray="9 7"/>
 <rect x="1010" y="1345" width="420" height="105" rx="12" fill="#fff9ed" stroke="#996015" stroke-width="2" stroke-dasharray="9 7"/>
 <rect x="550" y="1490" width="390" height="105" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
-<rect x="1010" y="1490" width="420" height="120" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
-<rect x="1520" y="1345" width="800" height="250" rx="12" fill="#fff3f2" stroke="#a43f43" stroke-width="2" stroke-dasharray="9 7"/>
+<rect x="1010" y="1490" width="420" height="130" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
+<rect x="1520" y="1345" width="800" height="250" rx="12" fill="#eef7f7" stroke="#087c80" stroke-width="2"/>
 <rect x="80" y="1780" width="344" height="100" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
 <rect x="454" y="1780" width="344" height="100" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
 <rect x="828" y="1780" width="344" height="100" rx="12" fill="#ffffff" stroke="#cad8df" stroke-width="2"/>
@@ -81,7 +81,7 @@
 <tspan x="618" y="140.0">Optional service or deployment</tspan>
 </text>
 <text x="1178" y="140" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
-<tspan x="1178" y="140.0">Live provider unmeasured</tspan>
+<tspan x="1178" y="140.0">Planned / not live-verified</tspan>
 </text>
 <text x="1810" y="140" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" dominant-baseline="text-before-edge">
 <tspan x="1810" y="140.0">Recovery effects are simulated</tspan>
@@ -186,8 +186,8 @@
 </text>
 <text x="124" y="988" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
 <tspan x="124" y="988.0">config/slo.yaml · attribution.yaml</tspan>
-<tspan x="124" y="1016.0">agent.yaml · evidence.yaml</tspan>
-<tspan x="124" y="1044.0">Objectives · guards · recovery policy</tspan>
+<tspan x="124" y="1016.0">agent.yaml · evidence.yaml · ignored .env</tspan>
+<tspan x="124" y="1044.0">Policy + backend-only credentials</tspan>
 </text>
 <text x="104" y="1092" fill="#275da0" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" dominant-baseline="text-before-edge">
 <tspan x="104" y="1092.0">CLI → same SLI / attribution modules</tspan>
@@ -228,11 +228,12 @@
 <text x="1374" y="986" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
 <tspan x="1374" y="986.0">Pure ports</tspan>
 </text>
-<text x="1374" y="1028" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
+<text x="1374" y="1028" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" dominant-baseline="text-before-edge">
 <tspan x="1374" y="1028.0">FixtureRepository</tspan>
-<tspan x="1374" y="1056.0">AuditStore + unit of work</tspan>
-<tspan x="1374" y="1084.0">Remediation · Clock</tspan>
-<tspan x="1374" y="1112.0">Reasoning (core/ports)</tspan>
+<tspan x="1374" y="1053.2">AuditStore + unit of work</tspan>
+<tspan x="1374" y="1078.4">Remediation · Clock</tspan>
+<tspan x="1374" y="1103.6">Reasoning</tspan>
+<tspan x="1374" y="1128.8">GitRemediation</tspan>
 </text>
 <text x="1784" y="718" fill="#996015" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" dominant-baseline="text-before-edge">
 <tspan x="1784" y="718.0">RUNTIME ADAPTERS</tspan>
@@ -285,23 +286,28 @@
 <tspan x="570" y="1548.0">Local spans; no OTLP collector</tspan>
 </text>
 <text x="1030" y="1506" fill="#275da0" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
-<tspan x="1030" y="1506.0">Evidence + Git history</tspan>
+<tspan x="1030" y="1506.0">Git history + dry-run revert</tspan>
 </text>
-<text x="1030" y="1548" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" dominant-baseline="text-before-edge">
-<tspan x="1030" y="1548.0">/evidence/rules → evidence.yaml</tspan>
-<tspan x="1030" y="1576.0">/gitops/changes → git log config/</tspan>
+<text x="1030" y="1548" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1030" y="1548.0">config Git history: read-only</tspan>
+<tspan x="1030" y="1571.8">GitRemediation → DryRunGitRemediation</tspan>
+<tspan x="1030" y="1595.6">Draft only; no GitHub / push / patch</tspan>
 </text>
-<text x="1540" y="1362" fill="#a43f43" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
+<text x="1540" y="1362" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
 <tspan x="1540" y="1362.0">Advisory analysis and PIR</tspan>
 </text>
-<text x="1540" y="1406" fill="#a43f43" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" dominant-baseline="text-before-edge">
-<tspan x="1540" y="1406.0">Reasoning port → rules / Claude / local / fault</tspan>
-<tspan x="1540" y="1436.8">Strict JSON + known evidence / claim checks</tspan>
+<text x="1540" y="1406" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1540" y="1406.0">Reasoning → rules / Claude SDK / Ollama / fault</tspan>
+<tspan x="1540" y="1432.6">Claude: optional MiraiAPI; official API by default</tspan>
+<tspan x="1540" y="1459.2">Strict JSON + known evidence / claim checks</tspan>
 </text>
-<text x="1540" y="1480" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" dominant-baseline="text-before-edge">
-<tspan x="1540" y="1480.0">Async deadline, fallback and persisted trajectory</tspan>
-<tspan x="1540" y="1509.4">Human correction + live adapter swap + kill switch</tspan>
-<tspan x="1540" y="1538.8">Live provider quality remains unmeasured.</tspan>
+<text x="1540" y="1500" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="1540" y="1500.0">MiraiAPI A/F/Q live-verified; Ollama not live-verified</tspan>
+<tspan x="1540" y="1525.2">20s default / 45s local deadline; safe fallback</tspan>
+<tspan x="1540" y="1550.4">Correction · adapter swap · kill switch · autonomy</tspan>
+</text>
+<text x="80" y="1649" fill="#526877" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" dominant-baseline="text-before-edge">
+<tspan x="80" y="1649.0">Planned: Collector + telemetry query ports, separate worker/outbox and real Git PR opener. No production mesh is connected.</tspan>
 </text>
 <text x="100" y="1796" fill="#087c80" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" dominant-baseline="text-before-edge">
 <tspan x="100" y="1796.0">R1 · Observe</tspan>
