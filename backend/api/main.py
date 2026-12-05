@@ -288,7 +288,10 @@ async def post_incident_review(incident_id: str, request: Request):
         "post_incident_review": result["output"]["review"],
         "generated_by": result["model"] if result["status"] == "ai" else "rules-based-fallback",
         "degraded": result["status"] != "ai",
-        "degraded_reason": result["validation"]["reason"] or "Rules adapter selected.",
+        "degraded_reason": (
+            None if result["status"] == "ai"
+            else result["validation"]["reason"] or "Rules adapter selected."
+        ),
         "tokens_used": result["tokens_used"],
         "analysis": result,
     }

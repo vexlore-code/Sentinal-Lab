@@ -53,7 +53,10 @@ export default function App() {
       : null,
     reloadKey,
   )
-  useEffect(() => { if (analysis.data?.budget_stopped) incident.reload() }, [analysis.data?.analysis_id])
+  const reloadIncident = incident.reload
+  useEffect(() => {
+    if (analysis.data?.budget_stopped) reloadIncident()
+  }, [analysis.data?.analysis_id, analysis.data?.budget_stopped, reloadIncident])
 
   useEffect(() => {
     window.scrollTo(0, 0)

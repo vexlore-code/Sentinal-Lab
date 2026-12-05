@@ -1,9 +1,13 @@
 """Platform endpoints must use the persisted R3-R6 incident/history schema."""
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
 from backend.api.main import create_app
+from backend.adapters.rules_reasoning import review_output
+from backend.core.ports import ReasoningReply
 
 
 @pytest.fixture
@@ -59,3 +63,23 @@ def test_platform_counts_resolved_incident_and_executed_action(client):
     }
     assert after["actions"]["succeeded"] == 1
     assert after["actions"]["pending"] == expected_pending - 1
+
+
+@pytest.mark.parametrize("adapter", ["rules", "claude"])
+def test_pir_metadata_distinguishes_valid_ai_from_selected_rules(client, adapter):
+    class ValidatedProvider:
+        async def generate(self, bundle, task):
+            return ReasoningReply(json.dumps(review_output(bundle)), "offline-stub", 12)
+
+    client.app.state.reasoning.adapters["claude"] = ValidatedProvider()
+    client.post("/agent/settings", json={"adapter": adapter})
+    incident = client.get("/scenarios/A/incident").json()
+    body = client.post(f"/incidents/{incident['incident_id']}/post-incident-review").json()
+    if adapter == "claude":
+        assert body["degraded"] is False
+        assert body["degraded_reason"] is None
+        assert body["generated_by"] == body["analysis"]["model"]
+    else:
+        assert body["degraded"] is True
+        assert body["degraded_reason"] == "Rules adapter selected."
+        assert body["generated_by"] == "rules-based-fallback"

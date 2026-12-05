@@ -7,7 +7,7 @@ const intentLabel = {
   unclear: 'Intent unclear',
 }
 
-export default function AnalysisPanel({ resource, onOpenEvidence, controls }) {
+export default function AnalysisPanel({ resource, controls }) {
   const result = resource?.data
   const output = result?.output
   return (

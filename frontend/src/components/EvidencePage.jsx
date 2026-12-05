@@ -23,7 +23,7 @@ function Chip({ k, v }) {
   )
 }
 
-function EvidenceRow({ ref: ref_ }) {
+function EvidenceRow({ evidence: ref_ }) {
   const { lead, metric, pairs } = parseDetail(ref_.detail)
   return (
     <tr>
@@ -139,7 +139,7 @@ export default function EvidencePage({ attribution, filter, onFilterChange }) {
             </thead>
             <tbody>
               {filtered.map((e) => (
-                <EvidenceRow key={`${e.kind}-${e.id}`} ref={e} />
+                <EvidenceRow key={`${e.kind}-${e.id}`} evidence={e} />
               ))}
               {filtered.length === 0 && (
                 <tr>

@@ -2,7 +2,7 @@
 
 ## What this is
 
-CHA-BAGAN OPS AI is an incident commander for Kolapata Pay's service mesh. This repository implements the R1–R6 workflow end to end with corrected fixture data, a React interface, and persistent SQLite records. Recovery and post-action verification use a simulated cluster. Advisory Reasoning adapters, human corrections, original evidence dialogs, agent controls and opt-in Q/R demonstrations are implemented. Full R7–R17 remain incomplete; live LLM output has not yet been verified; see [scope](docs/scope.md) and [evidence](docs/evidence.md).
+CHA-BAGAN OPS AI is an incident commander for Kolapata Pay's service mesh. This repository implements the R1–R6 workflow end to end with corrected fixture data, a React interface, and persistent SQLite records. Recovery and post-action verification use a simulated cluster. Advisory Reasoning adapters, human corrections, original evidence dialogs, agent controls and opt-in Q/R demonstrations are implemented. Full R7–R17 remain incomplete. A live MiraiAPI advisory and PIR passed validation, with earlier timeout/rejection fallbacks also measured; see [integration results](docs/evidence/2026-12-05-mirai/results.md), [scope](docs/scope.md) and [evidence](docs/evidence.md).
 
 ## Quick start
 
@@ -49,7 +49,7 @@ The optional `bash run.sh` launcher stops processes on ports 8000, 8001, 8002, a
 | [`config/attribution.yaml`](config/attribution.yaml) | `failure_modes`, `mechanisms`, and `fallback_metrics` map response evidence to mechanisms, fields, and candidate revisions. Read during analysis. |
 | [`config/agent.yaml`](config/agent.yaml) | `storage.sqlite_path`; `impact` metric names and severity threshold; `recovery_ladder` rank, reversibility, idempotency and approval fields; `safety` hold, emergency pattern, suspicious history, scope limits and `approval_roles`; `verification` attempt limit, stable baseline, and mechanism-validity rules. Loaded at API startup. |
 | [`config/evidence.yaml`](config/evidence.yaml) | `environment`, `workload`, and `test_results` are served by `GET /evidence/rules`. These are historical claims, not fresh measurements. Use [docs/evidence.md](docs/evidence.md) for this run. |
-| [`.env.example`](.env.example) | Safe defaults for `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `REASONING_ADAPTER`, `OLLAMA_URL`, `OLLAMA_MODEL`, `AI_TIMEOUT_SECONDS`, `AI_MAX_RETRIES`. Startup loads `.env` with python-dotenv; no real key is committed. |
+| [`.env.example`](.env.example) | Safe defaults for `ANTHROPIC_API_KEY`, optional `ANTHROPIC_BASE_URL`, `ANTHROPIC_MODEL`, `REASONING_ADAPTER`, `OLLAMA_URL`, `OLLAMA_MODEL`, `AI_TIMEOUT_SECONDS`, `AI_MAX_RETRIES`. Startup loads `.env` with python-dotenv; no real key is committed. |
 
 The `safety` and `timezone` blocks in `slo.yaml` are not parsed by `SLOConfig`. Current guard policy comes from `agent.yaml`, and controller/human context comes from fixtures. The UI displays audit time in `Asia/Dhaka`. Setting `budgeting_method: timeslices` changes a label, but the budget calculation still uses the occurrence formula; full R8 timeslice evaluation is not implemented.
 
@@ -114,7 +114,7 @@ The pure `Reasoning` interface is in `backend/core/ports/reasoning.py`. Adapters
 
 Input includes the rule attribution and candidates, quoted configuration diffs/messages/authors/timestamps, cited original metrics/logs/spans, impact, severity and any operator intent correction. Inputs are size-limited; untrusted instructions are flagged and quoted as data. Output contains a 3–5 sentence narrative, change intent/reason, log interpretation, owner assessment, unknowns, one operator question and evidence IDs. Structured cause/owner claims must agree with the rules; unsupported IDs, fields, objects, commits, tool requests and autonomy changes are rejected. Natural-language correctness is not independently calibrated.
 
-Rules and the existing safety chain decide whether any action may run. AI is advisory; approval, ownership, replay checks and human closure cannot be weakened by a model. An observed offline limitation is that the fault adapter supplies malformed or unsafe output: it is rejected, audited and replaced with a rules explanation. Repeated action-shaped plans exceed the configured budget and stop/escalate the replay. A hosted/local model is implemented but **a successful live provider result is not yet measured**.
+Rules and the existing safety chain decide whether any action may run. AI is advisory; approval, ownership, replay checks and human closure cannot be weakened by a model. An observed offline limitation is that the fault adapter supplies malformed or unsafe output: it is rejected, audited and replaced with a rules explanation. Repeated action-shaped plans exceed the configured budget and stop/escalate the replay. MiraiAPI returned validated live analysis and PIR for scenario F on 5 December; earlier requests timed out or failed output validation. This is a measured integration result, not broad quality/calibration evidence; see [all recorded outcomes](docs/evidence/2026-12-05-mirai/results.md).
 
 ### Environment and live adapter switch
 
@@ -123,6 +123,7 @@ Copy `.env.example` to `.env` only if the latter does not exist. Enter a Claude 
 | Variable | Default / purpose |
 | --- | --- |
 | `ANTHROPIC_API_KEY` | Empty; optional hosted credential. Rules work without it. |
+| `ANTHROPIC_BASE_URL` | Optional; empty/unset uses `https://api.anthropic.com`. MiraiAPI: `https://api.miraiapi.com`. The SDK supplies Messages authentication/version headers and `/v1/messages`. |
 | `ANTHROPIC_MODEL` | `claude-sonnet-4-5` |
 | `REASONING_ADAPTER` | `rules`; `claude`, `local`, `fault` also supported |
 | `OLLAMA_URL` | `http://localhost:11434` |
@@ -131,6 +132,8 @@ Copy `.env.example` to `.env` only if the latter does not exist. Enter a Claude 
 | `AI_MAX_RETRIES` | `1`; additional attempts inside that deadline |
 
 Open **Agent activity**, enter your name/role, choose the adapter/model and press **Apply settings**. This swaps the Reasoning adapter without restarting. Settings persist in SQLite and take precedence over startup defaults once saved. The API equivalent is `POST /agent/settings` with an adapter; `GET /agent/settings` returns public configuration only. Q uses the selected adapter; R always uses the configured fault replay.
+
+For MiraiAPI, keep the credential in the ignored `.env` and set `ANTHROPIC_BASE_URL=https://api.miraiapi.com`, `ANTHROPIC_MODEL=claude-sonnet-5`, and `REASONING_ADAPTER=claude`. Restart the backend, then select Claude / `claude-sonnet-5` in Agent activity: saved SQLite settings are not overwritten by environment defaults. Analysis and PIR share this adapter and gateway; remediation execution/planning policy remains deterministic and guarded. Provider failure or invalid output retains the existing labelled rules fallback. Changing the configured gateway invalidates Claude's cached provider result.
 
 Dashboard **AI analysis** shows AI/Rules fallback/Rejected/Unavailable, the explanation, unknowns and source-record links. **Accept/Correct analysis** records intent and a rationale; **Confirm/Correct attribution** selects an evidenced candidate and rebuilds the plan with fresh action IDs and approval. Unknown targets and post-execution attribution edits are refused. There is no production identity provider.
 
@@ -154,7 +157,9 @@ npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
 
-The current run produced **153 passed, 10 skipped, one dependency deprecation warning**. Skips cover expected values absent from acceptance data, not completed advanced tests. Frontend build passed; lint completed with nine existing warnings. Historical and current results are separated in [Rules of evidence](docs/evidence.md) and [freeze evidence](docs/evidence/2026-12-05-freeze/results.md).
+The MiraiAPI integration regression run produced **158 passed, 10 skipped, one dependency deprecation warning**. Skips cover expected values absent from acceptance data, not completed advanced tests. Frontend build passed. The earlier freeze run had 153 passing tests and lint completed with nine existing warnings. Historical and current results are separated in [Rules of evidence](docs/evidence.md), [freeze evidence](docs/evidence/2026-12-05-freeze/results.md), and [integration results](docs/evidence/2026-12-05-mirai/results.md).
+
+The later pre-push review fixed PIR fallback metadata, evidence-row prop naming, and the budget-stop effect dependencies. Its final regression run passed **160 tests, with 10 skipped and one dependency warning**; build passed and lint completed with five remaining warnings. Dashboard, evidence dialogs/explorer and Remediation were checked in the browser for A/F without JavaScript errors.
 
 With a backend running, the smoke script performs a reset, tests A/F/G/H, and resets again:
 

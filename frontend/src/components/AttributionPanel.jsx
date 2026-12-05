@@ -2,9 +2,6 @@ import {
   humanizeDates,
   authorName,
   clock,
-  dateTime,
-  slugToSentence,
-  fieldShort,
   parseDetail,
 } from '../lib/format'
 

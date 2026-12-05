@@ -12,7 +12,7 @@ from backend.core.lifecycle import IncidentError
 from backend.adapters.reasoning_input import analysis_bundle, input_digest
 from backend.adapters.reasoning_validation import validate_output, screen_fault_reply, OutputRejected
 from backend.adapters.rules_reasoning import RulesReasoning
-from backend.adapters.provider_reasoning import ClaudeReasoning, LocalReasoning, FaultReasoning
+from backend.adapters.provider_reasoning import ClaudeReasoning, LocalReasoning, FaultReasoning, anthropic_base_url
 
 
 class ReasoningRuntime:
@@ -80,6 +80,9 @@ class ReasoningRuntime:
         bundle = analysis_bundle(fixture, incident, self.incidents.policy, task, history)
         digest = input_digest(bundle)
         cache_key = f"{digest}:{settings['revision']}:{settings['adapter']}:{settings['model']}"
+        if settings["adapter"] == "claude":
+            # A gateway change must not reuse an earlier provider's persisted result.
+            cache_key += ":" + hashlib.sha256(anthropic_base_url().encode()).hexdigest()
         if not refresh and prior and prior[-1]["cache_key"] == cache_key:
             return {**prior[-1], "cached": True}
         started = time.perf_counter()
