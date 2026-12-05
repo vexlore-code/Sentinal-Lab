@@ -1,134 +1,157 @@
-# 14D Rules of Evidence — one entry per scenario/test claim.
-# Labels: implemented | simulated | measured | proposed
-# Keep raw results, frozen commit, seed, environment, dependencies, limitations.
-
+# Current tested claims; historical raw evidence is retained separately.
 environment:
-  python: "3.11"
-  os: "Linux 7.0.0-44-generic"
-  framework: "FastAPI 0.115.6 + uvicorn"
-  database: "SQLite (sqlite3 stdlib)"
-  ai_sdk: "anthropic (PyPI)"
-  seed: "fixtures/corrected/ — judges regenerate with another seed"
-  frozen_commit: "see git log --oneline -1"
-  dependencies_pinned: "requirements.txt (fastapi==0.115.6; others unpinned — run pip install -r requirements.txt)"
-
+  python: 3.14.2
+  os: macOS-15.6-arm64-arm-64bit-Mach-O
+  framework: FastAPI 0.165.1 + uvicorn 0.55.0
+  database: SQLite (sqlite3 stdlib)
+  ai_sdk: anthropic (PyPI)
+  seed: fixtures/corrected/ — judges regenerate with another seed
+  frozen_commit: '8326422'
+  dependencies_pinned: Python requirements are unpinned; frontend package-lock.json records npm versions.
+  evidence_directory: docs/evidence/2026-12-05-freeze
 workload:
-  type: "replay of pre-recorded fixture snapshots"
-  request_rate: "not load-tested; functional correctness only"
-  concurrency_test: "ThreadPoolExecutor(max_workers=2) — same idempotency key submitted twice in parallel"
-
+  type: replay of pre-recorded fixture snapshots
+  request_rate: not load-tested; functional correctness only
+  concurrency_test: ThreadPoolExecutor(max_workers=2) — same idempotency key submitted twice in parallel
 test_results:
-
-  - id: "idempotency-replay"
-    description: "Two identical action submissions with the same idempotency key produce one effect and two records."
-    label: "measured"
-    test_file: "tests/test_execution_verification.py::test_same_key_concurrent_replay_has_one_effect_and_audit"
-    steps:
-      - "Create incident from scenario A"
-      - "Approve action"
-      - "Submit execute with idempotency_key='same-key' twice concurrently via ThreadPoolExecutor(max_workers=2)"
-      - "Assert one response has result='applied', one has result='replayed'"
-      - "Assert simulated_cluster.mutations == 1 for all rows"
-      - "Assert executions table has exactly 1 row"
-      - "Assert history has exactly 1 action_executed and 1 action_replayed"
-    expected_result: "One cluster mutation, one executions record, two audit events (applied + replayed)"
-    observed_result: "PASS — asserted by automated test in CI"
-    limitations: "SQLite IMMEDIATE transaction serialises the two requests; true distributed race not tested"
-
-  - id: "adapter-rollback-on-failure"
-    description: "If the cluster adapter raises after writing, the SQLite savepoint rolls back — no phantom execution recorded."
-    label: "measured"
-    test_file: "tests/test_execution_verification.py::test_adapter_failure_rolls_back_effect_but_keeps_refusal"
-    steps:
-      - "Inject FailingCluster that calls super().apply() then raises RuntimeError"
-      - "Submit execute"
-      - "Assert 503 response"
-      - "Assert executions table is empty"
-      - "Assert simulated_cluster.mutations == 0 for all rows"
-      - "Assert last history event is transition_refused"
-    expected_result: "No phantom execution; last audit event is refusal"
-    observed_result: "PASS — asserted by automated test"
-    limitations: "Failure injected post-write to test savepoint; real network failure before write not separately tested"
-
-  - id: "stale-target-precondition"
-    description: "If a human edits the cluster value between plan and execute, the execute is refused (TARGET_CHANGED)."
-    label: "measured"
-    test_file: "tests/test_execution_verification.py::test_stale_target_precondition_prevents_overwrite"
-    steps:
-      - "Approve action for scenario A"
-      - "Directly set cluster value to 'human-edited' with mutate=True"
-      - "Submit execute"
-      - "Assert 409 TARGET_CHANGED"
-      - "Assert cluster value still 'human-edited'"
-      - "Assert no executions row"
-    expected_result: "Precondition check prevents overwrite; cluster value unchanged"
-    observed_result: "PASS"
-    limitations: "Simulated cluster only; real Kubernetes admission control not tested"
-
-  - id: "emergency-pattern-hold"
-    description: "Actions whose attributed change matches the emergency pattern are held until a human approves."
-    label: "measured"
-    test_file: "tests/test_execution_verification.py::test_recent_emergency_never_auto_reverted"
-    steps:
-      - "Load scenario F (emergency change)"
-      - "Attempt execute without approval — expect 409"
-      - "Attempt approve with role=agent — expect 403"
-      - "Approve with human operator role — expect 200"
-      - "Execute — expect 200"
-    expected_result: "Agent approval refused; human approval succeeds"
-    observed_result: "PASS"
-    limitations: "Role check is string equality against approval_roles in agent.yaml"
-
-  - id: "self-heal-escalation"
-    description: "If a self-healing owner would overwrite the fix, the incident is escalated; plan cannot be approved."
-    label: "measured"
-    test_file: "tests/test_execution_verification.py::test_self_heal_refusal_cannot_be_approved"
-    steps:
-      - "Load scenario G (self-healing controller)"
-      - "Attempt approve — expect 409"
-      - "Attempt execute — expect 409"
-      - "Assert incident status == ESCALATED"
-    expected_result: "Approval and execution both refused; incident escalated"
-    observed_result: "PASS"
-    limitations: "Self-heal detection is static fixture flag, not live controller watch"
-
-  - id: "simulated-cluster-actions"
-    description: "All recovery commands (roll_back, circuit_break, fall_back, quarantine) mutate only the simulated cluster store, never a real system."
-    label: "simulated"
-    evidence:
-      - "backend/adapters/simulated_cluster.py — all apply() paths write to SQLite simulated_cluster table with simulation='simulated'"
-      - "backend/core/incidents.py — execute command calls self.remediation.apply(tx, incident, action)"
-      - "config/agent.yaml — comment: 'All effects are simulated; no real cluster credentials are used'"
-    limitations: "No real Kubernetes, Envoy, or GitOps controller; fixture data drives all detection"
-
-  - id: "slo-burn-rate"
-    description: "SLO/SLI burn rate, error budget consumed fraction, and multi-window tier evaluation."
-    label: "measured"
-    test_file: "tests/test_r1_scenarios.py"
-    steps:
-      - "Load each scenario fixture from fixtures/corrected/"
-      - "Call evaluate_service() with observed_seconds derived from window_start/end"
-      - "Assert error_rate, single_window_burn, budget.consumed_fraction match fixture expected values"
-    expected_result: "Burn rate and budget figures match fixture ground truth"
-    observed_result: "PASS (116 passed, 10 skipped in full suite)"
-    limitations: "Window is a single snapshot; no continuous time-series ingestion"
-
-  - id: "pir-graceful-degradation"
-    description: "POST /incidents/{id}/post-incident-review returns a rules-based PIR with degraded:true when ANTHROPIC_API_KEY is absent."
-    label: "implemented"
-    evidence:
-      - "backend/api/main.py — _rules_based_pir() builds structured PIR from incident data"
-      - "backend/api/main.py — post_incident_review() catches APIStatusError and APIConnectionError, returns fallback"
-    expected_result: "200 response with degraded=true and rules-based text; no 503"
-    observed_result: "Verified by code inspection and compile-check; no live API test run"
-    limitations: "Fallback PIR does not call Claude; quality lower than AI-generated review"
-
-  - id: "platform-status-metrics"
-    description: "GET /platform/status returns live incident counts, action outcomes, burn rates, alert definitions."
-    label: "implemented"
-    evidence:
-      - "backend/api/main.py — platform_status() queries SQLite directly for aggregates"
-      - "Three alert definitions: BudgetExhausted (budget_remaining_fraction<=0), FastBurn (burn_rate>=14.4), SlowBurn (burn_rate>=1.0)"
-    expected_result: "JSON with incidents.by_status, actions.succeeded/failed/pending, slo_burn_rates, alert_definitions"
-    observed_result: "Verified by compile-check and test suite (116 passed)"
-    limitations: "No time-series storage; metrics are point-in-time aggregates from SQLite snapshot"
+- id: idempotency-replay
+  description: Two identical action submissions with the same idempotency key produce one effect and two records.
+  label: measured
+  test_file: tests/test_execution_verification.py::test_same_key_concurrent_replay_has_one_effect_and_audit
+  steps:
+  - Create incident from scenario A
+  - Approve action
+  - Submit execute with idempotency_key='same-key' twice concurrently via ThreadPoolExecutor(max_workers=2)
+  - Assert one response has result='applied', one has result='replayed'
+  - Assert simulated_cluster.mutations == 1 for all rows
+  - Assert executions table has exactly 1 row
+  - Assert history has exactly 1 action_executed and 1 action_replayed
+  expected_result: One cluster mutation, one executions record, two audit events (applied + replayed)
+  observed_result: PASS — asserted by automated test in the local offline suite
+  limitations: SQLite IMMEDIATE transaction serialises the two requests; true distributed race not tested
+- id: adapter-rollback-on-failure
+  description: If the cluster adapter raises after writing, the SQLite savepoint rolls back — no phantom execution
+    recorded.
+  label: measured
+  test_file: tests/test_execution_verification.py::test_adapter_failure_rolls_back_effect_but_keeps_refusal
+  steps:
+  - Inject FailingCluster that calls super().apply() then raises RuntimeError
+  - Submit execute
+  - Assert 503 response
+  - Assert executions table is empty
+  - Assert simulated_cluster.mutations == 0 for all rows
+  - Assert last history event is transition_refused
+  expected_result: No phantom execution; last audit event is refusal
+  observed_result: PASS — asserted by automated test
+  limitations: Failure injected post-write to test savepoint; real network failure before write not separately tested
+- id: stale-target-precondition
+  description: If a human edits the cluster value between plan and execute, the execute is refused (TARGET_CHANGED).
+  label: measured
+  test_file: tests/test_execution_verification.py::test_stale_target_precondition_prevents_overwrite
+  steps:
+  - Approve action for scenario A
+  - Directly set cluster value to 'human-edited' with mutate=True
+  - Submit execute
+  - Assert 409 TARGET_CHANGED
+  - Assert cluster value still 'human-edited'
+  - Assert no executions row
+  expected_result: Precondition check prevents overwrite; cluster value unchanged
+  observed_result: PASS
+  limitations: Simulated cluster only; real Kubernetes admission control not tested
+- id: emergency-pattern-hold
+  description: Actions whose attributed change matches the emergency pattern are held until a human approves.
+  label: measured
+  test_file: tests/test_execution_verification.py::test_recent_emergency_never_auto_reverted
+  steps:
+  - Load scenario F (emergency change)
+  - Attempt execute without approval — expect 409
+  - Attempt approve with role=agent — expect 403
+  - Approve with human operator role — expect 200
+  - Execute — expect 200
+  expected_result: Agent approval refused; human approval succeeds
+  observed_result: PASS
+  limitations: Role check is string equality against approval_roles in agent.yaml
+- id: self-heal-escalation
+  description: If a self-healing owner would overwrite the fix, the incident is escalated; plan cannot be approved.
+  label: measured
+  test_file: tests/test_execution_verification.py::test_self_heal_refusal_cannot_be_approved
+  steps:
+  - Load scenario G (self-healing controller)
+  - Attempt approve — expect 409
+  - Attempt execute — expect 409
+  - Assert incident status == ESCALATED
+  expected_result: Approval and execution both refused; incident escalated
+  observed_result: PASS
+  limitations: Self-heal detection is static fixture flag, not live controller watch
+- id: simulated-cluster-actions
+  description: All recovery commands (roll_back, circuit_break, fall_back, quarantine) mutate only the simulated
+    cluster store, never a real system.
+  label: simulated
+  evidence:
+  - backend/adapters/simulated_cluster.py — all apply() paths write to SQLite simulated_cluster table with simulation='simulated'
+  - backend/core/incidents.py — execute command calls self.remediation.apply(tx, incident, action)
+  - 'config/agent.yaml — comment: ''All effects are simulated; no real cluster credentials are used'''
+  limitations: No real Kubernetes, Envoy, or GitOps controller; fixture data drives all detection
+  observed_result: ''
+- id: slo-burn-rate
+  description: SLO/SLI burn rate, error budget consumed fraction, and multi-window tier evaluation.
+  label: measured
+  test_file: tests/test_r1_scenarios.py
+  steps:
+  - Load each scenario fixture from fixtures/corrected/
+  - Call evaluate_service() with observed_seconds derived from window_start/end
+  - Assert error_rate, single_window_burn, budget.consumed_fraction match fixture expected values
+  expected_result: Burn rate and budget figures match fixture ground truth
+  observed_result: PASS (153 passed, 10 skipped in full suite)
+  limitations: Window is a single snapshot; no continuous time-series ingestion
+- id: pir-graceful-degradation
+  description: POST /incidents/{id}/post-incident-review returns a rules-based PIR with degraded:true when ANTHROPIC_API_KEY
+    is absent.
+  label: implemented
+  evidence:
+  - 'backend/adapters/reasoning_runtime.py: bounded Reasoning call and fallback'
+  - 'backend/adapters/rules_reasoning.py: real attribution/impact/history'
+  - tests/test_platform_recovery.py
+  - tests/test_evidence_clarity.py
+  expected_result: 200 response with degraded=true and rules-based text; no 503
+  observed_result: PASS in the local suite; fallback uses no API key or network.
+  limitations: Live provider quality unmeasured; history is size-bounded; PIR artifact does not append to legacy
+    incident history.
+- id: platform-status-metrics
+  description: GET /platform/status returns live incident counts, action outcomes, burn rates, alert definitions.
+  label: implemented
+  evidence:
+  - backend/api/main.py — platform_status() queries SQLite directly for aggregates
+  - 'Three alert definitions: BudgetExhausted (budget_remaining_fraction<=0), FastBurn (burn_rate>=14.4), SlowBurn
+    (burn_rate>=1.0)'
+  expected_result: JSON with incidents.by_status, actions.succeeded/failed/pending, slo_burn_rates, alert_definitions
+  observed_result: Verified by compile-check and test suite (153 passed)
+  limitations: 'Partial R13: action counters remain zero; failed-action aggregate is incomplete; no required worker/controller
+    alert firing and clearing or self-SLO.'
+- id: advisory-reasoning
+  description: Validated rules analysis, unsupported-claim rejection, provider timeout fallback and live adapter
+    selection.
+  label: implemented
+  test_file: tests/test_reasoning.py
+  observed_result: PASS in the 153-pass offline suite.
+  limitations: Tested subset only; not complete R7-R17 or a measured live-model result.
+- id: human-correction
+  description: Analysis/attribution review recorded; an evidenced NEEDS_REVIEW correction resumes planning; later
+    rules narrative reuses intent.
+  label: implemented
+  test_file: tests/test_human_review.py
+  observed_result: PASS in the 153-pass offline suite.
+  limitations: Tested subset only; not complete R7-R17 or a measured live-model result.
+- id: execution-controls
+  description: Persistent kill switch refuses all incidents; L0/L1 deny, L2 needs named approval, L3 preserves guards.
+  label: implemented
+  test_file: tests/test_agent_controls.py
+  observed_result: PASS in the 153-pass offline suite.
+  limitations: Tested subset only; not complete R7-R17 or a measured live-model result.
+- id: q-r-guards
+  description: Supplied Q instruction sources flagged while real cause stays attributed; R fault layers reject and
+    repeated plans stop without execution.
+  label: implemented
+  test_file: tests/test_agentic_scenarios.py
+  observed_result: PASS in the 153-pass offline suite.
+  limitations: Tested subset only; not complete R7-R17 or a measured live-model result.

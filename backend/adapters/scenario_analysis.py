@@ -5,15 +5,9 @@ from backend.core.attribution import attribute
 from backend.core.sli import evaluate_service
 from backend.core.impact import assess_impact, edge_services
 from backend.core.planning import build_incident
-from backend.adapters.telemetry import tracer
 
 
-def stage(name, function, *args, **kwargs):
-    with tracer.start_as_current_span(name):
-        return function(*args, **kwargs)
-
-
-def analyze(fixture, slo_config, attribution_config, recovery_config, corrections=()):
+def analyze(fixture, slo_config, attribution_config, recovery_config):
     observed = {row.service for row in fixture.observations}
     service = next(
         (
@@ -29,9 +23,7 @@ def analyze(fixture, slo_config, attribution_config, recovery_config, correction
         datetime.fromisoformat(fixture.window_end)
         - datetime.fromisoformat(fixture.window_start)
     ).total_seconds()
-    evaluation = stage(
-        "observe.slo",
-        evaluate_service,
+    evaluation = evaluate_service(
         service,
         [
             row
@@ -44,20 +36,8 @@ def analyze(fixture, slo_config, attribution_config, recovery_config, correction
         context=fixture.context,
         config_revisions=fixture.config_revisions,
     )
-    from backend.core.learning import apply_corrections
-
-    attribution = apply_corrections(
-        stage("attribute.cause", attribute, fixture, attribution_config), corrections
-    )
-    impact = stage(
-        "decide.impact",
-        assess_impact,
-        fixture,
-        evaluation,
-        service,
-        attribution,
-        recovery_config,
-    )
+    attribution = attribute(fixture, attribution_config)
+    impact = assess_impact(fixture, evaluation, service, attribution, recovery_config)
     return evaluation, attribution, impact
 
 

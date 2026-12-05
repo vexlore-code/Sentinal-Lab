@@ -10,15 +10,15 @@ import ServiceMapPage from './pages/ServiceMapPage'
 import EvidencePageRoute from './pages/EvidencePageRoute'
 import RemediationPage from './pages/RemediationPage'
 import AuditHistoryPage from './pages/AuditHistoryPage'
-import AgentPage from './pages/AgentPage'
-import AdvancedPage from './pages/AdvancedPage'
-import PlatformPage from './pages/PlatformPage'
 import ResourceState from './components/ResourceState'
 import { Modal } from './components/DecisionDialog'
 import Icon from './components/Icon'
+import HumanReview from './components/HumanReview'
+import { EvidenceProvider } from './components/EvidenceDialog'
+import AgentActivityPage from './pages/AgentActivityPage'
 
 export default function App() {
-  const [requestedScenario, setSelected] = useState(
+  const [selected, setSelected] = useState(
     () =>
       new URLSearchParams(window.location.search)
         .get('scenario')
@@ -38,12 +38,13 @@ export default function App() {
   const [identity, setIdentity] = useState({ actor: '', role: 'operator' })
   const [resetOpen, setResetOpen] = useState(false)
   const [resetError, setResetError] = useState('')
-  const scenarios = useResource('/scenarios', reloadKey)
+  const scenarios = useResource('/scenarios?include_extensions=true', reloadKey)
   const health = useResource('/health', reloadKey)
-  const selected = requestedScenario || scenarios.data?.scenarios[0]?.id || ''
+  const agentSettings = useResource('/agent/settings', reloadKey)
   const base = selected ? `/scenarios/${encodeURIComponent(selected)}` : null
   const slo = useResource(base && `${base}/slo`, reloadKey)
   const attribution = useResource(base && `${base}/attribution`, reloadKey)
+  const analysis = useResource(base && `${base}/analysis`, reloadKey)
   const impact = useResource(base && `${base}/impact`, reloadKey)
   const incident = useResource(base && `${base}/incident`, reloadKey)
   const history = useResource(
@@ -52,12 +53,20 @@ export default function App() {
       : null,
     reloadKey,
   )
+  const reloadIncident = incident.reload
+  useEffect(() => {
+    if (analysis.data?.budget_stopped) reloadIncident()
+  }, [analysis.data?.analysis_id, analysis.data?.budget_stopped, reloadIncident])
 
   useEffect(() => {
     window.scrollTo(0, 0)
     document.getElementById('main-content')?.scrollTo(0, 0)
   }, [page, selected, reloadKey])
 
+  useEffect(() => {
+    if (!selected && scenarios.data?.scenarios.length)
+      setSelected(scenarios.data.scenarios[0].id)
+  }, [scenarios.data, selected])
   useEffect(() => {
     if (!selected) return
     const url = new URL(window.location.href)
@@ -104,23 +113,9 @@ export default function App() {
     remediation: 'Remediation',
     audit: 'Audit history',
     agent: 'Agent activity',
-    advanced: 'Advanced telemetry',
-    platform: 'Platform health',
   }
   function renderPage() {
     switch (page) {
-      case 'platform':
-        return <PlatformPage />
-      case 'advanced':
-        return <AdvancedPage />
-      case 'agent':
-        return (
-          <AgentPage
-            key={`${selected}-${reloadKey}`}
-            incidentResource={incident}
-            onIncidentChange={onIncidentChange}
-          />
-        )
       case 'overview':
         return (
           <OverviewPage
@@ -128,6 +123,8 @@ export default function App() {
             attribution={attribution.data}
             sloResource={slo}
             attributionResource={attribution}
+            analysisResource={analysis}
+            reviewControls={<HumanReview incident={incident.data} analysis={analysis.data} attribution={attribution.data} identity={identity} onIdentity={setIdentity} onChange={value => { onIncidentChange(value); attribution.reload(); analysis.reload() }} />}
             impactResource={impact}
             incidentResource={incident}
             historyResource={history}
@@ -142,7 +139,9 @@ export default function App() {
             incidentResource={incident}
             historyResource={history}
             onIncidentChange={onIncidentChange}
+            analysisResource={analysis}
             busy={busy}
+            agentSettings={agentSettings.data}
             setBusy={setBusy}
             identity={identity}
             setIdentity={setIdentity}
@@ -155,6 +154,8 @@ export default function App() {
             historyResource={history}
           />
         )
+      case 'agent':
+        return <AgentActivityPage scenario={selected} incidentResource={incident} analysisResource={analysis} settingsResource={agentSettings} identity={identity} onIdentity={setIdentity} onSettingsChange={value => { agentSettings.setData(value); analysis.reload(); history.reload() }} onAnalysisChange={value => { analysis.setData(value); history.reload() }} />
       case 'slo':
         return (
           <ResourceState title="SLO & error budgets" resource={slo}>
@@ -178,7 +179,7 @@ export default function App() {
           <ResourceState title="Service map" resource={attribution}>
             {attribution.data && (
               <ResourceState title="Service indicators" resource={slo}>
-                {slo.data && !['advanced','platform'].includes(page) && (
+                {slo.data && (
                   <ServiceMapPage
                     slo={slo.data}
                     attribution={attribution.data}
@@ -216,12 +217,13 @@ export default function App() {
     }
   }
   return (
+    <EvidenceProvider scenario={selected}>
     <div className="app-backdrop">
       <a className="skip-link" href="#main-content">
         Skip to dashboard
       </a>
       <div
-        className={`app-shell ${['overview', 'remediation', 'audit'].includes(page) ? 'recovery-shell' : ''}`}
+        className={`app-shell ${['overview', 'remediation', 'audit', 'agent'].includes(page) ? 'recovery-shell' : ''}`}
       >
         <Sidebar
           activePage={page}
@@ -232,7 +234,7 @@ export default function App() {
           toggleTheme={() =>
             setTheme((value) => (value === 'dark' ? 'light' : 'dark'))
           }
-          health={health.error ? 'down' : health.data ? 'ok' : null}
+          health={health.data ? 'ok' : health.error ? 'down' : null}
           onReset={() => {
             setResetError('')
             setResetOpen(true)
@@ -241,11 +243,10 @@ export default function App() {
         />
         <div className="app-main">
           <TopBar
-            context={page === 'advanced' ? {headline:'Advanced telemetry and recovery',detail:'Select an advanced scenario and observation window below.'} : page === 'platform' ? {headline:'Platform health',detail:'API, worker, queue and self-SLO observations.'} : undefined}
             scenarios={scenarios.data?.scenarios || []}
             selected={selected}
             setSelected={setSelected}
-            health={health.error ? 'down' : health.data ? 'ok' : null}
+            health={health.data ? 'ok' : health.error ? 'down' : null}
             slo={slo.data}
             error={slo.error}
             setPage={setPage}
@@ -258,7 +259,7 @@ export default function App() {
           >
             <div className="page-heading">
               <h2>{pageTitles[page] || page}</h2>
-              {slo.data && !['advanced','platform'].includes(page) && (
+              {slo.data && (
                 <span className="window-caption">
                   Scenario {slo.data.scenario} ·{' '}
                   {slo.data.window.start.slice(0, 10)} ·{' '}
@@ -283,6 +284,7 @@ export default function App() {
                 </button>
               </div>
             )}
+            {agentSettings.data?.kill_switch && <div className="recovery-notice warning global-kill-notice" role="status"><strong>Kill switch on.</strong> Every incident is in L0 observe mode. Execution is refused and recorded.</div>}
             {renderPage()}
             <footer className="main-footer">
               <span>Cha-Bagan Ops AI</span>
@@ -326,5 +328,6 @@ export default function App() {
         )}
       </div>
     </div>
+    </EvidenceProvider>
   )
 }

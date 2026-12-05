@@ -1,0 +1,29 @@
+.revert-pr-draft {
+  padding: 18px;
+}
+
+.revert-pr-draft h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.revert-pr-draft > p {
+  margin: 0 0 12px;
+  color: var(--color-ink-2);
+}
+
+.revert-pr-draft .recovery-dialog {
+  width: min(900px, calc(100vw - 32px));
+}
+
+.revert-pr-draft .source-record {
+  font-family: var(--font-mono, monospace);
+  max-height: 32dvh;
+}
+
+.revert-pr-draft .revert-pr-diff {
+  white-space: pre;
+}

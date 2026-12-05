@@ -64,7 +64,6 @@ class EmergencyPatternGuard:
                 author=rev.get("author"),
                 pattern=pattern,
                 message=rev.get("message"),
-                change_record=rev.get("change_record"),
                 match=matched.group() if matched else None,
                 commit=rev.get("commit_sha"),
             )
@@ -79,20 +78,9 @@ class SelfHealOwnershipGuard:
             f"{rev.get('repository', '').strip('/')}/{rev.get('path', '').strip('/')}"
         )
         for controller in ctx.context.get("controllers", []):
-            denied = any(
-                window.get("active_at_end")
-                and window.get("kind") == "deny"
-                and window.get("controller") == controller.get("name")
-                for window in ctx.context.get("sync_windows", [])
-            )
             prefix = str(controller.get("path", "")).strip("/")
             if (
-                (
-                    controller.get("self_heal")
-                    or controller.get("kind") == "Kustomization"
-                )
-                and not denied
-                and ctx.action.get("execution_mode") != "git"
+                controller.get("self_heal")
                 and prefix
                 and (full_path == prefix or full_path.startswith(prefix + "/"))
             ):
@@ -104,45 +92,6 @@ class SelfHealOwnershipGuard:
                     repository=rev.get("repository"),
                     path=rev.get("path"),
                 )
-
-
-class SyncWindowGuard:
-    def check(self, ctx):
-        if ctx.action.get("execution_mode") != "git":
-            return None
-        denied = [
-            window
-            for window in ctx.context.get("sync_windows", [])
-            if window.get("kind") == "deny" and window.get("active_at_end")
-        ]
-        if denied:
-            return finding(
-                "sync-window",
-                "HELD_FOR_APPROVAL",
-                "A controller deny window prevents sync; wait for a new observed open window",
-                windows=denied,
-            )
-
-
-class AutonomyGuard:
-    def check(self, ctx):
-        autonomy = ctx.action.get("agent_autonomy")
-        if autonomy in ("L0", "L1"):
-            return finding(
-                "autonomy-level",
-                "REFUSED",
-                "Current agent autonomy permits no execution",
-            )
-        if (
-            autonomy == "L2"
-            and not ctx.action.get("agent_approval")
-            and not ctx.action.get("approved_by")
-        ):
-            return finding(
-                "autonomy-level",
-                "HELD_FOR_APPROVAL",
-                "L2 requires named exact-action approval",
-            )
 
 
 class IdempotencyGuard:
@@ -219,10 +168,8 @@ class SafetyChain:
                 HumanRecencyGuard(),
                 EmergencyPatternGuard(),
                 SelfHealOwnershipGuard(),
-                SyncWindowGuard(),
                 IdempotencyGuard(),
                 BlastRadiusGuard(),
-                AutonomyGuard(),
                 ApprovalGuard(),
             ]
         )

@@ -1,51 +1,27 @@
-# ADR 0005: Use rules for measurement and add LLM reasoning behind a port
-
-## Current decision — 5 December 2026
-
-Accepted. Rules own measurements, reporter/mechanism/field/discriminator ranking, evidence and safety. `RulesReasoning`, `ClaudeReasoning`, `OllamaReasoning` and `FaultReasoning` implement the port, with configured circuit/concurrency/time/output bounds. The background coordinator observes, asks for a plan, awaits approval, dispatches and verifies/reflects. Guardrails validate references against stored evidence and cannot be changed by model output.
-
-Actual local Swift model API review and validated L1 proposal were measured without effects. A separate SIGKILL experiment uses a synthetic compatible endpoint to prove bounded failure/readiness behavior; it is not a real-model accuracy test. Raw fault outputs exercise schema/evidence/tool/policy refusal and repeated-plan escalation. Defaults remain portable (`auto` chooses rules without a Claude key); an installed model can be selected by the full launcher.
-
-Human corrections only reorder evidenced candidates; review-based calibration is distinct from organisers' hidden ground truth. J/K causal gaps and the single supplied N histogram route remain explicit. No wider causal accuracy or model latency benchmark is asserted.
-
-## Historical baseline decision
-
-The text below records the earlier documentation-only assessment. Its absent-feature statements are superseded by the current decision above.
+# ADR 0005: Keep measurement in rules and add advisory reasoning behind a port
 
 ## Status
 
-Proposed for the `Reasoning` port and LLM integration. The deterministic rules described below are already implemented.
+Accepted for the implemented Reasoning interface, rules/Claude/local/fault adapters, runtime configuration swap, validated advisory analysis/PIR and recorded operator review. Live provider quality/calibration and a complete agent remain Proposed or unmeasured.
 
 ## Context
 
-The platform must distinguish a caller-side mesh refusal from a failing upstream application, rank causal changes, and abstain when evidence is missing. A plausible sentence is insufficient evidence for a configuration rollback. Measurements, record IDs, policy, and lifecycle decisions need reproducible validation.
-
-The statement also requires a substantive AI contribution and, in Part II, model/fault adapters and bounded operation. Current deterministic attribution does not satisfy those requirements by itself.
+Measurements, evidence IDs, permissions and lifecycle must be reproducible. Section 7 also calls for semantic explanation of logs, change intent and caller/callee ownership. A hosted SDK dependency alone is not a successful model demonstration.
 
 ## Decision
 
-Retain the current deterministic pipeline:
+Keep deterministic SLO arithmetic, attribution/ranking, severity, safety and lifecycle in the domain core. `backend/core/ports/reasoning.py` is a pure protocol; adapters implement `generate(bundle, task)`. RulesReasoning works offline, ClaudeReasoning uses the async Anthropic SDK with optional `ANTHROPIC_BASE_URL` (MiraiAPI); unset/empty routes to the official Anthropic endpoint, LocalReasoning (code present, not live-verified) calls Ollama HTTP off the event loop and FaultReasoning replays the supplied fault file.
 
-1. Parse log/span response flags and statuses, plus canary and pod evidence.
-2. Select the configured failure mechanism and distinguishing metric.
-3. Match that mechanism to candidate object kinds and control-plane fields.
-4. Rank matching fixture revisions and retain commit, merge, and sync metadata.
-5. Link concrete metrics, logs, and spans; list missing evidence and ruled-out alternatives. Return `NEEDS_REVIEW` if a supported cause cannot be established.
+Select an adapter from environment defaults and persist live changes through `/agent/settings`. The same incident can be explained by another adapter without a code change or restart. Settings and analysis metadata persist in SQLite. Other required telemetry/remediation ports still lack interchangeable live adapters.
 
-The full target design is **response flag × reporter → mechanism → candidate fields → change events → evidence**. The current implementation uses reporter/caller evidence in explanations, but is not a general reporter-aware classifier for all advanced variants. It does not ingest all four live change sources.
+Input contains the actual attribution/candidates, quoted diffs/messages/authors/timestamps, cited metric/log/span records, impact/severity and recorded intent correction. It is size-limited. Strict JSON output includes narrative, change intent/reason, log interpretation, owner assessment, unknowns, an operator question, citations and structured cause claims. The validation boundary rejects unsupported or contradictory structured claims. All untrusted text is labelled data; the model cannot issue actions or loosen safety.
 
-Propose a new `Reasoning` protocol between validated domain inputs and model output. A Claude adapter and a local adapter using [Ollama's API](https://docs.ollama.com/api/introduction) would implement it, alongside a deterministic rules adapter and a fault adapter for the supplied malformed-output fixtures. The protocol, those adapter classes, configurable selection, and their contract tests do not exist yet. Ollama is a proposed integration target, not an installed or tested dependency.
+Provider calls have timeout/retry/circuit limits and rules fallback. Analyses persist adapter/model/status, input digest, output, validation, duration and token metadata with history. PIR uses the same boundary with actual attribution, impact and bounded history; its old history-format failure is fixed. For compatibility PIR artifacts are stored separately without appending to the legacy history endpoint.
 
-An LLM may help interpret intent and produce reviewable candidates. It must not invent measurements, decide authorization, change autonomy, execute raw commands, or resolve an incident. Schema, evidence-ID, policy, tool, and budget checks belong outside the model as described in [ADR 0002](0002-guardrails-outside-model.md).
+Operators accept/correct intent and confirm/correct an evidenced attribution with actor, role and rationale. Corrections remain in audit, affect subsequent rules explanation and require a fresh plan/approval. Arbitrary unknown targets and post-execution attribution edits are refused. There is no generalized learning or model retraining.
 
-## Alternatives considered
+## Limitations
 
-- **Let an LLM select and execute a rollback directly.** Rejected because fluent output cannot prove causality, permissions, or reversibility.
-- **Claim the Anthropic SDK dependency proves AI integration.** Rejected: the current PIR route fails before calling the SDK, and a dependency is not an observed model result.
-- **Never add model reasoning.** Rejected as the intended final design because the statement requires an observable AI step. Current deterministic operation is the documented present state, not full compliance.
+Offline rules, fault replay and mocked timeout behavior are tested. MiraiAPI live output was validated for F analysis/PIR in the integration run and A/F/Q analysis in the final 45-second-deadline run. The requested model is `claude-sonnet-5`; the gateway reports that model, but upstream identity is not independently verified. Local Ollama remains not live-verified. Prior calls timed out or failed validation; successful samples do not establish reliability or calibration. Rules cannot infer private human intent and ask the operator. A small pattern scan is not comprehensive injection defense. Structured checks cannot prove all free-text statements. Full reporter-aware multi-source attribution, model calibration, typed action tools and an autonomous bounded agent remain incomplete.
 
-## Consequences
-
-The current core works without credentials and has reproducible fixture tests. It lacks a working LLM contribution. The optional PIR route contains Claude and fallback code but returns HTTP 500 due to a history list/object mismatch. Fixing that is future implementation work; this documentation task changes no code. Model availability, latency, token use, calibration, and local-model behavior have not been measured.
-
-Evidence: [`backend/core/attribution.py`](../../backend/core/attribution.py), [`config/attribution.yaml`](../../config/attribution.yaml), [`test_r2_attribution.py`](../../tests/test_r2_attribution.py), and the failing PIR response in [raw API evidence](../evidence/2026-12-05/api-results.json).
+Evidence: `tests/test_reasoning.py`, `test_human_review.py`, `test_agent_controls.py`, `test_agentic_scenarios.py`; `docs/evidence/2026-12-05-freeze/results.md`.

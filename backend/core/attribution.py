@@ -133,7 +133,6 @@ class Attribution:
     missing_evidence: tuple[str, ...]
     non_config_cause: str | None = None
     non_config_object: str | None = None
-    operator_corrections: tuple[Mapping[str, Any], ...] = ()
 
 
 def _parse_iso(text: str) -> datetime | None:
@@ -165,21 +164,18 @@ def _extract_log_evidence(
             detail = f"response_flags={flag}"
         elif mode.markers and _marker_matches(payload, mode.markers):
             marker = next(
-                m
-                for m in mode.markers
+                m for m in mode.markers
                 if all(payload.get(k) == v for k, v in m.items())
             )
             detail = "marker " + ", ".join(f"{k}={v}" for k, v in marker.items())
-        elif mode.log_patterns:
+        elif mode.log_patterns and any(p in str(log.get("message", "")) for p in mode.log_patterns):
             message = str(log.get("message", ""))
             hits = [p for p in mode.log_patterns if p in message]
             if hits:
                 detail = f"message contains {hits[0]}"
         elif log.get("upstream_cluster") in fixture_upstream_clusters:
             detail = f"same upstream cluster {log.get('upstream_cluster')}"
-        elif (
-            mode.statuses and _log_status(str(log.get("message", ""))) in mode.statuses
-        ):
+        elif mode.statuses and _log_status(str(log.get("message", ""))) in mode.statuses:
             detail = f"status {_log_status(str(log.get('message', '')))}"
         if detail:
             found.append((str(log.get("id")), f"{log.get('service')}: {detail}"))
@@ -218,8 +214,7 @@ def _metric_by_name(
         matches = [metric for metric in metrics if metric.name == name]
         if label_match:
             preferred = [
-                metric
-                for metric in matches
+                metric for metric in matches
                 if all(metric.labels.get(k) == v for k, v in label_match.items())
             ]
             if preferred:
@@ -229,9 +224,7 @@ def _metric_by_name(
     return None
 
 
-def _classify_mode(
-    fixture: FixtureScenario, config: AttributionConfig
-) -> FailureModeConfig:
+def _classify_mode(fixture: FixtureScenario, config: AttributionConfig) -> FailureModeConfig:
     """Pick the failure mode whose evidence matches best.
 
     A mode with canary markers only matches when a failing evidence item carries
@@ -239,10 +232,8 @@ def _classify_mode(
     flagless 5xx falls back to the mode that lists that status.
     """
     failing_logs = [
-        log
-        for log in fixture.log_lines
-        if str(log.get("level", "")).lower()
-        in ("warn", "warning", "error", "fatal", "critical")
+        log for log in fixture.log_lines
+        if str(log.get("level", "")).lower() in ("warn", "warning", "error", "fatal", "critical")
     ]
     failing_spans = [
         span for span in fixture.trace_spans if span.get("status_code") == "ERROR"
@@ -303,9 +294,7 @@ def _log_payload(log: Mapping[str, Any]) -> Mapping[str, Any]:
     return payload if isinstance(payload, dict) else {}
 
 
-def _marker_matches(
-    value: Mapping[str, Any], markers: Sequence[Mapping[str, Any]]
-) -> bool:
+def _marker_matches(value: Mapping[str, Any], markers: Sequence[Mapping[str, Any]]) -> bool:
     return any(all(value.get(k) == v for k, v in marker.items()) for marker in markers)
 
 
@@ -319,9 +308,9 @@ def _rank_candidates(
     if mechanism_cfg is None:
         return ()
     field_rank = {name: i for i, name in enumerate(mechanism_cfg.fields)}
-    marker_names = {str(v) for marker in mode.markers for v in marker.values()} | {
-        str(v) for v in mode.label_match.values()
-    }
+    marker_names = {
+        str(v) for marker in mode.markers for v in marker.values()
+    } | {str(v) for v in mode.label_match.values()}
 
     candidates: list[tuple[int, int, datetime, Candidate]] = []
     by_commit: dict[str, list[Mapping[str, Any]]] = {}
@@ -361,16 +350,12 @@ def _rank_candidates(
             synced_at=revision.get("synced_at"),
             rank=0,
             mechanism_match=match,
-            fields_changed=tuple(
-                sorted({str(r.get("field", "")) for r in same_commit})
-            ),
+            fields_changed=tuple(sorted({str(r.get("field", "")) for r in same_commit})),
         )
-        candidates.append(
-            (match, field_rank.get(revision_field, 99), committed, candidate)
-        )
+        candidates.append((match, field_rank.get(revision_field, 99), committed, candidate))
 
     candidates.sort(key=lambda item: item[2], reverse=True)  # newest before onset
-    candidates.sort(key=lambda item: (item[1], -item[0]))  # mechanism, then field order
+    candidates.sort(key=lambda item: (item[1], -item[0]))    # mechanism, then field order
     ranked = []
     for rank, (_, _, _, candidate) in enumerate(candidates, start=1):
         ranked.append(replace(candidate, rank=rank))
@@ -383,9 +368,7 @@ def _collect_evidence(
     evidence: list[EvidenceRef] = []
     missing: list[str] = []
 
-    metric = _metric_by_name(
-        fixture.metrics, mode.distinguishing_metrics, mode.label_match
-    )
+    metric = _metric_by_name(fixture.metrics, mode.distinguishing_metrics, mode.label_match)
     distinguishing = metric is not None
     if metric is None:
         metric = _metric_by_name(fixture.metrics, config.fallback_metrics)
@@ -430,14 +413,7 @@ def _span_detail(span: Mapping[str, Any]) -> str:
     attrs = dict(span.get("attributes") or {})
     keep = {
         k: attrs[k]
-        for k in (
-            "http.response.status_code",
-            "response_flags",
-            "server.address",
-            "subset",
-            "rollout",
-            "k8s.pod.name",
-        )
+        for k in ("http.response.status_code", "response_flags", "server.address", "subset", "rollout", "k8s.pod.name")
         if k in attrs
     }
     return f"{span.get('service')} {span.get('span_kind')} {span.get('status_code')} {keep}"
@@ -449,11 +425,7 @@ def _upstream_clusters(fixture: FixtureScenario) -> tuple[str, ...]:
         for span in fixture.trace_spans
         if (span.get("attributes") or {}).get("upstream_cluster")
     }
-    clusters |= {
-        str(log["upstream_cluster"])
-        for log in fixture.log_lines
-        if log.get("upstream_cluster")
-    }
+    clusters |= {str(log["upstream_cluster"]) for log in fixture.log_lines if log.get("upstream_cluster")}
     return tuple(sorted(clusters))
 
 
@@ -475,17 +447,11 @@ def _non_config_cause(
         )
     if mode.id == "mesh-rate-limit":
         workload = next(
-            (
-                str(metric.labels.get("workload"))
-                for metric in fixture.metrics
-                if metric.labels.get("workload")
-            ),
+            (str(metric.labels.get("workload")) for metric in fixture.metrics
+             if metric.labels.get("workload")),
             "gateway-edge",
         )
-        return (
-            workload,
-            "the mesh local rate limiter is shedding traffic at the gateway",
-        )
+        return workload, "the mesh local rate limiter is shedding traffic at the gateway"
     if mode.mechanism == "pod-crash":
         pod = next(
             (
@@ -508,14 +474,13 @@ def _non_config_cause(
             return str(pod), (
                 f"workload instance {pod} is crash-looping; blast radius is that replica"
             )
-        return (
-            None,
-            "a single workload instance is crash-looping; blast radius is that replica",
-        )
+        return None, "a single workload instance is crash-looping; blast radius is that replica"
     return None, None
 
 
-def attribute(fixture: FixtureScenario, config: AttributionConfig) -> Attribution:
+def attribute(
+    fixture: FixtureScenario, config: AttributionConfig
+) -> Attribution:
     mode = _classify_mode(fixture, config)
     evidence, missing = _collect_evidence(fixture, mode, config)
     candidates = _rank_candidates(fixture, mode, config)
@@ -603,8 +568,7 @@ def _rule_out(
             span.get("service") in upstreams
             and span.get("span_kind") == "SERVER"
             and span.get("status_code") == "ERROR"
-            and str((span.get("attributes") or {}).get("http.response.status_code"))
-            == "503"
+            and str((span.get("attributes") or {}).get("http.response.status_code")) == "503"
             for span in fixture.trace_spans
         )
         if caller_failing and not callee_error_span:
@@ -618,8 +582,7 @@ def _rule_out(
             )
 
     if mode.id == "canary-route":
-        ruled.append(
-            RuledOut(
+        ruled.append(            RuledOut(
                 candidate="the service's main path",
                 reason="all failures carry the canary marker; the stable subset serves "
                 "requests successfully, so the service object is not the cause",

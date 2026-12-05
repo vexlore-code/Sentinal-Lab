@@ -1,0 +1,10 @@
+1366×768: full A chain and replay, audit events, F hold, G refusal, H escalation, B/E targets, D impact, reject, old pages, reset; no overlaps
+1440×900: full A chain and replay, audit events, F hold, G refusal, H escalation, B/E targets, D impact, reject, old pages, reset; no overlaps
+{
+  "passed": [
+    "1366×768: full A chain and replay, audit events, F hold, G refusal, H escalation, B/E targets, D impact, reject, old pages, reset; no overlaps",
+    "1440×900: full A chain and replay, audit events, F hold, G refusal, H escalation, B/E targets, D impact, reject, old pages, reset; no overlaps"
+  ],
+  "pageErrors": [],
+  "postRequests": 18
+}

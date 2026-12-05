@@ -1,7 +1,0 @@
-# Explicit opt-in fault target; never started by the normal profile.
-services:
-  collector-split:
-    image: otel/opentelemetry-collector-contrib:0.123.0
-    command: [--config=/etc/otelcol/config.yaml]
-    volumes: [./collector-split.yaml:/etc/otelcol/config.yaml:ro]
-    ports: [127.0.0.1:14319:4318]

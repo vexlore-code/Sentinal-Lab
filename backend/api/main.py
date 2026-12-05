@@ -15,14 +15,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field
+from dotenv import load_dotenv
 
-from backend.adapters.attribution_loader import load_attribution_config
+from backend.adapters.attribution_loader import load_attribution_config, stored_attribution
 from backend.adapters.config_loader import load_slo_config
 from backend.adapters.fixture_loader import FixtureScenarioRepository
 from backend.adapters.telemetry import (
     tracer,
     metrics_output,
+    INCIDENT_COUNT,
     ACTION_COUNT,
+    BURN_RATE,
+    BUDGET_REMAINING,
     REQUEST_COUNT,
     REQUEST_LATENCY,
 )
@@ -42,7 +46,10 @@ from backend.adapters.clock import SystemClock
 from backend.adapters.sqlite_store import SQLiteStore
 from backend.adapters.simulated_cluster import SimulatedCluster
 
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
+if (REPO_ROOT / ".env").is_file():
+    load_dotenv(REPO_ROOT / ".env", override=False)
 FIXTURE_DIR = REPO_ROOT / "problem/fixtures/corrected"
 CONFIG_PATH = REPO_ROOT / "config/slo.yaml"
 ATTRIBUTION_PATH = REPO_ROOT / "config/attribution.yaml"
@@ -59,12 +66,15 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
 
 
 def _repo() -> FixtureScenarioRepository:
-    return FixtureScenarioRepository(FIXTURE_DIR)
+    import yaml
+    from backend.adapters.demo_scenarios import DemoFixtureRepository
+    config = yaml.safe_load((REPO_ROOT / "config/agent.yaml").read_text())
+    return DemoFixtureRepository(FIXTURE_DIR, REPO_ROOT, config.get("demo", {}))
 
 
 def _scenario_or_404(repo: FixtureScenarioRepository, scenario_id: str):
     sid = scenario_id.upper()
-    if sid not in repo.list_scenarios():
+    if sid not in repo.list_scenarios(include_extensions=True):
         raise HTTPException(
             status_code=404,
             detail={
@@ -82,8 +92,7 @@ def health():
 
 
 @router.get("/metrics")
-def prometheus_metrics(request: Request):
-    request.app.state.platform.snapshot()
+def prometheus_metrics():
     body, content_type = metrics_output()
     return Response(content=body, media_type=content_type)
 
@@ -92,15 +101,14 @@ def prometheus_metrics(request: Request):
 def evidence_rules():
     """14D: Rules of Evidence — structured labels for all test claims."""
     import yaml as _yaml
-
     with open(EVIDENCE_PATH) as f:
         return _yaml.safe_load(f)
 
 
 @router.get("/scenarios")
-def scenarios():
+def scenarios(include_extensions: bool = False):
     repo = _repo()
-    ids = repo.list_scenarios()
+    ids = repo.list_scenarios(include_extensions=include_extensions)
     out = []
     for sid in ids:
         fixture = repo.load(sid)
@@ -140,12 +148,11 @@ def scenario_attribution(scenario_id: str, request: Request):
     repo = _repo()
     fixture = _scenario_or_404(repo, scenario_id)
     attribution_config = load_attribution_config(ATTRIBUTION_PATH)
-    from backend.core.learning import apply_corrections
-
-    result = apply_corrections(
-        attribute(fixture, attribution_config),
-        request.app.state.incidents.corrections(),
-    )
+    result = attribute(fixture, attribution_config)
+    with request.app.state.incidents.store.transaction() as tx:
+        saved = tx.find_scenario(fixture.scenario)
+        if saved and saved.get("_operator_attribution"):
+            result = stored_attribution(saved["_attribution"])
     return serialize_attribution(fixture, result)
 
 
@@ -165,7 +172,6 @@ def scenario_impact(scenario_id: str, request: Request):
         load_slo_config(CONFIG_PATH),
         load_attribution_config(ATTRIBUTION_PATH),
         request.app.state.incidents.policy,
-        request.app.state.incidents.corrections(),
     )[2]
 
 
@@ -178,7 +184,6 @@ def scenario_incident(scenario_id: str, request: Request):
         load_slo_config(CONFIG_PATH),
         load_attribution_config(ATTRIBUTION_PATH),
         service.policy,
-        service.corrections(),
     )
     return service.get_or_create(fixture, evaluation, attribution, impact)
 
@@ -239,11 +244,9 @@ def reject_action(
 def execute_action(
     incident_id: str, action_id: str, body: ExecuteRequest, request: Request
 ):
-    result = request.app.state.incidents.execute(
+    return request.app.state.incidents.execute(
         incident_id, action_id, body.idempotency_key
     )
-    ACTION_COUNT.labels(outcome=result["result"]).inc()
-    return result
 
 
 @router.post("/incidents/{incident_id}/verify")
@@ -276,36 +279,170 @@ async def validation_error_handler(_request: Request, error: RequestValidationEr
 
 @router.post("/incidents/{incident_id}/post-incident-review")
 async def post_incident_review(incident_id: str, request: Request):
-    from starlette.concurrency import run_in_threadpool
-
-    context = request.app.state.incidents.review_context(incident_id)
-    with tracer.start_as_current_span("learn.post_incident_review"):
-        result = await run_in_threadpool(
-            request.app.state.reasoning.complete, "review", context
-        )
-    rules = result["model"] == "rules"
+    state = request.app.state
+    incident = state.incidents.get(incident_id)
+    fixture = state.fixture_repository.load(incident["scenario"])
+    result = await state.reasoning.run(fixture, incident_id, task="pir")
     return {
         "incident_id": incident_id,
-        "post_incident_review": result["text"],
-        "generated_by": "rules-based-fallback" if rules else result["model"],
-        "degraded": rules or result.get("degraded", False),
-        "degraded_reason": result.get(
-            "degraded_reason",
-            "Deterministic rules adapter configured" if rules else None,
+        "post_incident_review": result["output"]["review"],
+        "generated_by": result["model"] if result["status"] == "ai" else "rules-based-fallback",
+        "degraded": result["status"] != "ai",
+        "degraded_reason": (
+            None if result["status"] == "ai"
+            else result["validation"]["reason"] or "Rules adapter selected."
         ),
         "tokens_used": result["tokens_used"],
-        "duration_ms": result.get("duration_ms", 0),
+        "analysis": result,
     }
 
 
 @router.get("/platform/status")
 def platform_status(request: Request):
-    import os
+    """14B: Live observability — platform's own metrics."""
+    import sqlite3 as _sqlite3
+    import os as _os
+    from pathlib import Path as _Path
+
+    service = request.app.state.incidents
+    store = service.store
+
+    # Read all incidents and actions directly from SQLite for aggregate metrics
+    conn = _sqlite3.connect(store.path, timeout=10)
+    conn.row_factory = _sqlite3.Row
+    try:
+        incidents_rows = conn.execute("SELECT data FROM incidents").fetchall()
+        actions_rows = conn.execute("SELECT data FROM actions").fetchall()
+        executions_count = conn.execute("SELECT COUNT(*) FROM executions").fetchone()[0]
+        history_count = conn.execute("SELECT COUNT(*) FROM history").fetchone()[0]
+    finally:
+        conn.close()
+
+    import json as _json
+
+    incidents = [_json.loads(r["data"]) for r in incidents_rows]
+    actions = [_json.loads(r["data"]) for r in actions_rows]
+
+    # Incident status counts
+    status_counts: dict = {}
+    for inc in incidents:
+        s = inc.get("status", "UNKNOWN")
+        status_counts[s] = status_counts.get(s, 0) + 1
+
+    # Action outcome counts
+    action_success = sum(1 for a in actions if a.get("executed"))
+    action_failed = sum(1 for a in actions if a.get("status") == "FAILED")
+    action_pending = sum(
+        1 for a in actions
+        if not a.get("executed") and a.get("decision") in ("ALLOWED", "HELD_FOR_APPROVAL")
+    )
+
+    total_incidents = len(incidents)
+    closed = status_counts.get("RESOLVED", 0)
+    open_count = total_incidents - closed
+
+    # Burn rate summary across all scenarios (best-effort: read from last SLO evaluation)
+    slo_config = load_slo_config(CONFIG_PATH)
+    repo = _repo()
+    burn_summaries = []
+    for sid in repo.list_scenarios():
+        try:
+            fixture = repo.load(sid)
+            from backend.core.sli import evaluate_service
+            from datetime import datetime as _dt
+
+            observed_services = {row.service for row in fixture.observations}
+            svc = next(
+                (s for name, s in slo_config.services.items() if name in observed_services and s.edge_path),
+                None,
+            )
+            if svc is None:
+                continue
+            start, end = fixture.window_start, fixture.window_end
+            obs_seconds = (_dt.fromisoformat(end) - _dt.fromisoformat(start)).total_seconds()
+            ev = evaluate_service(
+                svc,
+                fixture.observations,
+                requests_per_second=fixture.requests_per_second,
+                observed_seconds=obs_seconds,
+                context=fixture.context,
+                config_revisions=fixture.config_revisions,
+            )
+            top_tier = next((t for t in ev.tiers if t.firing), None)
+            burn_summaries.append(
+                {
+                    "scenario": sid,
+                    "burn_rate": round(ev.single_window_burn, 4),
+                    "budget_remaining_fraction": round(ev.budget.remaining_fraction, 4),
+                    "budget_remaining": ev.budget.remaining,
+                    "alert_tier": top_tier.tier if top_tier else None,
+                    "alert_action": top_tier.action if top_tier else None,
+                }
+            )
+        except Exception:
+            pass
+
+    # 14B alert definitions (3 required)
+    alerts = [
+        {
+            "name": "BudgetExhausted",
+            "condition": "budget_remaining_fraction <= 0.0",
+            "severity": "critical",
+            "description": "Error budget fully consumed — SLO breached.",
+        },
+        {
+            "name": "FastBurn",
+            "condition": "burn_rate >= 14.4",
+            "severity": "page",
+            "description": "Fast-burn tier firing: consuming 1-hour budget in 5 minutes.",
+        },
+        {
+            "name": "SlowBurn",
+            "condition": "burn_rate >= 1.0",
+            "severity": "ticket",
+            "description": "Slow-burn tier firing: budget draining faster than replenishment.",
+        },
+    ]
+
+    api_key_configured = bool(_os.environ.get("ANTHROPIC_API_KEY"))
+
+    # Export live values to Prometheus gauges/counters
+    for status, count in status_counts.items():
+        INCIDENT_COUNT.labels(status=status).set(count)
+    for outcome_key, outcome_label in (
+        ("succeeded", "succeeded"),
+        ("failed", "failed"),
+        ("pending", "pending"),
+    ):
+        ACTION_COUNT.labels(outcome=outcome_label).inc(0)  # counters are cumulative; set via gauge alternative
+    for summary in burn_summaries:
+        BURN_RATE.labels(scenario=summary["scenario"]).set(summary["burn_rate"])
+        BUDGET_REMAINING.labels(scenario=summary["scenario"]).set(
+            summary["budget_remaining_fraction"]
+        )
 
     return {
-        **request.app.state.platform.snapshot(),
-        "api_key_configured": bool(os.environ.get("ANTHROPIC_API_KEY")),
-        "ai_mode": type(request.app.state.reasoning).__name__,
+        "platform": "cha-bagan-ops-ai",
+        "api_key_configured": api_key_configured,
+        "ai_mode": "live" if api_key_configured else "degraded-rules-fallback",
+        "incidents": {
+            "total": total_incidents,
+            "open": open_count,
+            "closed": closed,
+            "by_status": status_counts,
+        },
+        "actions": {
+            "total": len(actions),
+            "succeeded": action_success,
+            "failed": action_failed,
+            "pending": action_pending,
+        },
+        "audit": {
+            "history_events": history_count,
+            "idempotent_executions": executions_count,
+        },
+        "slo_burn_rates": burn_summaries,
+        "alert_definitions": alerts,
     }
 
 
@@ -313,7 +450,6 @@ def platform_status(request: Request):
 def gitops_changes(limit: int = 20):
     """GitOps integration: config/ git history as desired-state change events."""
     from backend.adapters.gitops_adapter import config_change_events
-
     return {"changes": config_change_events(limit=limit)}
 
 
@@ -326,32 +462,25 @@ def reset_demo(request: Request):
         load_attribution_config(ATTRIBUTION_PATH),
     )
     analyses = []
-    for sid in repo.list_scenarios():
+    for sid in repo.list_scenarios(include_extensions=True):
         fixture = repo.load(sid)
         evaluation, attribution, impact = analyze(
             fixture, slo_policy, attribution_policy, service.policy
         )
         analyses.append((fixture, evaluation, attribution, impact))
-    return service.reset(analyses)
+    result = service.reset(analyses)
+    base_ids = set(repo.list_scenarios())
+    pairs = list(zip(result["scenarios"], result["incident_ids"]))
+    result["all_scenarios"] = result["scenarios"]
+    result["extended_scenarios"] = [sid for sid, _ in pairs if sid not in base_ids]
+    result["extended_incident_ids"] = [identity for sid, identity in pairs if sid not in base_ids]
+    result["scenarios"] = [sid for sid, _ in pairs if sid in base_ids]
+    result["incident_ids"] = [identity for sid, identity in pairs if sid in base_ids]
+    return result
 
 
-def create_app(
-    database_path=None,
-    clock=None,
-    recovery_path=None,
-    reasoning=None,
-    advanced_path=None,
-):
+def create_app(database_path=None, clock=None, recovery_path=None):
     import time as _time
-    import os
-
-    recovery_path = (
-        recovery_path or os.environ.get("SENTINAL_RECOVERY_CONFIG") or RECOVERY_PATH
-    )
-    advanced_path = advanced_path or os.environ.get("SENTINAL_ADVANCED_CONFIG")
-    if advanced_path:
-        advanced_path = Path(advanced_path)
-
     policy = load_recovery_config(recovery_path or RECOVERY_PATH)
     path = database_path or policy.storage["sqlite_path"]
     if not Path(path).is_absolute():
@@ -368,97 +497,35 @@ def create_app(
     async def _telemetry_middleware(request: Request, call_next):
         path_str = request.url.path
         method = request.method
-        from opentelemetry.propagate import extract
-
-        with tracer.start_as_current_span(
-            f"{method} {path_str}", context=extract(request.headers)
-        ) as span:
+        with tracer.start_as_current_span(f"{method} {path_str}") as span:
             span.set_attribute("http.method", method)
             span.set_attribute("http.url", str(request.url))
             t0 = _time.perf_counter()
-            status = "500"
-            try:
-                response = await call_next(request)
-                status = str(response.status_code)
-                return response
-            finally:
-                duration = _time.perf_counter() - t0
-                route = request.scope.get("route")
-                label = getattr(route, "path", "unmatched")
-                span.set_attribute("http.status_code", int(status))
-                span.set_attribute("http.route", label)
-                REQUEST_COUNT.labels(method=method, path=label, status=status).inc()
-                REQUEST_LATENCY.labels(method=method, path=label).observe(duration)
-                request.app.state.platform.record(int(status), duration)
+            response = await call_next(request)
+            duration = _time.perf_counter() - t0
+            status = str(response.status_code)
+            span.set_attribute("http.status_code", response.status_code)
+            REQUEST_COUNT.labels(method=method, path=path_str, status=status).inc()
+            REQUEST_LATENCY.labels(method=method, path=path_str).observe(duration)
+        return response
 
     application.add_exception_handler(HTTPException, http_exception_handler)
     application.add_exception_handler(IncidentError, incident_error_handler)
     application.add_exception_handler(RequestValidationError, validation_error_handler)
     application.state.incidents = IncidentService(
-        SQLiteStore(path),
-        policy,
-        clock or SystemClock(),
-        SimulatedCluster(),
+        SQLiteStore(path), policy, clock or SystemClock(), SimulatedCluster()
     )
-    from backend.adapters.observed_incidents import ObservedIncidentCommands
-
-    application.state.incidents = ObservedIncidentCommands(application.state.incidents)
-    from backend.adapters.platform_status import PlatformStatus
-    import yaml
-
-    settings = yaml.safe_load(Path(recovery_path or RECOVERY_PATH).read_text())
-    application.state.platform = PlatformStatus(
-        application.state.incidents, REPO_ROOT, settings["self_observability"]
-    )
-    from backend.adapters.reasoning import build_reasoning
-
-    application.state.reasoning = reasoning or build_reasoning(
-        policy.reasoning, REPO_ROOT
-    )
-    from backend.core.agent import AgentService
-    from backend.adapters.agent_tools import FixtureAgentTools
-    from backend.api.agents import router as agents_router
-
-    application.state.agent = AgentService(
-        application.state.incidents,
-        application.state.reasoning,
-        FixtureAgentTools(_repo(), policy.agent["max_tool_records"]),
-    )
-    application.include_router(agents_router)
-    from backend.core.git_saga import GitSagaService
-    from backend.adapters.git_remediation import GitPullRequestAdapter
-    from backend.api.gitops import router as gitops_router
-
-    from backend.adapters.observed_incidents import ObservedGitSaga
-
-    application.state.git_sagas = ObservedGitSaga(
-        GitSagaService(
-            application.state.incidents, GitPullRequestAdapter(policy.gitops, REPO_ROOT)
-        )
-    )
-    application.include_router(gitops_router)
-    from backend.adapters.advanced_analysis import AdvancedAnalysis
-    from backend.api.advanced import router as advanced_router
-
-    application.state.advanced = AdvancedAnalysis(
-        REPO_ROOT, advanced_path, application.state.incidents.store
-    )
-    application.state.agent.tools = FixtureAgentTools(
-        _repo(),
-        policy.agent["max_tool_records"],
-        application.state.advanced,
-        policy.agent["max_tool_points"],
-    )
-    from backend.adapters.advanced_incidents import ObservationAwareRemediation
-
-    application.state.incidents.remediation = ObservationAwareRemediation(
-        application.state.incidents.remediation, application.state.advanced
-    )
-    application.include_router(advanced_router)
-    from backend.api.telemetry import router as telemetry_router
-
-    application.include_router(telemetry_router)
+    from backend.adapters.reasoning_runtime import ReasoningRuntime
+    from backend.api.reasoning import router as reasoning_router
+    from backend.api.git_remediation import router as git_remediation_router
+    from backend.adapters.dry_run_git_remediation import DryRunGitRemediation
+    application.state.repo_root = REPO_ROOT
+    application.state.fixture_repository = _repo()
+    application.state.reasoning = ReasoningRuntime(application.state.incidents, REPO_ROOT)
+    application.state.git_remediation = DryRunGitRemediation.from_config(recovery_path or RECOVERY_PATH)
     application.include_router(router)
+    application.include_router(reasoning_router)
+    application.include_router(git_remediation_router)
     return application
 
 

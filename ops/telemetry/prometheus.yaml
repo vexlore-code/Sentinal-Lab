@@ -1,6 +1,0 @@
-global:
-  scrape_interval: 5s
-storage:
-  tsdb:
-    out_of_order_time_window: 168h
-scrape_configs: []

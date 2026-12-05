@@ -497,116 +497,126 @@
 - **জাজ জিজ্ঞেস করলে:** “README-তে বর্তমান R1–R6 demo শুরু থেকে শেষ পর্যন্ত চালানোর ধাপ আছে। Recovery simulated, আর অসম্পূর্ণ feature ও পরীক্ষার ফল আলাদা করে লেখা আছে, তাই কোন দাবি কতটা যাচাই করা হয়েছে বোঝা যায়।”
 - **এখনো বাকি / সমস্যা:** PIR route history-কে `events`-সহ object ধরে, কিন্তু service list দেয়; তাই AI বা fallback চালুর আগেই HTTP 500 হয়। `run.sh` সব telemetry dependency install করে না, এবং TestClient-এর `httpx` requirements-এ নেই; README-তে সমাধানের command আছে। এই কাজ documentation-এর মধ্যে রেখেছি; application code পরিবর্তন করিনি।
 
-### 2026-12-05 03:56 (+06:00) — .gitignore সতর্কভাবে নতুন করে লেখা
 
-- **কী করেছি:** Environment file, Python cache ও virtual environment, JavaScript dependency/build, SQLite database ও journal/WAL sidecar, runtime log এবং editor temporary file-এর ignore rule সাজিয়েছি। `.env.example`, package lockfile, shared `.mcp.json`, configuration, fixture, diagram এবং documentation evidence Git-এ যোগ করার উপযোগী রেখেছি। Evidence directory-র ইচ্ছাকৃত `.log` ও rotated log-ও রাখা যাবে।
-- **কেন করেছি:** আগের ছয়টি rule pytest cache, environment variant এবং database sidecar সামলাত না। R1–R6 demo চালালে তৈরি হওয়া local data/cache যেন source-এর সঙ্গে না মেশে, আবার judge-এর evidence যেন ভুল করে লুকিয়ে না যায়, তাই rule ও exception যাচাই করে দিয়েছি।
+### 2026-12-05 04:03 (+06:00) — Mamun branch pull-এর পরে local project recovery
+
+- **কী করেছি:** বিদ্যমান frontend কাজ ও teammate-এর ফাইল রেখে `.venv`-এ `requirements.txt` এবং `frontend/`-এ npm dependencies install করেছি। Backend 8000 ও frontend 5173-এ চালু করেছি। PIR history list, event field ও incident ID পড়া ঠিক করেছি; platform status-এ resolved incident এবং executed/pending action গণনা বর্তমান data অনুযায়ী করেছি। কোনো commit, push, system software install বা API key লেখা হয়নি।
+- **কেন করেছি:** Root-এ frontend-এর `package.json` নেই। Pull-এর telemetry imports-এর নতুন dependencies প্রয়োজন ছিল; PIR object ধরে list পড়ায় HTTP 500 হতো, আর `CLOSED`/`DONE` নাম বর্তমান R3–R6 schema-র সঙ্গে মিলছিল না। নতুন workflow না বানিয়ে endpoint-এর data mapping-এ ছোট সংশোধন করেছি।
 - **কোন ফাইল:**
-  - `.gitignore` — ভাগ করা ignore rule এবং example/evidence-এর exception।
-  - `PROGRESS.md` — এই কাজ ও যাচাইয়ের ফল শেষে যোগ করা হয়েছে।
-- **কীভাবে চালাব / টেস্ট করব:** App চালানোর command বদলায়নি। Git rule দেখতে repository root থেকে চালান:
-
-  ```bash
-  git diff --check
-  git status --short --ignored
-  git check-ignore --no-index -v -- .env.local backend/data/demo.db-wal .pytest_cache/v/cache/nodeids
-  git ls-files -ci --exclude-standard
-  ```
-
-  `git check-ignore --no-index -q` দিয়ে ৫৩টি generated/private path ignore হচ্ছে এবং ৩১টি source/example/evidence path visible আছে—মোট ৮৪টি case যাচাই হয়েছে। Tracked file-এর মধ্যে নতুন rule শুধু আগে থেকেই tracked `.DS_Store`-এর সঙ্গে মিলে। এই পরিবর্তন runtime code ছোঁয় না, তাই application test suite পুনরায় চালানোর বদলে Git rule সরাসরি যাচাই করেছি।
-- **জাজ জিজ্ঞেস করলে:** “Dependency, local database, secret environment file আর temporary output source থেকে আলাদা রাখা হয়েছে। কিন্তু acceptance fixture, configuration example, diagrams এবং raw evidence ইচ্ছাকৃতভাবে versionable আছে।”
-- **এখনো বাকি / সমস্যা:** Ignore rule আগে থেকেই tracked file-কে untrack করে না; `.DS_Store` এখনো tracked। কোনো file delete/untrack, commit বা push করা হয়নি। Trunk-এর local exclude ও অন্য directory-র নিজস্ব `.gitignore` পরিবর্তন করিনি।
+  - `backend/api/main.py` — PIR-এ history list/`at`/`event_type`/`incident_id` ব্যবহার; সফল action এবং resolved/pending গণনা সংশোধন; অসম্পূর্ণ incident-কে closed lifecycle বলা বন্ধ।
+  - `run.sh` — শুধু Python install command-টি `requirements.txt` ব্যবহার করে; telemetry dependencies আর বাদ যায় না এবং launcher আলাদা FastAPI version চাপায় না।
+  - `tests/test_platform_recovery.py` — temporary database দিয়ে PIR fallback/history অপরিবর্তিত থাকা এবং recovery-পরবর্তী platform aggregate যাচাইয়ের দুইটি regression test। দুটিই fix-এর আগে fail, পরে pass করেছে।
+  - `frontend/package-lock.json` — `npm install` থেকে ছয়টি `peer` metadata flag; package version বদলায়নি।
+  - `PROGRESS.md` — শুধু শেষে এই entry যোগ করেছি। আগে থেকে untracked root `package-lock.json` সরাইনি। `docs/`, README, frontend source, monitoring/nginx configuration বদলাইনি।
+- **কীভাবে চালাব / টেস্ট করব:** Repository root থেকে `.venv/bin/python -m pip install -r requirements.txt`, তারপর `.venv/bin/python -m uvicorn backend.api.main:app --host 127.0.0.1 --port 8000`। দ্বিতীয় terminal-এ `cd frontend`, `npm install`, `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`। Test: `.venv/bin/python -m pytest -q`; frontend-এ `npm run build` ও `npm run lint`।
+- **যাচাই:** Baseline 116 passed/10 skipped; fix ও দুইটি নতুন regression test-সহ 118 passed/10 skipped, একটি dependency deprecation warning। Build pass, lint exit 0-তে পুরোনো নয়টি warning, `pip check`, `bash -n run.sh` ও `git diff --check` pass। Cached headless Chromium-এ A/B/F/G/H-এর Dashboard, Remediation, Audit history এবং Reset demo pass; A-এর approval/execute/replay/verify/close, F hold, G refusal ও H escalation 1366×768 ও 1440×900 মাপে pass, JavaScript error নেই। Health/proxy/platform/metrics/evidence/Git changes/OpenAPI HTTP 200; key ছাড়া PIR fallback HTTP 200, tokens 0। শেষে demo reset করে A-কে fresh Awaiting approval রেখেছি।
+- **জাজ জিজ্ঞেস করলে:** “এটি corrected fixture ও simulated recovery-র কার্যকর local demo। API ও browser দুদিক থেকে recovery chain যাচাই করেছি; LLM, real cluster বা advanced requirement সম্পূর্ণ হওয়ার দাবি করছি না।”
+- **এখনো বাকি / সমস্যা:** `run.sh` এখনও port-এর যেকোনো process kill করে, nginx থাকলে auto-start করে এবং global stop দেয়; তাই demo-তে দুই terminal-এর manual command ব্যবহার করুন। এই Mac-এ nginx/Prometheus/Grafana/Docker পাওয়া যায়নি, install বা external stack/failover test করিনি। Docs অপরিবর্তিত: বর্তমান PIR-500 দাবি, test count, launcher dependency warning এখন stale; frozen historical evidence আলাদা। R7 Collector pipeline, পূর্ণ R13 self-SLO, R17 worker/readiness/failover এবং substantive AI/Reasoning integration অনুপস্থিত। PIR fallback basic template; real model output যাচাই করিনি।
 
 
-### 2026-12-05 05:20 (+06:00) — বাকি advanced requirement-এর বড় অংশ বাস্তবায়ন ও যাচাই
-
-- **কী করেছি:** R7–R17-এর জন্য advanced SLO ও attribution, real telemetry query/replay, model adapter, bounded agent, human controls, correction learning, Git Saga এবং separate worker যোগ করেছি। আগের PIR-এর HTTP 500 ঠিক করেছি এবং launcher এখন অন্য process বন্ধ না করে নিজের worker/API/UI চালায়। UI-তে Advanced telemetry ও Agent activity ব্যবহার করা যায়। আগের কাজ ও demo database reset করিনি।
-- **কেন করেছি:** শুধু feature-এর নাম বা diagram দিয়ে বাকি requirement পূরণ হয় না। তাই deterministic policy core-এর বাইরে real backend/model adapter রেখেছি, আর ভুল output, সীমা অতিক্রম, approval, kill switch ও crash-এর সময় কী হয় তা আলাদা করে পরীক্ষা করেছি। অসম্পূর্ণ evidence থেকে scenario answer বানাইনি।
-- **কোন ফাইল:**
-  - `backend/core/counters.py` — reset/gap-aware counter, occurrences/timeslices, merchant ও latency SLO।
-  - `backend/core/advanced_analysis.py` — reporter/mechanism/field অনুযায়ী candidate ranking, correlation gaps, controller context ও M-এর পৃথক cause/symptom verification।
-  - `config/advanced.yaml` — metric selector, objective, field direction, query limit ও live backend address।
-  - `backend/adapters/advanced_fixtures.py` — advanced fixture allowlist ও OTLP normalization।
-  - `backend/adapters/live_telemetry.py` — real Prometheus/Loki/Tempo query এবং labelled read-only fallback।
-  - `backend/adapters/otlp_replay.py` — Collector replay ledger; accepted payload suppress করে, uncertain acknowledgement blind retry করে না।
-  - `ops/telemetry/compose.yaml` — project-এর নিজস্ব Collector/Prometheus/Loki/Tempo stack; পাশের YAML-এ backend/pipeline configuration।
-  - `backend/adapters/reasoning.py` — rules/Claude/Ollama/fault adapter, concurrency limit, circuit breaker ও PIR fallback।
-  - `backend/core/review.py` — প্রকৃত history list দিয়ে factual rules review।
-  - `backend/core/agent.py` — persistent bounded step, L0–L3, exact approval, takeover ও kill switch।
-  - `backend/core/guardrails.py` — input finding, output schema/evidence/tool/policy validation।
-  - `backend/adapters/agent_tools.py` — incident scope-এর bounded read tools ও tracing।
-  - `backend/core/learning.py` — evidenced candidate-এর correction reuse ও human-review calibration।
-  - `backend/core/git_saga.py` — human-reviewed Git phases, concurrent dispatch reservation ও uncertain outcome hold।
-  - `backend/adapters/git_remediation.py` — isolated local field-level Git commit; optional GitHub/Argo CD adapter।
-  - `backend/adapters/sqlite_store.py` — additive outbox, lease, agent/trajectory, correction, delivery ও Saga records।
-  - `backend/worker.py` — separate leased dispatcher, crash replay ও bounded retry।
-  - `backend/adapters/platform_status.py` — durable outcome metric, self-SLO ও worker dead-man alert।
-  - `backend/adapters/telemetry.py` — application span export ও scrape-এ actual gauge update।
-  - `backend/api/main.py` — adapter composition, PIR fix, incoming trace context ও bounded metric labels।
-  - `backend/api/advanced.py` — advanced analysis ও occurrence rule export।
-  - `backend/api/agents.py` — human controls, approval, correction/edit, readiness ও durable enqueue API।
-  - `backend/api/telemetry.py` — explicit signal query/replay API।
-  - `backend/api/gitops.py` — Git Saga API।
-  - `frontend/src/pages/AdvancedPage.jsx` — advanced selector, SLO/quality/candidate/verification UI।
-  - `frontend/src/pages/AgentPage.jsx` — agent controls, review, plan edit, correction ও trajectory UI।
-  - `config/agent.yaml` — reasoning, agent/worker budgets, self-observability ও disabled-by-default GitOps settings।
-  - `run.sh` — full dependency install, port collision check ও project-owned worker/API/UI process lifecycle।
-  - `nginx/nginx.conf` — unprivileged local load balancer ও bounded upstream failover।
-  - `requirements.txt` — missing httpx এবং HTTP OTLP exporter dependency।
-  - `.env.example` — credential placeholder ও optional trace-export নির্দেশনা; কোনো credential যোগ করিনি।
-  - `.gitignore` — generated nginx/Git workspaces ignore।
-  - `tests/test_advanced.py`, `tests/test_live_telemetry.py`, `tests/test_agent_worker.py`, `tests/test_git_saga.py`, `tests/test_learning.py`, `tests/test_reasoning.py`, `tests/test_platform_status.py` — নতুন behavior ও failure boundary-এর পরীক্ষা।
-  - `README.md`, `docs/scope.md`, `docs/implementation.md` এবং ADR — বর্তমান implementation, run command ও বাকি সীমা।
-  - `docs/evidence/2026-12-05-implementation/` — raw tests, real backend/model, outage/failover, browser ও content-hash evidence। আগের evidence অক্ষত।
-- **কীভাবে চালাব / টেস্ট করব:** Repository root থেকে `bash run.sh` চালালে worker, API ও frontend উঠবে; port দখল থাকলে পুরোনো নিজের project server আগে বন্ধ করতে হবে। আলাদা terminal-এ `.venv/bin/python -m uvicorn backend.api.main:app --reload --port 8000`, `.venv/bin/python -m backend.worker` এবং `npm --prefix frontend run dev` চালানো যায়। পরীক্ষা: `OTEL_TRACES_EXPORTER=none .venv/bin/python -m pytest -q -ra`, `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `.venv/bin/python -m pip check`। Real telemetry: `docker compose -f ops/telemetry/compose.yaml up -d`, তারপর `.venv/bin/python -m backend.telemetry_replay I`; live query চাইলে `config/advanced.yaml`-এ adapter বদলাতে হবে।
-
-  Final backend suite-এ **158 passed, 10 skipped**; Python deprecation warning আছে। Build pass; lint-এ আগের ৯টি warning। Real backend থেকে ২০টি metric series, ৪টি log ও ৪৪টি span পাওয়া গেছে, ১৫টি query-তে; recent SLO fixture-এর সঙ্গে ঠিক মিলে। Collector ৯০ সেকেন্ড বন্ধ রেখে fallback ও restart যাচাই হয়েছে। একটি API SIGKILL-এর পর ২০/২০ request সফল; worker effect commit করে crash করার পর replay-এ একবারই mutation হয়েছে। Actual local model দিয়ে API review ও guarded L1 proposal হয়েছে; demo-তে model write চালাইনি। Browser-এ I/M/Q ও Agent view পরীক্ষা হয়েছে।
-- **জাজ জিজ্ঞেস করলে:** “Real telemetry ও model integration-এর raw evidence আছে, কিন্তু cluster recovery simulated। Agent নিজে safety বা human authority বদলাতে পারে না; worker crash হলেও একই command key-এর effect দ্বিতীয়বার হয় না।”
-- **এখনো বাকি / সমস্যা:** Real GitHub PR/merge/Argo CD recovery, merged-change compensation, complete unattended agent loop, organiser-truth calibration, independent TraceQL/exemplar discovery ও পূর্ণ telemetry-chaos/load benchmark বাকি। J/K-এর supplied evidence পুরো expected cause প্রমাণ করে না; N-তে একটি histogram route আছে। তাই সব R7–R17 সম্পূর্ণ দাবি করিনি। কোনো commit বা push করিনি; `problem/` বদলাইনি।
+### 2026-12-05 04:22 (+06:00) — Phase 0: environment প্রস্তুত
+- **কী করেছি:** python-dotenv যোগ করেছি; backend startup-এ `.env` থাকলে load হয়, process environment override হয় না। সাতটি documented setting-সহ `.env.example` এবং ignored `.env` তৈরি করেছি; credential খালি রেখেছি।
+- **কেন করেছি:** key source code-এ না রেখে model adapter configuration দেওয়া যাবে।
+- **কোন ফাইল:** requirements.txt, backend/api/main.py, .env.example, PROGRESS.md।
+- **কীভাবে চালাব / টেস্ট করব:** `.venv/bin/python -m pytest -q`; `npm --prefix frontend run build` — 118 pass, 10 skip; build pass।
+- **জাজ জিজ্ঞেস করলে:** app rules দিয়ে credential ছাড়াই চলে; model setting environment থেকে আসে।
+- **এখনো বাকি / সমস্যা:** Reasoning adapters ও operator UI পরের phase-এ। `.env` ignored, staged নয়।
 
 
-### 2026-12-05 06:45 (+06:00) — Project চালু আছে কি না যাচাই
+### 2026-12-05 04:49 (+06:00) — Phase 1: advisory Reasoning port ও AI analysis
+- **কী করেছি:** pure Reasoning interface, rules/Claude/local/fault adapters, strict JSON ও evidence/claim checks, async timeout/retry/circuit breaker এবং SQLite analysis/trajectory persistence যোগ করেছি। নতুন analysis/settings API ও dashboard AI panel আছে; Remediation-এ intent supporting context দেখায়। PIR একই provider path দিয়ে real attribution/impact/history নেয়; পুরোনো endpoint/fields রাখা হয়েছে।
+- **কেন করেছি:** Section 7/19 অনুযায়ী model-এর ব্যাখ্যা review করা যাবে; model command, approval বা policy বদলাতে পারে না। Provider ব্যর্থ/invalid হলে original evidence রেখে rules fallback ও manual-review notice আসে।
+- **কোন ফাইল:** backend/core/ports/, recovery_config.py; backend/adapters/reasoning_*.py, rules_reasoning.py, provider_reasoning.py, sqlite_store.py; backend/api/reasoning.py ও main.py; config/agent.yaml; frontend App/Overview/Remediation/AnalysisPanel/index.css; tests/test_reasoning.py।
+- **কীভাবে চালাব / টেস্ট করব:** `.venv/bin/python -m pytest -q` — 131 pass/10 skip; `npm --prefix frontend run build` pass। Rules ও mocked failure দিয়ে tests চলে; কোনো key/network লাগে না।
+- **জাজ জিজ্ঞেস করলে:** Model logs/diffs/cited records থেকে narrative, intent ও owner assessment দেয়; structured claims evidence ও deterministic attribution-এর সঙ্গে না মিললে reject হয়। Rules/safety chain-ই execution অনুমতি দেয়।
+- **এখনো বাকি / সমস্যা:** Live model result এখনো মাপা হয়নি; operator correction, raw evidence dialog ও agent controls পরের phases-এ। PIR artifact persisted হয়, compatibility রক্ষায় PIR call পুরোনো incident history বদলায় না।
 
-- **কী করেছি:** Frontend, API ও separate worker আগে থেকেই চলছিল। Dashboard, health, readiness এবং frontend proxy দিয়ে baseline/advanced scenario endpoint যাচাই করেছি; সবগুলো HTTP 200 দিয়েছে।
-- **কেন করেছি:** নতুন server শুরু করে port conflict না তৈরি করে ব্যবহারযোগ্য চলমান app নিশ্চিত করতে; R17-এর worker readiness-ও যাচাই হয়েছে।
-- **কোন ফাইল:** `PROGRESS.md` — শুধু এই যাচাইয়ের বিবরণ যোগ করেছি।
-- **কীভাবে চালাব / টেস্ট করব:** Browser-এ `http://localhost:5173/?scenario=A` খুলুন। API দেখতে `curl http://localhost:8000/ready`; interactive API docs `http://localhost:8000/docs`।
-- **জাজ জিজ্ঞেস করলে:** “Frontend proxy ও API দুটোই কাজ করছে; readiness-এ database, fixtures ও worker সক্রিয় পাওয়া গেছে।”
-- **এখনো বাকি / সমস্যা:** এই run verification-এ নতুন startup সমস্যা পাওয়া যায়নি; আগে নথিভুক্ত implementation সীমাগুলো বহাল।
+
+### 2026-12-05 04:54 (+06:00) — Phase 2: human review ও correction
+- **কী করেছি:** analysis Accept/Correct ও attribution Confirm/Correct API এবং dashboard dialog যোগ করেছি। প্রতিটি সিদ্ধান্তে person/role/rationale/before-after history থাকে; correction পরের rules analysis-এ ব্যবহৃত হয়।
+- **কেন করেছি:** NEEDS_REVIEW থেকে evidenced candidate বেছে ATTRIBUTING→ATTRIBUTED→PLANNING যাওয়া যায়; নতুন plan-এ নতুন action IDs ও fresh approval লাগে। Unknown target ও nonhuman role refuse হয়; original missing-evidence তথ্য লুকানো হয় না।
+- **কোন ফাইল:** backend/core/incidents.py ও lifecycle.py; backend/ports/incident.py; attribution_loader.py, reasoning_input.py, rules_reasoning.py; backend/api/main.py ও reasoning.py; frontend HumanReview/AnalysisPanel/App/Overview/index.css; tests/test_human_review.py।
+- **কীভাবে চালাব / টেস্ট করব:** pytest 135 pass/10 skip; frontend build pass। Browser-এ AI panel দেখা গেছে, 1366px-এ horizontal overflow নেই।
+- **জাজ জিজ্ঞেস করলে:** মানুষের correction audit-এ থাকে এবং পরের ব্যাখ্যা বদলায়, কিন্তু safety gate বা পুরোনো approval reuse করে না।
+- **এখনো বাকি / সমস্যা:** raw evidence ও agent controls পরের phases; full bounded autonomous agent এখনো তৈরি হয়নি।
 
 
-### 2026-12-05 08:14 (+06:00) — পূর্ণ local workflow, audit replay ও failure verification শেষ
+### 2026-12-05 04:57 (+06:00) — Phase 3: original evidence ও plan clarity
+- **কী করেছি:** metric/log/span ID-তে click করলে সব original fields-এর dialog খোলে; unknown ID-তে 404 আসে। Dictionary source classification ঠিক করেছি; direct cause recovery Recommended এবং low-ladder non-fix note যোগ করেছি। Resolved/escalated incident-এ labelled PIR button আছে।
+- **কেন করেছি:** judge আসল evidence দেখতে পারবেন; Recommended label safety override নয়, refused action recommended হয় না। PIR-এ execution failure history ও real cause/impact আসে।
+- **কোন ফাইল:** backend/api/reasoning.py, serialize.py, core/planning.py; frontend EvidenceDialog/PostIncidentReview ও existing evidence/analysis/overview/remediation/App/CSS; tests/test_evidence_clarity.py।
+- **কীভাবে চালাব / টেস্ট করব:** pytest 143 pass/10 skip; frontend build pass।
+- **জাজ জিজ্ঞেস করলে:** citation শুধু label নয়, exact original fixture record খোলে; config change হলে retry কেন cause fix নয় তা plan-এ দেখা যায়।
+- **এখনো বাকি / সমস্যা:** live query backend নেই; evidence supplied fixtures থেকে। Agent controls ও Q/R পরের phases-এ।
 
-- **কী করেছি:** Background bounded agent এখন observe → plan → human approval → queue → execute → verify/reflect পর্যন্ত এগোয়; incident close করতে মানুষের সিদ্ধান্ত লাগে। Advanced incident-ও একই recovery workspace ব্যবহার করে, আর M-এর আগের restore/sync নতুন execution ছাড়াই ধরে persistent symptom আলাদা দেখায়। Stored evidence, committed row-event stream, নতুন database-এ rebuild, durable notification ও real OTLP audit log যোগ করেছি। Local Git recovery-এর diff, approval, CI/sync, স্বাধীন verification, compensation ও হারানো acknowledgement reconcile UI/API-তে আছে।
-- **কেন করেছি:** R7–R17-এর যে local runtime অংশগুলো আগে বাকি ছিল সেগুলো কার্যকর করা এবং failure-এর সময় অনুমতি বা evidence ছাড়াই action না হওয়া নিশ্চিত করতে। Sync বা simulated action সফল হলেও burning telemetry-কে healthy ধরি না; missing counter interval-ও zero বানাই না। Model কাজের আলাদা bounded thread থাকায় dispatcher ও heartbeat সচল থাকে।
-- **কোন ফাইল:**
-  - `backend/core/agent_loop.py`, `backend/core/agent.py` — persistent background loop, lease recovery, exact approval, controls ও verification।
-  - `backend/core/counters.py`, `backend/core/advanced_analysis.py` — historical cursor, latency lead, error classification ও consecutive recovery hold।
-  - `backend/core/events.py`, `backend/adapters/event_stream.py`, `backend/audit.py` — atomic row events ও নতুন store-এ projection rebuild; external command replay করে না।
-  - `backend/adapters/sqlite_store.py` — stored evidence, event migration, settings, notification ও outbox persistence।
-  - `backend/adapters/advanced_incidents.py` — advanced analysis থেকে persisted incident, prior restoration ও observation-aware verification।
-  - `backend/adapters/change_feed.py`, `backend/adapters/agent_tools.py` — চারটি bounded local JSONL feed; analysis ও agent একই configured source ব্যবহার করে।
-  - `backend/core/git_saga.py`, `backend/adapters/git_remediation.py` — field precondition, sync projection, once-only compensation, inverse draft PR adapter ও explicit reconciliation।
-  - `backend/core/safety.py` — sync-window/autonomy guard এবং emergency evidence link।
-  - `backend/adapters/outbound.py` — dependency অনুযায়ী shared circuit ও concurrency limit।
-  - `backend/adapters/live_telemetry.py` — fixture trace seed ছাড়া TraceQL/log/exemplar discovery ও explicit missing joins।
-  - `backend/adapters/telemetry.py`, `backend/adapters/notifications.py`, `backend/worker.py` — compatible SDK log export, durable local notification delivery এবং nonblocking agent work।
-  - `backend/api/advanced.py`, `backend/api/agents.py`, `backend/api/gitops.py`, `backend/api/main.py` — advanced recovery, background run/replay, evidence ও Git verification/reconcile endpoints।
-  - `backend/demo_setup.py`, `run.sh`, `nginx/nginx.conf`, `config/agent.yaml`, `config/advanced.yaml` — full local profile, isolated Git target, installed-model policy, pinned SDK-compatible startup ও port restart check।
-  - `requirements.txt`, `frontend/package.json`, `frontend/package-lock.json` — verified direct Python pins ও browser test dependency/command।
-  - `frontend/src/pages/AgentPage.jsx`, `AdvancedPage.jsx`, `PlatformPage.jsx`, `frontend/src/components/GitRecovery.jsx` — agent/Git checkpoints, historical indicators ও platform health UI।
-  - `frontend/src/hooks/useResource.js`, `ResourceState.jsx`, `TopBar.jsx`, `Sidebar.jsx`, `frontend/src/lib/navigation.js`, `frontend/src/App.jsx` — stale observation read-only রাখা, recovery controls disable করা এবং page অনুযায়ী সঠিক heading/search।
-  - `frontend/src/components/EvidencePage.jsx`, `AttributionPanel.jsx`, `frontend/src/pages/AuditHistoryPage.jsx` — আগের lint warning সরানো।
-  - `ops/telemetry/` — historical Loki/Tempo query configuration ও দুই real tail sampler-এর optional fault profile।
-  - `scripts/verify_local_integrations.py`, `verify_browser.py`, `browser_smoke.cjs`, `verify_model_api.py` — disposable database/process/Git দিয়ে পুনরায় চালানো যায় এমন integration checks।
-  - `tests/test_agent_loop.py`, `test_event_rebuild.py`, `test_completion_workflows.py`, `test_ports_and_configuration.py`, `test_platform_status.py`, `test_git_saga.py` — loop/rebuild/evidence/reconcile/SDK delivery ও recovery boundary পরীক্ষা।
-  - `README.md`, `docs/scope.md`, `docs/implementation.md`, `docs/architecture.md`, `docs/adr/` — বর্তমান command, architecture, সিদ্ধান্ত ও measured সীমা।
-  - `docs/architecture/render_architecture.py`, `project-architecture.svg`, `project-architecture.png`, `project-architecture.excalidraw` — বর্তমান full visual architecture; supplied problem diagrams বদলাইনি।
-  - `docs/evidence/2026-12-05-completion/` — final test/build/browser, real model/signals, outage/failover এবং source/fixture hash।
-- **কীভাবে চালাব / টেস্ট করব:** Full local profile বর্তমানে `bash run.sh --full --model swift-local:latest` দিয়ে চলছে; browser `http://localhost:5173`, API docs `http://localhost:8000/docs`, readiness `curl http://localhost:8000/ready`। অন্য machine-এ নিজের installed model-এর নাম ব্যবহার করতে হবে; Docker/nginx ছাড়া `bash run.sh --single` ব্যবহার করা যায়। Launcher চালানোর আগে আগের নিজের project server বন্ধ করুন। শুরু করার আগে বর্তমান database-এর SQLite backup `/tmp/sentinal-before-full-20261205-080755.db`-এ রেখেছি; demo reset করিনি।
 
-  যাচাই: `OTEL_TRACES_EXPORTER=none .venv/bin/python -m pytest -q -ra` → **183 passed, 10 skipped**; deprecation warning আছে। `npm --prefix frontend run lint`, `npm --prefix frontend run build`, `.venv/bin/python -m pip check`, `uvx ruff check --select F backend tests scripts docs/architecture/render_architecture.py`, `uvx --from shellcheck-py shellcheck run.sh` pass। Browser: `npm --prefix frontend run test:e2e` (প্রথমবার `cd frontend && npx playwright install chromium`)। Real model: `OTEL_TRACES_EXPORTER=none .venv/bin/python scripts/verify_model_api.py --model swift-local:latest`। Integration: `.venv/bin/python scripts/verify_local_integrations.py discovery`, তারপর একই command-এ `failover`, `model-failure`, `signal-faults`, `audit-logs`; `collector-outage` শুধু নিজের Collector ৯০ সেকেন্ড বন্ধ করে। Rebuild: `.venv/bin/python -m backend.audit --database-path backend/data/demo.db --output /tmp/sentinal-rebuilt.db` (output নতুন file হতে হবে)।
+### 2026-12-05 05:03 (+06:00) — Phase 4: agent controls ও kill switch
+- **কী করেছি:** Agent activity চালু করেছি; adapter/model/autonomy selectors, global kill switch ও persisted reasoning trajectory দেখা যায়। Settings change সব বর্তমান incident history-তে লেখা হয়।
+- **কেন করেছি:** execute-এর একই transaction-এ kill switch ও autonomy চেক হয়; L0/L1 execute করে না, L2-তে প্রতিটি action-এর named approval লাগে, L3 পুরোনো safety refusal bypass করে না। Control update restart-এর পরও থাকে।
+- **কোন ফাইল:** sqlite_store.py, reasoning_runtime.py, ports/incident.py, core/incidents.py, api/reasoning.py; frontend AgentActivityPage/App/Sidebar/Remediation/index.css; tests/test_agent_controls.py।
+- **কীভাবে চালাব / টেস্ট করব:** pytest 149 pass/10 skip; build pass। Multiple incident kill refusal, persisted audit, L2/L3 পার্থক্য ও controller refusal test আছে।
+- **জাজ জিজ্ঞেস করলে:** kill switch শুধু button disable নয়; API-তেও `kill switch on` refusal audit হয়।
+- **এখনো বাকি / সমস্যা:** এটি advisory step runner ও execution gate; পূর্ণ autonomous agent, separate worker বা সম্পূর্ণ Section 20 compliance নয়।
 
-  Live discovery-তে fixture trace seed **শূন্য**, backend থেকে ২০ metric series/৪ log/৪৪ span, ১৮ query পাওয়া গেছে। Collector ৯০ সেকেন্ড outage/recovery, real split sampler/malformed propagation, এক API SIGKILL-এর পর ২০/২০ HTTP200 এবং worker effect commit-এর পর crash/replay-এ একবার mutation যাচাই হয়েছে। Synthetic model endpoint SIGKILL-এর সময় independent action ও readiness সচল ছিল। Actual installed model আলাদা পরীক্ষায় review ও validated L1 proposal দিয়েছে, effect শূন্য। Worker audit log বাস্তবে Collector দিয়ে Loki-তে এবং application spans Tempo-তে পৌঁছেছে।
-- **জাজ জিজ্ঞেস করলে:** “Full local incident workflow কার্যকর, কিন্তু cluster effect simulated। Evidence-ভিত্তিক guard ও human checkpoints model-এর বাইরে; database rebuild পুরোনো external action আবার চালায় না। Real backends/model/local Git ও failure checks-এর raw ফল আলাদা করে রাখা আছে।”
-- **এখনো বাকি / সমস্যা:** Real GitHub PR/merge, Argo CD target ও production mesh recovery চালানো হয়নি; এগুলোর target/credentials এবং deployment verification দরকার। JSONL producer integration, organiser-ground-truth calibration, positive exemplar-delivery fault matrix ও sustained load/SLA benchmark মাপা হয়নি। J/K-এর supplied evidence পুরো prose cause প্রমাণ করে না; N-তে একটি histogram route আছে। Demo role label authentication নয়; SQLite local store ও process launcher production supervisor নয়। কোনো commit/push করিনি; বর্তমান `Mamun` branch, আগের কাজ ও `problem/` অক্ষত রেখেছি।
+
+### 2026-12-05 06:31 (+06:00) — Phase 5: Q injection ও R fault replay
+- **কী করেছি:** supplied Q OTLP/counter থেকে labelled final-five-minute derived snapshot এবং R fault fixture replay selectable করেছি। Original problem files বদলাইনি। Q-তে injected log/revision source audit হয়; real change attribution থাকে। R malformed/unknown-ID/tool/policy outputs reject করে; repeated plan budget পেরোলে reasoning থামে ও escalate হয়, কোনো action চলে না।
+- **কেন করেছি:** Q/R minimum দেখানো যাবে; Q conversion পুরো R7/R8 pipeline নয়। পুরোনো `/scenarios` ও reset response A–H রেখেছি; opt-in query/extended response দিয়ে Q/R যোগ করেছি যাতে 118 baseline tests না ভাঙে।
+- **কোন ফাইল:** demo_scenarios.py, input_guardrails.py, provider/reasoning adapters ও API; core attribution/incidents/lifecycle; config agent/attribution; frontend App/AnalysisPanel; tests/test_agentic_scenarios.py।
+- **কীভাবে চালাব / টেস্ট করব:** pytest 153 pass/10 skip/1 warning; frontend build pass। Q/R discovery, injection audit, guard layers, budget stop এবং reset tests pass।
+- **জাজ জিজ্ঞেস করলে:** injected instruction data হিসেবে রাখা হয়; model কখনো command পাঠানোর ক্ষমতা পায় না। R scripted fault replay, real model call নয়।
+- **এখনো বাকি / সমস্যা:** 06:30 cutoff পেরোনোয় আলাদা Phase 6 skip করে docs ও final verification করা হচ্ছে। Required failure tests আগের phases-এ যোগ হয়েছে। Full R7–R17 বা advanced I–P implementation-এর দাবি করছি না।
+
+
+### 2026-12-05 06:37 (+06:00) — Phase 7: বর্তমান scope ও evidence documentation
+- **কী করেছি:** README env/setup/AI/swap/API/UI/counts ও demo নির্দেশনা updated; scope, C4/port inventory, ADR 0002/0003/0005, বাংলা AI/Q/R/kill-switch demo, evidence.yaml এবং SVG/PNG/editable architecture text মিলিয়েছি। পুরোনো raw measurement historical রেখেছি; নতুন dated evidence, environment ও fixture hashes যোগ করেছি।
+- **কেন করেছি:** implemented subset-কে full R7–R17 বা successful live model বলা যাবে না। PIR-এর পুরোনো 500 ও missing-Reasoning দাবি সরিয়েছি; run.sh demo warning রেখেছি।
+- **কোন ফাইল:** README.md, config/evidence.yaml, docs/scope.md, architecture.md ও architecture assets/render script; ADR 0002/0003/0005; demo-script.bn.md, evidence.md; docs/evidence/2026-12-05-freeze/।
+- **কীভাবে চালাব / টেস্ট করব:** fresh pytest 153 pass/10 skip/1 warning, 39.74s; frontend build pass (52 modules)।
+- **জাজ জিজ্ঞেস করলে:** code ও passing tests যেটুকু প্রমাণ করে শুধু সেটুকুই implemented; Q derived snapshot, R canned replay, real model quality এখনো unmeasured।
+- **এখনো বাকি / সমস্যা:** cutoff অনুযায়ী আলাদা Phase 6 skip; Phase 8 final browser/provider/reset verification বাকি। কোনো push হয়নি।
+
+
+### 2026-12-05 06:49:11 (+06:00) — Phase 8: final verification ও fresh demo
+- **কী করেছি:** backend fresh startup ও frontend চালু রেখে browser-এ 1366×768 / 1440×900 মাপে A/B/F/G/H/Q/R-এর Dashboard, AI panel, Remediation, Audit history, Agent activity, original evidence, correction, PIR, adapter swap, R stop, kill switch ও Reset demo যাচাই করেছি। শেষে Rules/L3/kill switch off রেখে A fresh Awaiting approval করেছি।
+- **কেন করেছি:** 07:30-এর আগে stable reviewable build রাখতে। Phase 0–5 ও 7–8 সম্পন্ন; 06:30 cutoff অনুযায়ী আলাদা Phase 6 skip, কিন্তু প্রয়োজনীয় no-network tests আগের phases-এ আছে।
+- **কোন ফাইল:** docs/evidence/2026-12-05-freeze/-এ final pytest/build/browser/provider results ও screenshots; এই PROGRESS entry। App source এই phase-এ বদলাইনি।
+- **কীভাবে চালাব / টেস্ট করব:** repository root-এ `.venv/bin/python -m uvicorn backend.api.main:app --host 127.0.0.1 --port 8000`; দ্বিতীয় terminal-এ `npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort`। pytest 153 pass/10 skip/1 warning (39.63s); build pass। পুরোনো ও নতুন browser checks দুই মাপেই pass; JavaScript/server error নেই।
+- **জাজকে কী বলব:** configured hosted model claude-sonnet-4-5 / local llama3.2-এর adapters আছে, তবে আজ key নেই ও Ollama reachable নয়; actual demonstration rules ও supplied fault replay। Input হলো quoted log/span/metric, diff/author/message, attribution/impact এবং human correction; output narrative, intent/reason, owner assessment, unknowns, question ও citations। Rules/guards approval, execution ও closure সিদ্ধান্ত নেয়। Invalid/timeout/key-missing result rules fallback ও manual review হয়; fault replay-এ budget stop দেখা গেছে।
+- **এখনো বাকি / সমস্যা:** live model quality/calibration ও পুরো R7–R17 সম্পূর্ণ নয়; autonomous loop, separate worker/outbox/readiness, full 72h SLO ও Git Saga নেই। সব commit local, কোনো push হয়নি; `.env` ignored এবং staged নয়।
+
+
+### 2026-12-05 07:09:21 (+06:00) — MiraiAPI-তে Claude adapter সংযোগ ও live যাচাই
+- **কী করেছি:** `ANTHROPIC_BASE_URL` থাকলে Claude SDK সেই gateway ব্যবহার করে; খালি থাকলে official Anthropic URL থাকে। `.env`-এর credential দেখানো ছাড়াই MiraiAPI-তে HTTP 200 পেয়েছি; app-এর F analysis 18.08 সেকেন্ডে ও F PIR 12.93 সেকেন্ডে strict schema/evidence validation পাস করেছে। Prompt-এ ছোট ব্যাখ্যা ও শুধু অনুমোদিত evidence ID চেয়েছি; কোনো validator শিথিল করিনি।
+- **কেন করেছি:** R2/R4-এর advisory context ও R14 PIR একই configured adapter দিয়ে চলে। R15/R16-এর approval, guard, budget, 20-second deadline, circuit breaker ও deterministic fallback আগের মতো আছে; F এখনো Awaiting approval, কোনো action চালাইনি।
+- **কোন ফাইল:** `backend/adapters/provider_reasoning.py` — optional gateway ও citation/prose নির্দেশনা।
+- **কোন ফাইল:** `backend/adapters/reasoning_runtime.py` — gateway বদলালে পুরোনো Claude cache ব্যবহার না করা।
+- **কোন ফাইল:** `tests/test_anthropic_gateway.py` — credential ছাড়া SDK URL/auth/body এবং gateway cache isolation-এর পাঁচটি test।
+- **কোন ফাইল:** `.env.example`, `README.md`, `docs/scope.md`, `docs/evidence.md`, `docs/evidence/2026-12-05-mirai/` — credential ছাড়া config, বাস্তব ফলাফল ও সীমাবদ্ধতা। Ignored local `.env`-এ শুধু nonsecret base URL/model/adapter সেট করেছি; ব্যবহারকারী নিজে key দিয়েছেন।
+- **কীভাবে চালাব / টেস্ট করব:** root থেকে `.venv/bin/python -m uvicorn backend.api.main:app --host 127.0.0.1 --port 8000`; অন্য terminal-এ `npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort`। `.venv/bin/python -m pytest -q` → 158 pass, 10 skip, 1 dependency warning (42.08s); `npm --prefix frontend run build` → pass। Backend restart হয়েছে; frontend source বদলায়নি, চলমান Vite server রাখা হয়েছে।
+- **জাজ জিজ্ঞেস করলে:** requested model ও gateway-reported model `claude-sonnet-5`; এটি gateway-এর দাবি, upstream model identity স্বাধীনভাবে যাচাই নয়। F-এর live analysis/PIR সত্যি পাস করেছে; browser-এ F AI advisory ও A rules fallback আলাদা দেখা যায়। Safety/plan/execution deterministic, model approval দিতে পারে না।
+- **এখনো বাকি / সমস্যা:** আগের A/F request-এ timeout এবং invalid schema/citation/JSON হয়েছে; সবগুলো labelled fallback/manual review হয়েছে। Gateway latency ও output validity পরিবর্তনশীল, calibration বা reliable latency প্রমাণ হয়নি। সব নতুন পরিবর্তন uncommitted; কোনো push নেই, key docs/log/build-এ পাওয়া যায়নি।
+
+
+### 2026-12-05 07:16:47 (+06:00) — Mamun push-এর আগে issue fix ও final review
+- **কী করেছি:** সফল live PIR response-এ ভুল Rules fallback reason সরিয়েছি; এখন `degraded_reason=null`, আর fallback হলে আগের কারণ থাকে। Evidence row-এর special `ref` prop বদলেছি, budget-stop effect-এর dependency ঠিক করেছি ও unused imports/props সরিয়েছি। আগের MiraiAPI কাজসহ এই পরিবর্তন commit/push করার অনুমোদন ব্যবহারকারী দিয়েছেন।
+- **কেন করেছি:** R14-এর AI/fallback metadata সত্যি ফলের সঙ্গে মেলাতে এবং R15/R16 budget-stop-এর পরে incident refresh নির্ভরযোগ্য রাখতে। Frontend design ও safety approval বদলাইনি।
+- **কোন ফাইল:** `backend/api/main.py`, `tests/test_platform_recovery.py` — PIR metadata fix ও দুইটি offline regression case।
+- **কোন ফাইল:** `frontend/src/App.jsx`, `frontend/src/components/AnalysisPanel.jsx`, `AttributionPanel.jsx`, `EvidencePage.jsx` — dependency, prop naming ও unused code cleanup।
+- **কোন ফাইল:** `README.md`, `docs/evidence/2026-12-05-mirai/results.md`, `results.json`, `PROGRESS.md` — final verification ও historical integration ফল আলাদা রেখেছি।
+- **কীভাবে চালাব / টেস্ট করব:** root থেকে `.venv/bin/python -m pytest -q` → 160 pass, 10 skip, 1 dependency warning (42.46s)। `npm --prefix frontend run build` pass; `npm --prefix frontend run lint` exit 0, 5 existing warning। `.venv/bin/python -m uvicorn backend.api.main:app --host 127.0.0.1 --port 8000`; অন্য terminal-এ `npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort`।
+- **জাজ জিজ্ঞেস করলে:** A/F-এর Dashboard, original evidence dialog/explorer এবং Remediation browser-এ চলেছে, JavaScript error নেই। Cached validated F live result ও A fallback আলাদা দেখা যায়; review-তে নতুন model call বা recovery action হয়নি।
+- **এখনো বাকি / সমস্যা:** gateway latency/output validity পরিবর্তনশীল; পাঁচটি existing React state/effect/Fast Refresh lint warning আছে। `.env` ও credential Git-এর বাইরে রেখে explicit file list stage করে Mamun-এ normal push করা হবে; force push নয়।
+
+
+### 2026-12-05 07:39:44 (+06:00) — R11 partial: dry-run Git revert PR draft
+- **কী করেছি:** self-healing GitOps owner-এর কারণে rollback REFUSED ও incident ESCALATED হলে fixture থেকে PR draft তৈরি হয়। নতুন GET endpoint ও Remediation dialog-এ repository, file, configured `main` target branch, PR title/body, approval প্রয়োজন, evidence IDs ও unified diff আছে; `Dry run — not opened` লেখা স্পষ্ট। G-তে একই commit-এর maxConnections 20 → 200 ও http1MaxPendingRequests 10 → 1024 দুটিই ফেরানোর draft হয়েছে।
+- **কেন করেছি:** R11-এর শুধু draft অংশ দেখাতে; self-heal owner-কে পাশ কাটিয়ে cluster patch নয়। Adapter Git চালায় না, push বা GitHub call করে না। Core-এ pure `GitRemediation` interface, local dry-run adapter ও existing history transaction ব্যবহার করেছি; incident/approval state বদলায় না, শুধু `revert_pr_drafted` history event যোগ হয়। Target branch `main` ব্যবহারকারী নিশ্চিত করেছেন।
+- **কোন ফাইল:** `backend/core/ports/git_remediation.py`, `backend/core/ports/__init__.py` — pure GitRemediation contract/export।
+- **কোন ফাইল:** `backend/adapters/dry_run_git_remediation.py`, `backend/core/incidents.py` — fixture থেকে scoped diff/PR context ও eligibility/history।
+- **কোন ফাইল:** `backend/api/git_remediation.py`, `backend/api/main.py`, `config/agent.yaml` — additive GET route, wiring ও configurable target branch।
+- **কোন ফাইল:** `frontend/src/components/RevertPrDraft.jsx`, `RevertPrDraft.css`, `frontend/src/pages/RemediationPage.jsx` — G ownership escalation-এর জন্য নতুন button/dialog; অন্য UI অপরিবর্তিত, ছোট all-caps label নেই।
+- **কোন ফাইল:** `tests/test_git_revert_draft.py` — ৮টি no-network test: দুই field restore, history/state, A/F/H 404, missing incident, renamed data/scope ও target branch। `docs/scope.md`-এ শুধু R11 row বদলেছে।
+- **কীভাবে চালাব / টেস্ট করব:** `.venv/bin/python -m pytest -q` → 168 pass, 10 skip, 1 dependency warning (44.01s)। `npm --prefix frontend run build` pass; `npm --prefix frontend run lint` exit 0, আগের 5 warning। Backend command `.venv/bin/python -m uvicorn backend.api.main:app --host 127.0.0.1 --port 8000`; frontend `npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort`। G → Remediation → Draft Git revert PR।
+- **জাজ জিজ্ঞেস করলে:** temporary database/rules mode browser check-এ A/F-এ button নেই, G-তে draft/dialog/history ঠিক, incident অপরিবর্তিত, JavaScript error নেই; 1440×900 ও 1366×768-তে dialog fits, diff monospace। Test-এ subprocess ও socket connection বন্ধ রেখেও draft তৈরি হয়েছে।
+- **এখনো বাকি / সমস্যা:** fixture-এ পুরো repository file নেই; diff কেবল জানা field-এর YAML fragment, আসল file/context/later commits মিলিয়ে human review প্রয়োজন। Actual PR creation, CI, conflict handling বা sync workflow নেই। 08:40 deadline-এর আগেই checks পাস; শুধু এই task-এর file path দিয়ে একটি local commit করা হবে, push নয়।

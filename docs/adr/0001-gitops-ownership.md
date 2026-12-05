@@ -1,20 +1,8 @@
 # ADR 0001: Avoid fighting the GitOps controller
 
-## Current decision — 5 December 2026
-
-Accepted for controller refusal and human-reviewed Git-native recovery. Real isolated local commit → approval → simulated CI/sync → independent verification → human closure is measured, including browser checks. Sync changes matching simulated fields with a stable Saga key; it does not prove recovery. Deny windows hold execution.
-
-Exact field preconditions preserve siblings. Local compensation restores only matching current values once. GitHub preparation uses the current remote base; merged compensation creates a separate inverse draft PR requiring review/CI/sync. Unique phase reservations prevent stale acknowledgements. Explicit reconciliation inspects existing prepare output and rechecks CI/sync without duplicating creation. Active unacknowledged work remains held.
-
-`tests/test_git_saga.py` covers these behaviors, including lost prepare acknowledgement, uncertain CI, compensation and concurrency. GitHub/Argo CD code is tested locally/mocked but no real target PR/merge/controller write was performed. Configuration defaults to disabled; full local profile generates a separate ignored demo target.
-
-## Historical baseline decision
-
-The text below records the earlier documentation-only assessment. Its absent-feature statements are superseded by the current decision above.
-
 ## Status
 
-Accepted for refusal and escalation. Opening a Git revert PR is Proposed.
+Accepted for refusal, escalation and a dry-run revert PR draft. Opening a real Git revert PR and the R11 Saga remain proposed.
 
 ## Context
 
@@ -28,7 +16,9 @@ An out-of-band patch could briefly improve symptoms and then be overwritten. Rep
 
 The safety chain retains the controller evidence. The incident becomes `ESCALATED`, and the response recommends a Git revert PR. Approval does not bypass a refused action: both approval and execution of G's rollback return HTTP 409.
 
-The proposed next step is a field-aware Git revert PR, human review/CI, controller sync confirmation, and recovery verification. No PR is currently opened. The repository's Git-history adapter only reads commits touching `config/`; it is not a remediation adapter.
+The implemented `GitRemediation` port and `DryRunGitRemediation` adapter build a fixture-supported draft: repository, file, configured target branch `main`, unified diff restoring the attributed commit's fields (including its same-object/file sibling), title, evidence/incident references and required approval context. `GET /incidents/{id}/revert-pr-draft` is available only for ownership-refused rollback escalation; it records `revert_pr_drafted`. Remediation shows **Draft Git revert PR**, labelled **Dry run — not opened**. The adapter never runs Git, pushes, calls GitHub or patches the cluster. The manifest is a projection of fixture field deltas, not a complete checked-out file; a maintainer must review context and later changes.
+
+Real PR opening, CI, conflict reconciliation, controller sync confirmation, compensation and recovery verification remain proposed. The separate Git-history adapter still only reads commits touching `config/`.
 
 ## Alternatives considered
 
@@ -38,6 +28,8 @@ The proposed next step is a field-aware Git revert PR, human review/CI, controll
 
 ## Consequences
 
-The platform stops an unsafe rollback instead of claiming recovery. A human must handle desired state outside the current application. R11 remains incomplete until PR creation, compensation, conflict handling, sync-window handling, and sync verification exist.
+The platform stops an unsafe rollback instead of claiming recovery. A human can inspect the draft, but must perform and approve actual desired-state changes outside the current application. R11 remains incomplete until PR creation, compensation, conflict handling, sync-window handling, and sync verification exist.
 
 Evidence: [`backend/core/safety.py`](../../backend/core/safety.py), [`backend/core/incidents.py`](../../backend/core/incidents.py), and [`test_self_heal_refusal_cannot_be_approved`](../../tests/test_execution_verification.py). The documentation run observed G's escalation and both HTTP 409 responses in [raw API results](../evidence/2026-12-05/api-results.json).
+
+Draft implementation evidence: `backend/core/ports/git_remediation.py`, `backend/adapters/dry_run_git_remediation.py`, `frontend/src/components/RevertPrDraft.jsx`, and eight no-network cases in `tests/test_git_revert_draft.py`.

@@ -1,0 +1,31 @@
+{
+  "source_commit": "83264227128348ecabb9c15db99f46cf6ee97bac",
+  "timestamp": "2026-12-05T06:37:42.800031+06:00",
+  "os": "macOS-15.6-arm64-arm-64bit-Mach-O",
+  "python": "3.14.2",
+  "node": "v24.11.1",
+  "npm": "11.6.2",
+  "dependencies": {
+    "fastapi": "0.165.1",
+    "uvicorn": "0.55.0",
+    "pydantic": "2.14.4",
+    "anthropic": "2.17.0",
+    "pytest": "9.2.0",
+    "python-dotenv": "1.2.4",
+    "prometheus-client": "0.26.0",
+    "opentelemetry-sdk": "1.46.1"
+  },
+  "fixture_sha256": {
+    "problem/fixtures/corrected/scenario-A.compact.json": "6360e131aa3c28e6dbe564c0268c7a2acd0f1c099e0be56a6f0a3a836f0f0ea7",
+    "problem/fixtures/corrected/scenario-B.compact.json": "1cc7ad0310c6ef778fd2633f397ff54d724af955857a40bd8bc0079722bc0a43",
+    "problem/fixtures/corrected/scenario-C.compact.json": "4fc247a651ffa4f368f6a02de5982ebe6212511ced28e8ba62dea1716bbc5952",
+    "problem/fixtures/corrected/scenario-D.compact.json": "4645e354be17a8d4bebcbb7e39a972d10e1cc92a99f4455b95d83236fd88be22",
+    "problem/fixtures/corrected/scenario-E.compact.json": "ad9ea291cc4094f2739b45333c4a990289f8b25daa56ecc94cbdb6fe0d74f449",
+    "problem/fixtures/corrected/scenario-F.compact.json": "f9b6e65a1ab62984b778c681a376c19dffd7b114f3fdfeeac5acca166800833a",
+    "problem/fixtures/corrected/scenario-G.compact.json": "4c1e21b788f518841ca860066600978dc4bc73a06682df96c225be5618e1cac7",
+    "problem/fixtures/corrected/scenario-H.compact.json": "abaa1ef1321588bc139a16b01857abc3718a8eac23507a4f87937884b5602511",
+    "problem/fixtures/advanced/scenario-Q.json": "e29822456dd299254f08dc13af4141f58f20aba7f73b025cac7a3057b11a6fc4",
+    "problem/fixtures/agentic/llm-faults.json": "da2cbcea79228332e1e3d5792f7022b90ebdbf75306b08f3ef3d1b1bf5efd760"
+  },
+  "workload": "Offline functional tests; no provider credential or network required; cluster effects simulated."
+}

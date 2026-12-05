@@ -137,15 +137,13 @@ class SimulatedCluster:
             else incident["_indicator"]["error_rate"]
         )
         target = incident["_indicator"]["target_error_rate"]
-        symptom_resolved = observed is not None and observed <= target
+        symptom_resolved = observed <= target
         note = (
             "Simulated cluster: the attributed mechanism was removed and the indicator meets its target."
             if cause_removed and symptom_resolved
-            else (
-                "Simulated cluster: the cause was removed but the configured stable baseline still exceeds the SLO target."
-                if cause_removed
-                else "Simulated cluster: the applied action did not restore a valid value for the attributed mechanism; symptoms remain measured independently."
-            )
+            else "Simulated cluster: the cause was removed but the configured stable baseline still exceeds the SLO target."
+            if cause_removed
+            else "Simulated cluster: the applied action did not restore a valid value for the attributed mechanism; symptoms remain measured independently."
         )
         if action.get("imported") and not cause_removed:
             note = f"Prior simulated rollback restored {action['changes'][0]['after']!r}; the previous revision is not a valid recovery. {incident['prior_remediation'].get('note', '')}"

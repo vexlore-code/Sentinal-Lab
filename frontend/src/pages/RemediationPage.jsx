@@ -11,6 +11,9 @@ import LifecycleStepper from '../components/LifecycleStepper'
 import DecisionDialog from '../components/DecisionDialog'
 import VerificationCard from '../components/VerificationCard'
 import EscalationBanner from '../components/EscalationBanner'
+import { AnalysisIntent } from '../components/AnalysisPanel'
+import PostIncidentReview from '../components/PostIncidentReview'
+import RevertPrDraft from '../components/RevertPrDraft'
 import { slugToSentence } from '../lib/format'
 
 function executionKey(incidentId, actionId) {
@@ -106,6 +109,8 @@ function GuardEvidence({ action }) {
 export default function RemediationPage({
   incidentResource,
   historyResource,
+  analysisResource,
+  agentSettings,
   onIncidentChange,
   busy,
   setBusy,
@@ -228,6 +233,9 @@ export default function RemediationPage({
             </div>
           </section>
           <EscalationBanner incident={incident} />
+          <RevertPrDraft key={incident.incident_id} incident={incident} onDrafted={historyResource.reload} />
+          <AnalysisIntent resource={analysisResource} />
+          <PostIncidentReview incident={incident} />
           <LifecycleStepper
             status={incident.status}
             events={historyResource.data || []}
@@ -251,12 +259,16 @@ export default function RemediationPage({
                   keys[action.action_id] ||
                   storedKey(incident.incident_id, action.action_id)
                 const canExecute =
+                  !agentSettings?.kill_switch &&
+                  !['L0', 'L1'].includes(agentSettings?.autonomy_level) &&
+                  (agentSettings?.autonomy_level !== 'L2' || action.approved_by) &&
                   incident.allowed_actions.includes('execute') &&
                   action.decision === 'ALLOWED' &&
                   !action.executed
                 const canApprove =
-                  incident.allowed_actions.includes('approve') &&
-                  action.decision === 'HELD_FOR_APPROVAL'
+                  ['AWAITING_APPROVAL', 'PLANNING'].includes(incident.status) &&
+                  ((incident.allowed_actions.includes('approve') && action.decision === 'HELD_FOR_APPROVAL') ||
+                    (agentSettings?.autonomy_level === 'L2' && action.decision === 'ALLOWED' && !action.approved_by && !action.executed))
                 const canReject =
                   incident.allowed_actions.includes('reject') &&
                   action.decision === 'HELD_FOR_APPROVAL'
@@ -284,6 +296,8 @@ export default function RemediationPage({
                         <span>Target</span>
                         <code>{action.target}</code>
                       </p>
+                      {action.recommended && action.decision !== 'REFUSED' && <span className="recovery-badge success">Recommended</span>}
+                      {action.cause_note && <p className="ai-footnote">{action.cause_note}</p>}
                       <div className="action-classifications">
                         <span className="classification-chip">
                           {slugToSentence(action.idempotency_class)}
@@ -320,7 +334,7 @@ export default function RemediationPage({
                         </p>
                       )}
                       <div className="action-controls">
-                        {action.decision === 'HELD_FOR_APPROVAL' && (
+                        {(action.decision === 'HELD_FOR_APPROVAL' || (agentSettings?.autonomy_level === 'L2' && action.decision === 'ALLOWED' && !action.approved_by && !action.executed)) && (
                           <>
                             <button
                               className="button button-dark"

@@ -1,0 +1,290 @@
+{
+  "measured_at": "2026-12-05T07:08:40.868073+06:00",
+  "source": "0e40f3e plus uncommitted integration changes",
+  "connectivity": {
+    "requested_model": "claude-sonnet-5",
+    "base_url": "https://api.miraiapi.com",
+    "path": "/v1/messages",
+    "credential_configured": true,
+    "authentication": "Installed SDK standard Bearer authentication",
+    "request_format": "Anthropic Messages JSON; SDK version/content-type headers",
+    "result": "success",
+    "http_status": 200,
+    "response_model": "claude-sonnet-5",
+    "reply_ok": true,
+    "tokens_used": 2020
+  },
+  "initial_app_attempt": {
+    "gateway_probe": {
+      "requested_model": "claude-sonnet-5",
+      "base_url": "https://api.miraiapi.com",
+      "path": "/v1/messages",
+      "credential_configured": true,
+      "authentication": "Installed SDK standard Bearer authentication",
+      "request_format": "Anthropic Messages JSON; SDK version/content-type headers",
+      "result": "success",
+      "http_status": 200,
+      "response_model": "claude-sonnet-5",
+      "reply_ok": true,
+      "tokens_used": 2020
+    },
+    "settings": {
+      "adapter": "claude",
+      "model": "claude-sonnet-5",
+      "provider_configured": true,
+      "autonomy_level": "L3",
+      "kill_switch": false
+    },
+    "analysis_A": {
+      "status": "unavailable",
+      "status_label": "AI unavailable \u2014 rules fallback",
+      "adapter": "claude",
+      "model": "claude-sonnet-5",
+      "used_adapter": "rules",
+      "validation": {
+        "valid": false,
+        "reason": "Provider timed out within the configured deadline.",
+        "layer": "provider"
+      },
+      "tokens_used": 0,
+      "duration_ms": 20002.82,
+      "cached": false,
+      "requires_manual_review": true,
+      "incident_state_unchanged": true
+    },
+    "analysis_F": {
+      "status": "unavailable",
+      "status_label": "AI unavailable \u2014 rules fallback",
+      "adapter": "claude",
+      "model": "claude-sonnet-5",
+      "used_adapter": "rules",
+      "validation": {
+        "valid": false,
+        "reason": "Provider timed out within the configured deadline.",
+        "layer": "provider"
+      },
+      "tokens_used": 0,
+      "duration_ms": 20004.6,
+      "cached": false,
+      "requires_manual_review": true,
+      "incident_state_unchanged": true
+    },
+    "pir_A": {
+      "status": "unavailable",
+      "status_label": "AI unavailable \u2014 rules fallback",
+      "adapter": "claude",
+      "model": "claude-sonnet-5",
+      "used_adapter": "rules",
+      "validation": {
+        "valid": false,
+        "reason": "Provider unavailable; the observations are preserved and rules remain available.",
+        "layer": "provider"
+      },
+      "tokens_used": 0,
+      "duration_ms": 0.95,
+      "cached": false,
+      "requires_manual_review": true
+    }
+  },
+  "after_prompt_clarification": {
+    "gateway_probe": {
+      "requested_model": "claude-sonnet-5",
+      "base_url": "https://api.miraiapi.com",
+      "path": "/v1/messages",
+      "credential_configured": true,
+      "authentication": "Installed SDK standard Bearer authentication",
+      "request_format": "Anthropic Messages JSON; SDK version/content-type headers",
+      "result": "success",
+      "http_status": 200,
+      "response_model": "claude-sonnet-5",
+      "reply_ok": true,
+      "tokens_used": 2020
+    },
+    "settings": {
+      "adapter": "claude",
+      "model": "claude-sonnet-5",
+      "provider_configured": true,
+      "autonomy_level": "L3",
+      "kill_switch": false
+    },
+    "analysis_A": {
+      "status": "unavailable",
+      "status_label": "AI unavailable \u2014 rules fallback",
+      "adapter": "claude",
+      "model": "claude-sonnet-5",
+      "used_adapter": "rules",
+      "validation": {
+        "valid": false,
+        "reason": "Provider timed out within the configured deadline.",
+        "layer": "provider"
+      },
+      "tokens_used": 0,
+      "duration_ms": 20006.14,
+      "cached": false,
+      "requires_manual_review": true,
+      "incident_state_unchanged": true
+    },
+    "analysis_F": {
+      "status": "rejected",
+      "status_label": "AI output rejected \u2014 manual review",
+      "adapter": "claude",
+      "model": "claude-sonnet-5",
+      "used_adapter": "rules",
+      "validation": {
+        "valid": false,
+        "reason": "The provider output does not match the advisory JSON schema.",
+        "layer": "output"
+      },
+      "tokens_used": 3532,
+      "duration_ms": 13523.03,
+      "cached": false,
+      "requires_manual_review": true,
+      "incident_state_unchanged": true
+    },
+    "pir_A": {
+      "status": "rejected",
+      "status_label": "AI output rejected \u2014 manual review",
+      "adapter": "claude",
+      "model": "claude-sonnet-5",
+      "used_adapter": "rules",
+      "validation": {
+        "valid": false,
+        "reason": "The provider did not return valid JSON.",
+        "layer": "output"
+      },
+      "tokens_used": 12730,
+      "duration_ms": 5354.36,
+      "cached": false,
+      "requires_manual_review": true
+    }
+  },
+  "isolated_longer_diagnostic": {
+    "kind": "isolated provider diagnostic; application deadline unchanged at 20 seconds",
+    "requested_model": "claude-sonnet-5",
+    "duration_ms": 28374,
+    "tokens_used": 5593,
+    "response_received": true,
+    "validation": "rejected",
+    "reason": "The provider cited an evidence ID absent from the input bundle."
+  },
+  "isolated_fresh_bundles": [
+    {
+      "scenario": "F",
+      "task": "analysis",
+      "duration_ms": 18419,
+      "stop_reason": "end_turn",
+      "input_tokens": 2002,
+      "output_tokens": 2207,
+      "text_length": 2777,
+      "code_fence": false,
+      "validation": "valid"
+    },
+    {
+      "scenario": "A",
+      "task": "pir",
+      "duration_ms": 12379,
+      "stop_reason": "end_turn",
+      "input_tokens": 2002,
+      "output_tokens": 1137,
+      "text_length": 1255,
+      "code_fence": false,
+      "validation": "valid"
+    }
+  ],
+  "final_app_attempt": {
+    "analysis_F": {
+      "status": "ai",
+      "status_label": "AI advisory",
+      "adapter": "claude",
+      "model": "claude-sonnet-5",
+      "used_adapter": "claude",
+      "validation": {
+        "valid": true,
+        "reason": null,
+        "layer": null
+      },
+      "tokens_used": 4032,
+      "duration_ms": 18078.45,
+      "cached": false,
+      "requires_manual_review": true,
+      "incident_state_unchanged": true
+    },
+    "pir_F": {
+      "status": "ai",
+      "status_label": "AI advisory",
+      "adapter": "claude",
+      "model": "claude-sonnet-5",
+      "used_adapter": "claude",
+      "validation": {
+        "valid": true,
+        "reason": null,
+        "layer": null
+      },
+      "tokens_used": 3142,
+      "duration_ms": 12926.45,
+      "cached": false,
+      "requires_manual_review": false
+    }
+  },
+  "browser": [
+    {
+      "scenario": "A",
+      "modelVisible": true,
+      "status": "AI unavailable \u2014 rules fallback",
+      "evidenceLinks": 5,
+      "originalEvidenceOpened": true,
+      "remediationStatusVisible": true,
+      "remediationLoaded": true
+    },
+    {
+      "scenario": "F",
+      "modelVisible": true,
+      "status": "AI advisory",
+      "evidenceLinks": 3,
+      "originalEvidenceOpened": true,
+      "remediationStatusVisible": true,
+      "remediationLoaded": true
+    }
+  ],
+  "regression": {
+    "passed": 158,
+    "skipped": 10,
+    "warnings": 1,
+    "seconds": 42.08,
+    "build": "passed; 52 modules"
+  },
+  "pre_push_review": {
+    "measured_at": "2026-12-05T07:16:47.658660+06:00",
+    "pytest": {
+      "passed": 160,
+      "skipped": 10,
+      "warnings": 1,
+      "seconds": 42.46
+    },
+    "build": "passed; 52 modules",
+    "lint": {
+      "exit_code": 0,
+      "warnings": 5
+    },
+    "browser": {
+      "results": [
+        {
+          "scenario": "A",
+          "status": "AI unavailable \u2014 rules fallback",
+          "evidenceRows": 7,
+          "originalEvidenceOpened": true,
+          "remediationLoaded": true
+        },
+        {
+          "scenario": "F",
+          "status": "AI advisory",
+          "evidenceRows": 5,
+          "originalEvidenceOpened": true,
+          "remediationLoaded": true
+        }
+      ],
+      "pageErrors": []
+    },
+    "new_hosted_inference": false
+  }
+}

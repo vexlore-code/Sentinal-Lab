@@ -107,8 +107,12 @@ def _serialize_shed(shed) -> dict[str, Any] | None:
 
 
 def _change_source(revision) -> str:
-    repo = (getattr(revision, "repository", "") or "").lower()
-    path = (getattr(revision, "path", "") or "").lower()
+    value = lambda name: revision.get(name, "") if isinstance(revision, dict) else getattr(revision, name, "")
+    explicit = str(value("source") or "").lower()
+    if explicit:
+        return {"feature_flag": "feature-flag", "k8s_audit": "kubernetes-api"}.get(explicit, explicit)
+    repo = str(value("repository") or "").lower()
+    path = str(value("path") or "").lower()
     if "feature" in repo or "flag" in repo:
         return "feature-flag"
     if "audit" in repo or "kubernetes" in repo:
@@ -138,12 +142,10 @@ def _candidate_view(c) -> dict[str, Any]:
     }
 
 
-def serialize_attribution(
-    fixture: FixtureScenario, result: Attribution
-) -> dict[str, Any]:
+def serialize_attribution(fixture: FixtureScenario, result: Attribution) -> dict[str, Any]:
     top = result.candidates[0] if result.candidates else None
     cause = None
-    if top is not None and result.status == "ATTRIBUTED":
+    if top is not None:
         cause = _candidate_view(top)
     non_config = None
     if result.non_config_object or result.non_config_cause:
@@ -168,11 +170,7 @@ def serialize_attribution(
                 "kind": ref.kind,
                 "id": ref.id,
                 "detail": ref.detail,
-                "evidence_quality": (
-                    "measured"
-                    if ref.kind in ("observation", "metric")
-                    else "implemented"
-                ),
+                "evidence_quality": "measured" if ref.kind in ("observation", "metric") else "implemented",
             }
             for ref in result.evidence
         ],
@@ -183,7 +181,6 @@ def serialize_attribution(
         "missing_evidence": list(result.missing_evidence),
         "change_sources": change_sources,
         "ranked_candidates": ranked_candidates,
-        "operator_corrections": list(result.operator_corrections),
     }
 
 

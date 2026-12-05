@@ -44,7 +44,7 @@ class Attributed(IncidentState):
 
 
 class NeedsReview(IncidentState):
-    destinations = ("ATTRIBUTING", "ESCALATED")
+    destinations = ("ATTRIBUTING",)
 
     def transition(self, incident, destination):
         if destination == "PLANNING" and incident.get("_importing_prior_remediation"):
@@ -54,7 +54,7 @@ class NeedsReview(IncidentState):
 
 
 class Planning(IncidentState):
-    destinations = ("AWAITING_APPROVAL", "EXECUTING", "ESCALATED")
+    destinations = ("AWAITING_APPROVAL", "EXECUTING", "ESCALATED", "NEEDS_REVIEW")
 
 
 class AwaitingApproval(IncidentState):

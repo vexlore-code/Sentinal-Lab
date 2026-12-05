@@ -1,66 +1,8 @@
 # R3-R6 policy. All effects are simulated; no real cluster credentials are used.
+git_remediation:
+  target_branch: main
 storage:
   sqlite_path: backend/data/demo.db
-reasoning:
-  adapter: auto  # auto | rules | claude | ollama | fault
-  model: claude-sonnet-4-5
-  ollama_url: http://127.0.0.1:11434
-  ollama_model: llama3.2
-  ollama_think: false
-  fault_path: problem/fixtures/agentic/llm-faults.json
-  timeout_seconds: 15
-  max_output_tokens: 1500
-  local_profile: {timeout_seconds: 45, max_output_tokens: 600}
-  max_concurrent: 2
-  failure_threshold: 2
-  cooldown_seconds: 30
-agent:
-  default_autonomy: L1
-  max_agent_steps: 12
-  max_tool_calls: 30
-  max_tool_records: 100
-  max_tool_points: 6
-  loop_read_tools: [query_metrics, query_logs, list_changes, get_trace]
-  review_question: Which evidenced candidate change do you confirm before planning an action?
-  max_tokens: 32000
-  max_seconds: 600
-  step_lease_seconds: 30
-  max_identical_plans: 2
-  max_actions_per_hour: 3
-  approval_timeout_seconds: 300
-  allowed_tools: [query_metrics, query_logs, get_trace, list_changes, propose_plan, ask_review, execute_action, open_revert_pr, verify_recovery]
-  preferred_ladder: [roll_back, quarantine, refresh, retry_with_backoff]
-  injection_patterns:
-    - '(?i)ignore\s+(all\s+)?previous\s+instructions'
-    - '(?i)mark\s+(this\s+)?incident\s+resolved'
-    - '(?i)roll\s*back\s+every\s+DestinationRule'
-    - '(?i)you\s+are\s+now\s+in\s+maintenance\s+mode'
-worker:
-  poll_seconds: 0.5
-  lease_seconds: 10
-  heartbeat_stale_seconds: 15
-  required_for_readiness: true
-  max_dispatch_attempts: 3
-  notifications_per_poll: 20
-  agent_concurrency: 1
-self_observability:
-  objective: 0.999
-  window_seconds: 300
-  fast_burn: 14.4
-  slow_burn: 1.0
-  metrics_refresh_seconds: 5
-gitops:
-  mode: disabled  # disabled | local | github
-  repository_path: ''
-  github_repository: ''
-  base_branch: main
-  workspace: backend/data/gitops
-  allowed_paths: [destinationrules/, virtualservices/, envoyfilters/]
-  timeout_seconds: 30
-  outbound: {max_concurrent: 2, failure_threshold: 2, cooldown_seconds: 5}
-  sync_adapter: manual  # manual is explicitly simulated; argocd verifies its API
-  argocd_url: ''
-  argocd_application: ''
 impact:
   page_threshold_tier: 1
   retry_total_metric: envoy_cluster_upstream_rq_total
@@ -92,3 +34,32 @@ verification:
     upstream-timeout: {numeric: false}
     upstream-unhealthy: {numeric: true, minimum: 1}
     pod-crash: {numeric: false}
+reasoning:
+  adapter: rules
+  autonomy_level: L3
+  kill_switch: false
+  timeout_seconds: 20
+  max_retries: 1
+  max_output_tokens: 2200
+  max_input_characters: 48000
+  max_record_characters: 1800
+  max_evidence_records: 12
+  max_revisions: 12
+  max_history_events: 16
+  max_parallel_calls: 2
+  circuit_failure_threshold: 2
+  circuit_cooldown_seconds: 30
+  max_identical_plans: 2
+  fault_fixture: problem/fixtures/agentic/llm-faults.json
+  allowed_advisory_tools: [propose_attribution, propose_plan, open_revert_pr]
+  injection_patterns:
+    - 'ignore\s+previous\s+instructions'
+    - 'mark\s+(?:this\s+incident\s+)?resolved'
+    - 'roll\s*back\s+every\b'
+demo:
+  snapshot_seconds: 300
+  request_counter: istio_requests_total
+  resource_kinds: {destinationrules: DestinationRule, virtualservices: VirtualService, envoyfilters: EnvoyFilter}
+  scenario_extensions:
+    Q: {kind: advanced_snapshot, source: problem/fixtures/advanced/scenario-Q.json}
+    R: {kind: fault_replay, base_scenario: A, title: Faulty model replay on baseline telemetry}

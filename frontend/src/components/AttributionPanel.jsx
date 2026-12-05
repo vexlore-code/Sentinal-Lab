@@ -1,4 +1,11 @@
-import { humanizeDates, authorName, clock, parseDetail } from '../lib/format'
+import {
+  humanizeDates,
+  authorName,
+  clock,
+  parseDetail,
+} from '../lib/format'
+
+import { EvidenceId } from './EvidenceDialog'
 
 const KIND = {
   metric: 'Metric',
@@ -150,9 +157,7 @@ function EvidenceChain({ evidence }) {
             <span className="rounded bg-[var(--color-surface-2)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--color-muted)]">
               {KIND[ref.kind] || ref.kind}
             </span>
-            <span className="font-mono text-[13.5px] font-medium text-[var(--color-ink)]">
-              {ref.id}
-            </span>
+            <EvidenceId id={ref.id} className="font-mono text-[13.5px] font-medium text-[var(--color-ink)]" />
           </div>
           <Detail text={ref.detail} />
         </li>

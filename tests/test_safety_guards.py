@@ -15,8 +15,6 @@ from backend.core.safety import (
     IdempotencyGuard,
     BlastRadiusGuard,
     ApprovalGuard,
-    SyncWindowGuard,
-    AutonomyGuard,
 )
 from backend.core.recovery_config import RecoveryConfig
 
@@ -42,10 +40,8 @@ def test_guard_order_and_each_separate_guard():
         HumanRecencyGuard,
         EmergencyPatternGuard,
         SelfHealOwnershipGuard,
-        SyncWindowGuard,
         IdempotencyGuard,
         BlastRadiusGuard,
-        AutonomyGuard,
         ApprovalGuard,
     ]
     assert HumanRecencyGuard().check(context("A")) is None
@@ -140,17 +136,3 @@ def test_verification_attempt_default_is_one():
     assert (
         RecoveryConfig.from_mapping(raw).verification["max_verification_attempts"] == 1
     )
-
-
-def test_sync_window_suppresses_owner_conflict_but_holds_git_sync_and_autonomy_is_separate():
-    ctx = context("G")
-    ctx.context["sync_windows"] = [
-        {"controller": "argocd", "kind": "deny", "active_at_end": True}
-    ]
-    assert SelfHealOwnershipGuard().check(ctx) is None
-    ctx.action["execution_mode"] = "git"
-    assert SyncWindowGuard().check(ctx)["guard"] == "sync-window"
-    ctx.action["approved_by"] = "human"
-    assert SyncWindowGuard().check(ctx)["decision"] == "HELD_FOR_APPROVAL"
-    ctx.action["agent_autonomy"] = "L0"
-    assert AutonomyGuard().check(ctx)["decision"] == "REFUSED"

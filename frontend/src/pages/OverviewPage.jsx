@@ -8,9 +8,10 @@ import ExclusionsPanel from '../components/ExclusionsPanel'
 import CanaryCard from '../components/CanaryCard'
 import ShedRateCard from '../components/ShedRateCard'
 import Icon from '../components/Icon'
-import Dropdown from '../components/Dropdown'
 import ImpactPanel from '../components/ImpactPanel'
 import ResourceState from '../components/ResourceState'
+import AnalysisPanel from '../components/AnalysisPanel'
+import { EvidenceId } from '../components/EvidenceDialog'
 import { StatusBadge } from '../components/StatusBadge'
 import {
   count,
@@ -51,18 +52,17 @@ function BurnChart({ slo }) {
           <p>Your service's burn across evaluated alert windows.</p>
         </div>
         <label className="chart-picker">
-          <Dropdown
-            label="Burn chart window type"
+          <select
+            aria-label="Burn chart window type"
             value={windowType}
-            onChange={(value) => {
-              setWindowType(value)
+            onChange={(e) => {
+              setWindowType(e.target.value)
               setActive(null)
             }}
-            options={[
-              { value: 'short', label: 'Short windows' },
-              { value: 'long', label: 'Long windows' },
-            ]}
-          />
+          >
+            <option value="short">Short windows</option>
+            <option value="long">Long windows</option>
+          </select>
         </label>
       </div>
       <div className="burn-chart">
@@ -304,17 +304,16 @@ function AlertTable({ slo, setPage }) {
             <span>Sort</span>
           </button>
           <label className="filter-picker">
-            <Dropdown
-              icon="filter"
-              label="Filter alert windows"
+            <Icon name="filter" size={15} />
+            <select
+              aria-label="Filter alert windows"
               value={filter}
-              onChange={setFilter}
-              options={[
-                { value: 'all', label: 'All tiers' },
-                { value: 'firing', label: 'Firing' },
-                { value: 'pending', label: 'Not firing' },
-              ]}
-            />
+              onChange={(e) => setFilter(e.target.value)}
+            >
+              <option value="all">All tiers</option>
+              <option value="firing">Firing</option>
+              <option value="pending">Not firing</option>
+            </select>
           </label>
         </div>
       </div>
@@ -456,7 +455,7 @@ function QuickReview({ attribution, onOpenEvidence }) {
         </span>
         <p>
           {first
-            ? `${first.id} · ${preview}`
+            ? <><EvidenceId id={first.id} /> · {preview}</>
             : 'No matching evidence. Try another search.'}
         </p>
       </div>
@@ -478,6 +477,8 @@ export default function OverviewPage({
   attribution,
   sloResource,
   attributionResource,
+  analysisResource,
+  reviewControls,
   impactResource,
   incidentResource,
   historyResource,
@@ -526,6 +527,7 @@ export default function OverviewPage({
         </ResourceState>
       </div>
       <ImpactPanel resource={impactResource} />
+      <AnalysisPanel resource={analysisResource} onOpenEvidence={onOpenEvidence} controls={reviewControls} />
       <div className="overview-details">
         {(slo?.canary || slo?.shed) && (
           <details className="incident-details scenario-context">
