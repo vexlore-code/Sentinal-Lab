@@ -138,10 +138,12 @@ def _candidate_view(c) -> dict[str, Any]:
     }
 
 
-def serialize_attribution(fixture: FixtureScenario, result: Attribution) -> dict[str, Any]:
+def serialize_attribution(
+    fixture: FixtureScenario, result: Attribution
+) -> dict[str, Any]:
     top = result.candidates[0] if result.candidates else None
     cause = None
-    if top is not None:
+    if top is not None and result.status == "ATTRIBUTED":
         cause = _candidate_view(top)
     non_config = None
     if result.non_config_object or result.non_config_cause:
@@ -166,7 +168,11 @@ def serialize_attribution(fixture: FixtureScenario, result: Attribution) -> dict
                 "kind": ref.kind,
                 "id": ref.id,
                 "detail": ref.detail,
-                "evidence_quality": "measured" if ref.kind in ("observation", "metric") else "implemented",
+                "evidence_quality": (
+                    "measured"
+                    if ref.kind in ("observation", "metric")
+                    else "implemented"
+                ),
             }
             for ref in result.evidence
         ],
@@ -177,6 +183,7 @@ def serialize_attribution(fixture: FixtureScenario, result: Attribution) -> dict
         "missing_evidence": list(result.missing_evidence),
         "change_sources": change_sources,
         "ranked_candidates": ranked_candidates,
+        "operator_corrections": list(result.operator_corrections),
     }
 
 

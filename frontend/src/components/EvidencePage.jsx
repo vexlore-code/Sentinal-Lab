@@ -22,22 +22,23 @@ function Chip({ k, v }) {
   )
 }
 
-function EvidenceRow({ ref: ref_ }) {
-  const { lead, metric, pairs } = parseDetail(ref_.detail)
+function EvidenceRow({ evidence }) {
+  const { lead, metric, pairs } = parseDetail(evidence.detail)
   return (
     <tr>
       <td>
         <span
           className="rounded-full px-2 py-0.5 text-[11.5px] font-semibold"
           style={{
-            background: KIND_BACKGROUND[ref_.kind] || 'var(--color-surface-2)',
-            color: KIND_COLOR[ref_.kind],
+            background:
+              KIND_BACKGROUND[evidence.kind] || 'var(--color-surface-2)',
+            color: KIND_COLOR[evidence.kind],
           }}
         >
-          {KIND_LABEL[ref_.kind] || ref_.kind}
+          {KIND_LABEL[evidence.kind] || evidence.kind}
         </span>
       </td>
-      <td className="font-mono">{ref_.id}</td>
+      <td className="font-mono">{evidence.id}</td>
       <td>
         <div className="flex flex-wrap items-baseline gap-1.5">
           {metric && (
@@ -138,7 +139,7 @@ export default function EvidencePage({ attribution, filter, onFilterChange }) {
             </thead>
             <tbody>
               {filtered.map((e) => (
-                <EvidenceRow key={`${e.kind}-${e.id}`} ref={e} />
+                <EvidenceRow key={`${e.kind}-${e.id}`} evidence={e} />
               ))}
               {filtered.length === 0 && (
                 <tr>

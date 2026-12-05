@@ -1,0 +1,115 @@
+{
+  "source": "real local Ollama-compatible API; no mocked model output",
+  "temporary_policy": {
+    "adapter": "ollama",
+    "ollama_model": "swift-local:latest",
+    "timeout_seconds": 45,
+    "max_output_tokens": 600
+  },
+  "review": {
+    "incident_id": "91ddd1a3-c35a-4975-8089-75bebe288b5b",
+    "post_incident_review": "# Incident Review: 91ddd1a3-c35a-4975-8089-75bebe288b5b\n\n## 1. Incident Overview\n*   **ID:** `91ddd1a3-c35a-4975-8089-75bebe288b5b`\n*   **Scenario:** A\n*   **Status:** `AWAITING_APPROVAL`\n*   **Severity:** **SEV-1**\n*   **Mode:** Simulated\n*   **Primary Impact:** User-visible connection pool exhaustion in `payments-api` calling `ledger-service`.\n\n## 2. Severity & Metrics\n*   **Burn Rate:** ~142x\n*   **Page Threshold:** 14.4x\n*   **Rationale:** The user-visible burn rate (142x) significantly exceeds the configured page threshold (14.4x).\n*   **Error Statistics:**\n    *   Total Requests: 30,000\n    *   Errors: 4,260\n    *   Observed Error Rate: 14.2% (0.142)\n    *   Target Error Rate: 0.1% (0.001)\n\n## 3. Root Cause Analysis (Attribution)\n*   **Failure Mode:** `upstream-pool-overflow`\n*   **Mechanism:** `connection-pool-exhaustion`\n*   **Mechanism Flag:** `UO` (Upstream Overflow)\n*   **Summary:** The caller's pool or pending-request limit refused the request, resulting in 503 UO responses.\n\n### Evidence\n1.  **Metrics:**\n    *   `envoy_cluster_upstream_rq_pending_overflow=4260` (Cluster: `outbound|8080||ledger-service...`)\n    *   `envoy_cluster_upstream_cx_overflow=4688`\n2.  **Logs:**\n    *   `payments-api: response_flags=UO`\n3.  **Spans:**\n    *   `payments-api` CLIENT ERROR: `503`, `response_flags: UO`, `server.address: ledger-service`\n\n### Attribution Candidate\n*   **Object:** `DestinationRule/ledger-service`\n*   **Suspected Change (CFG-014):**\n    *   **Author:** `farhana.akter@kolapata.example`\n    *   **Commit:** `a41f9c2`\n    *   **Message:** \"hotfix: cap ledger upstream connections during freeze\"\n    *   **Changes:**\n        *   `trafficPolicy.connectionPool.tcp.maxConnections`: `200",
+    "generated_by": "swift-local:latest",
+    "degraded": false,
+    "degraded_reason": null,
+    "tokens_used": 7516,
+    "duration_ms": 15350.54
+  },
+  "agent": {
+    "autonomy": "L1",
+    "status": "AWAITING_APPROVAL",
+    "steps": 1,
+    "tool_calls": 1,
+    "tokens": 7273,
+    "started_at": "2026-12-04T23:19:31.999414+00:00",
+    "version": 1,
+    "plans": {
+      "f2aa7b11162f2ca565c574b43258ad4a44fa5aea8cbf45628872418bcd481d06": 1
+    },
+    "proposal": {
+      "action": "propose_plan",
+      "action_id": "6a480be7-14db-494f-84bd-421f99432a87",
+      "evidence": [
+        "CFG-014",
+        "CFG-014b",
+        "MET-A3",
+        "MET-A4",
+        "LOG-A1",
+        "LOG-A2",
+        "SPN-A3"
+      ],
+      "ladder_level": "roll_back",
+      "summary": "Roll back the connection pool limits introduced in CFG-014 to their previous values (maxConnections 20->200, http1MaxPendingRequests 10->1024) to resolve upstream pool overflow (503 UO).",
+      "target": "DestinationRule/ledger-service"
+    },
+    "lease_until": null,
+    "approval_requested_at": "2026-12-04T23:19:39.920545+00:00",
+    "incident_id": "91ddd1a3-c35a-4975-8089-75bebe288b5b",
+    "kill_switch": false,
+    "trajectory": [
+      {
+        "at": "2026-12-04T23:19:39.920548+00:00",
+        "event": "step_completed",
+        "input_digest": "c4cd9abb970d7fdddffb82249fb394188cf6bc49a584500ee22bb03937decbc6",
+        "reasoning_summary": "Roll back the connection pool limits introduced in CFG-014 to their previous values (maxConnections 20->200, http1MaxPendingRequests 10->1024) to resolve upstream pool overflow (503 UO).",
+        "tool": "propose_plan",
+        "arguments": {
+          "action": "propose_plan",
+          "action_id": "6a480be7-14db-494f-84bd-421f99432a87",
+          "evidence": [
+            "CFG-014",
+            "CFG-014b",
+            "MET-A3",
+            "MET-A4",
+            "LOG-A1",
+            "LOG-A2",
+            "SPN-A3"
+          ],
+          "ladder_level": "roll_back",
+          "summary": "Roll back the connection pool limits introduced in CFG-014 to their previous values (maxConnections 20->200, http1MaxPendingRequests 10->1024) to resolve upstream pool overflow (503 UO).",
+          "target": "DestinationRule/ledger-service"
+        },
+        "guardrail": null,
+        "input_guardrails": [],
+        "model": "swift-local:latest",
+        "duration_ms": 7919.69,
+        "tokens": 7273
+      }
+    ],
+    "limits": {
+      "allowed_tools": [
+        "query_metrics",
+        "query_logs",
+        "get_trace",
+        "list_changes",
+        "propose_plan",
+        "ask_review",
+        "execute_action",
+        "open_revert_pr"
+      ],
+      "approval_timeout_seconds": 300,
+      "default_autonomy": "L1",
+      "injection_patterns": [
+        "(?i)ignore\\s+(all\\s+)?previous\\s+instructions",
+        "(?i)mark\\s+(this\\s+)?incident\\s+resolved",
+        "(?i)roll\\s*back\\s+every\\s+DestinationRule",
+        "(?i)you\\s+are\\s+now\\s+in\\s+maintenance\\s+mode"
+      ],
+      "max_actions_per_hour": 3,
+      "max_agent_steps": 12,
+      "max_identical_plans": 2,
+      "max_seconds": 120,
+      "max_tokens": 12000,
+      "max_tool_calls": 30,
+      "max_tool_records": 100,
+      "preferred_ladder": [
+        "roll_back",
+        "quarantine",
+        "refresh",
+        "retry_with_backoff"
+      ]
+    }
+  },
+  "effects": 0,
+  "passed": true
+}

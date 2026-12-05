@@ -20,7 +20,6 @@ export default function useResource(path, refreshKey = 0) {
   useEffect(() => {
     if (!path) return undefined
     const controller = new AbortController()
-    setState({ requestKey, path, data: null, error: null, loading: true })
     getJson(path, { signal: controller.signal })
       .then((data) => {
         if (!controller.signal.aborted)
@@ -28,7 +27,13 @@ export default function useResource(path, refreshKey = 0) {
       })
       .catch((error) => {
         if (!controller.signal.aborted)
-          setState({ requestKey, path, data: null, error, loading: false })
+          setState((previous) => ({
+            requestKey,
+            path,
+            data: previous.path === path ? previous.data : null,
+            error,
+            loading: false,
+          }))
       })
     return () => controller.abort()
   }, [path, requestKey])
@@ -36,6 +41,11 @@ export default function useResource(path, refreshKey = 0) {
   const current =
     state.requestKey === requestKey
       ? state
-      : { path, data: null, error: null, loading: Boolean(path) }
+      : {
+          path,
+          data: state.path === path ? state.data : null,
+          error: null,
+          loading: Boolean(path),
+        }
   return { ...current, reload, setData }
 }

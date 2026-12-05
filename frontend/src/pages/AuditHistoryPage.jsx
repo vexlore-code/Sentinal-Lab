@@ -10,7 +10,7 @@ const timeFormatter = new Intl.DateTimeFormat('en-GB', {
   second: '2-digit',
   hour12: false,
 })
-export function historyTime(value) {
+function historyTime(value) {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? '—' : timeFormatter.format(date)
 }

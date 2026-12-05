@@ -1,12 +1,4 @@
-import {
-  humanizeDates,
-  authorName,
-  clock,
-  dateTime,
-  slugToSentence,
-  fieldShort,
-  parseDetail,
-} from '../lib/format'
+import { humanizeDates, authorName, clock, parseDetail } from '../lib/format'
 
 const KIND = {
   metric: 'Metric',

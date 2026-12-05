@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "isolated": true,
+  "page_errors": [],
+  "checks": [
+    "G field-level prepare, human approval, CI, sync and independent verification",
+    "Human closure after verified recovery",
+    "Historical missing data stays unknown; latency breaches before availability failures",
+    "M historical restore imported without a new write, symptoms persist, escalation and held shedding",
+    "Platform queue/worker/self-SLO view rendered",
+    "Failed refresh preserves observations and disables stale recovery controls until retry succeeds"
+  ]
+}

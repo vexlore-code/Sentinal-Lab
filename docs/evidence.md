@@ -1,5 +1,7 @@
 # Rules of evidence
 
+> Historical baseline snapshot. The current implementation adds advanced telemetry, models, agent controls and worker dispatch. See [current scope](scope.md), [implementation guide](implementation.md) and [current completion evidence](evidence/2026-12-05-completion/README.md). The baseline measurements and diagrams below are retained for provenance.
+
 This is the Section 14D evidence record for the documentation task. Results below were obtained from the current application, not copied from historical progress entries. A passing baseline check is not evidence of a real-cluster recovery, a working model call, or completion of Part II.
 
 ## Labels

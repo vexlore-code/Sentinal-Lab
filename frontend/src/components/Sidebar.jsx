@@ -1,15 +1,7 @@
 import Icon from './Icon'
 
-const NAV = [
-  { id: 'overview', label: 'Dashboard', icon: 'grid' },
-  { id: 'incidents', label: 'Incidents', icon: 'alert' },
-  { id: 'service-map', label: 'Service map', icon: 'network' },
-  { id: 'slo', label: 'SLO & error budgets', icon: 'gauge' },
-  { id: 'evidence', label: 'Evidence explorer', icon: 'search' },
-  { id: 'remediation', label: 'Remediation', icon: 'tool' },
-  { id: 'agent', label: 'Agent activity', icon: 'cpu', disabled: true },
-  { id: 'audit', label: 'Audit history', icon: 'history' },
-]
+import { PAGES as NAV } from '../lib/navigation'
+
 
 export default function Sidebar({
   activePage,

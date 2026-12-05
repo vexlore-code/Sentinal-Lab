@@ -1,0 +1,58 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 384
+  batch:
+    timeout: 1s
+  resource:
+    attributes:
+    - key: deployment.environment.name
+      value: sentinal-local
+      action: upsert
+  transform:
+    trace_statements:
+    - context: span
+      statements:
+      - set(attributes["http.response.status_code"], attributes["http.status_code"])
+        where attributes["http.response.status_code"] == nil and attributes["http.status_code"]
+        != nil
+  tail_sampling:
+    decision_wait: 2s
+    policies:
+    - name: keep-errors
+      type: status_code
+      status_code:
+        status_codes:
+        - ERROR
+    - name: remaining-traces
+      type: probabilistic
+      probabilistic:
+        sampling_percentage: 0
+exporters:
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+service:
+  extensions:
+  - health_check
+  pipelines:
+    traces:
+      receivers:
+      - otlp
+      processors:
+      - memory_limiter
+      - resource
+      - transform
+      - tail_sampling
+      - batch
+      exporters:
+      - otlp/tempo

@@ -1,6 +1,7 @@
 """Driving incident commands, independent of FastAPI and SQLite."""
 
 from copy import deepcopy
+from dataclasses import asdict
 from backend.core.lifecycle import IncidentError, transition
 from backend.core.planning import build_incident, public_incident
 
@@ -44,6 +45,7 @@ class IncidentService:
         with self.store.transaction() as tx:
             incident = tx.find_scenario(fixture.scenario)
             if incident:
+                self.register_evidence(tx, incident, fixture)
                 if self.remediation:
                     self.remediation.seed(tx, incident)
                 self.import_prior_remediation(tx, incident)
@@ -56,6 +58,7 @@ class IncidentService:
         desired = incident["status"]
         incident["status"] = "DETECTED"
         tx.save(incident)
+        self.register_evidence(tx, incident, fixture)
         self.event(
             tx,
             incident,
@@ -136,6 +139,19 @@ class IncidentService:
         tx.save(incident)
         return public_incident(incident)
 
+    def register_evidence(self, tx, incident, fixture):
+        groups = [
+            ("metric", [asdict(metric) for metric in fixture.metrics]),
+            ("log", fixture.log_lines),
+            ("span", fixture.trace_spans),
+            ("change", fixture.config_revisions),
+            ("metric", fixture.extra.get("metric_records", [])),
+        ]
+        for kind, records in groups:
+            for record in records:
+                if record.get("id"):
+                    tx.save_evidence(incident["incident_id"], kind, dict(record))
+
     def evidence_bundle(self, incident):
         return {
             "attribution": incident["_attribution"],
@@ -161,6 +177,236 @@ class IncidentService:
         with self.store.transaction() as tx:
             self._get(tx, incident_id)
             return tx.events(incident_id)
+
+    def review_context(self, incident_id):
+        with self.store.transaction() as tx:
+            incident = self._get(tx, incident_id)
+            return {
+                "incident": public_incident(incident),
+                "history": tx.events(incident_id),
+                "attribution": deepcopy(incident["_attribution"]),
+                "indicator": deepcopy(incident["_indicator"]),
+                "impact": deepcopy(incident["_impact"]),
+            }
+
+    def mark_advanced(self, incident_id, metadata):
+        def operation(tx, incident):
+            if not incident.get("_advanced"):
+                incident["_advanced"] = metadata
+                incident["analysis_kind"] = "advanced"
+                if metadata.get("metastable"):
+                    from uuid import uuid4
+
+                    template = next(
+                        a
+                        for a in incident["plan"]["actions"]
+                        if a["ladder_level"] == "circuit_break"
+                    )
+                    held = deepcopy(template)
+                    held.update(
+                        action_id=str(uuid4()),
+                        ladder_level="load_shed",
+                        description=metadata["shedding_description"],
+                        target=metadata.get("shedding_target"),
+                        changes=[],
+                        executed=False,
+                        approved_by=None,
+                        requires_approval=True,
+                    )
+                    held["blast_radius_detail"] = {
+                        "scope": "route",
+                        "service_count": 1,
+                        "replicas": 0,
+                        "targets": [held["target"]],
+                    }
+                    held["blast_radius"] = "one observed route: " + str(held["target"])
+                    self._assess(incident, held)
+                    incident["plan"]["actions"].append(held)
+                self.event(
+                    tx,
+                    incident,
+                    "advanced_observations_linked",
+                    "Advanced counter-based verification is required",
+                    after=metadata,
+                )
+            elif any(
+                incident["_advanced"].get(key) != metadata.get(key)
+                for key in ("source", "read_only")
+            ):
+                incident["_advanced"].update(
+                    {key: metadata.get(key) for key in ("source", "read_only")}
+                )
+                self.event(
+                    tx,
+                    incident,
+                    "telemetry_source_changed",
+                    "Current advanced source/read-only state changed",
+                    after=incident["_advanced"],
+                )
+            return public_incident(incident)
+
+        return self.command(incident_id, operation)
+
+    def resume(self, incident_id, actor, role, note):
+        def operation(tx, incident):
+            self._human(actor, role)
+            transition(incident, "PLANNING")
+            self.event(
+                tx,
+                incident,
+                "human_resumed",
+                note,
+                actor=actor,
+                role=role,
+                after={"status": "PLANNING"},
+            )
+            return public_incident(incident)
+
+        return self.command(incident_id, operation, actor, role)
+
+    def corrections(self):
+        with self.store.transaction() as tx:
+            return tx.corrections()
+
+    def correct_attribution(
+        self, incident_id, change_id, confirm_abstention, actor, role, note
+    ):
+        from uuid import uuid4
+
+        def operation(tx, incident):
+            self._human(actor, role)
+            if incident["status"] not in (
+                "PLANNING",
+                "AWAITING_APPROVAL",
+                "NEEDS_REVIEW",
+            ):
+                raise IncidentError(
+                    "CORRECTION_REFUSED", "Review attribution before executing a plan"
+                )
+            attribution = incident["_attribution"]
+            candidates = attribution["candidates"]
+            chosen = next((c for c in candidates if c["change_id"] == change_id), None)
+            if confirm_abstention:
+                if attribution["status"] != "NEEDS_REVIEW" or change_id is not None:
+                    raise IncidentError(
+                        "CORRECTION_REFUSED",
+                        "Only an existing abstention can be confirmed without a candidate",
+                    )
+            elif chosen is None:
+                raise IncidentError(
+                    "NOT_FOUND", "Choose an existing candidate change", 404
+                )
+            original = candidates[0] if candidates else None
+            correction = {
+                "kind": "attribution",
+                "actor": actor,
+                "role": role,
+                "note": note,
+                "at": self.clock.now(),
+                "mechanism": attribution["mechanism"],
+                "originally_attributed": attribution["status"] == "ATTRIBUTED",
+                "original_correct": bool(
+                    chosen and original and original["change_id"] == chosen["change_id"]
+                ),
+                "confirmed_abstention": confirm_abstention,
+                "evidence_valid": bool(attribution["evidence"])
+                and all(
+                    ref["id"] in tx.evidence_ids(incident_id)
+                    for ref in attribution["evidence"]
+                ),
+            }
+            if chosen:
+                correction.update(
+                    {
+                        key: chosen[key]
+                        for key in ("object_kind", "object_name", "field")
+                    }
+                )
+                attribution["candidates"] = [chosen] + [
+                    c for c in candidates if c["change_id"] != change_id
+                ]
+            tx.correction(str(uuid4()), correction)
+            self.event(
+                tx,
+                incident,
+                "attribution_reviewed",
+                note,
+                actor=actor,
+                role=role,
+                after=correction,
+            )
+            return public_incident(incident)
+
+        return self.command(incident_id, operation, actor, role)
+
+    def edit_action(self, incident_id, action_id, after_values, actor, role, note):
+        import math
+        from uuid import uuid4
+
+        def operation(tx, incident):
+            self._human(actor, role)
+            action = self._action(incident, action_id)
+            if (
+                incident["status"] not in ("PLANNING", "AWAITING_APPROVAL")
+                or action["executed"]
+                or action["decision"] == "REFUSED"
+            ):
+                raise IncidentError(
+                    "EDIT_REFUSED", "Only an unexecuted pending plan can be edited"
+                )
+            fields = {c["field"] for c in action["changes"]}
+            if not after_values or set(after_values) - fields:
+                raise IncidentError(
+                    "EDIT_REFUSED",
+                    "Edits must retain the evidenced target and existing fields",
+                )
+            validity = self.policy.verification["mechanisms"].get(
+                incident["_attribution"]["mechanism"], {}
+            )
+            if validity.get("numeric"):
+                try:
+                    valid = all(
+                        math.isfinite(float(v)) and float(v) >= validity["minimum"]
+                        for v in after_values.values()
+                    )
+                except (ValueError, TypeError):
+                    valid = False
+                if not valid:
+                    raise IncidentError(
+                        "EDIT_REFUSED", "Edited values violate mechanism validity"
+                    )
+            before = deepcopy(action["changes"])
+            for change in action["changes"]:
+                if change["field"] in after_values:
+                    change["after"] = str(after_values[change["field"]])
+            action.update(approved_by=None, requires_approval=True)
+            action.pop("approval", None)
+            self._assess(incident, action)
+            correction = {
+                "kind": "plan",
+                "actor": actor,
+                "role": role,
+                "note": note,
+                "at": self.clock.now(),
+                "action_id": action_id,
+                "before": before,
+                "after": deepcopy(action["changes"]),
+            }
+            tx.correction(str(uuid4()), correction)
+            self.event(
+                tx,
+                incident,
+                "plan_edited",
+                note,
+                before={"changes": before},
+                after={"changes": action["changes"]},
+                actor=actor,
+                role=role,
+                record_id=action_id,
+            )
+            return public_incident(incident)
+
+        return self.command(incident_id, operation, actor, role, action_id)
 
     def command(
         self, incident_id, operation, actor="system", role="platform", record_id=None
@@ -340,7 +586,7 @@ class IncidentService:
 
         return self.command(incident_id, operation, actor, role, action_id)
 
-    def execute(self, incident_id, action_id, key):
+    def execute(self, incident_id, action_id, key, agent=False):
         from backend.core.commands import RecoveryCommand
 
         def operation(tx, incident):
@@ -364,6 +610,12 @@ class IncidentService:
                     after={"idempotency_key": key, "simulation": "simulated"},
                 )
                 return {"result": "replayed", "incident": public_incident(incident)}
+            if agent:
+                from backend.core.agent import authorize_agent_write
+
+                authorize_agent_write(
+                    tx, incident, action, self.policy.agent, self.clock.now(), key
+                )
             self._assess(incident, action)
             command = RecoveryCommand(action)
             command.precondition()
@@ -438,8 +690,192 @@ class IncidentService:
 
         return self.command(incident_id, operation, record_id=action_id)
 
-    def verify(self, incident_id):
+    def enqueue(self, incident_id, action_id, key, agent=False, dry_run=False):
+        from uuid import uuid4
+        from backend.core.commands import RecoveryCommand
+
         def operation(tx, incident):
+            existing = tx.outbox(key)
+            if existing:
+                if (
+                    existing["incident_id"] != incident_id
+                    or existing["action_id"] != action_id
+                ):
+                    raise IncidentError(
+                        "IDEMPOTENCY_CONFLICT", "Key belongs to another command"
+                    )
+                return existing
+            action = self._action(incident, action_id)
+            if agent:
+                from backend.core.agent import authorize_agent_write
+
+                authorize_agent_write(
+                    tx, incident, action, self.policy.agent, self.clock.now(), key
+                )
+            self._assess(incident, action)
+            RecoveryCommand(action).precondition()
+            if incident["status"] not in ("PLANNING", "AWAITING_APPROVAL", "EXECUTING"):
+                raise IncidentError(
+                    "INVALID_TRANSITION", "This incident cannot queue an action"
+                )
+            if dry_run:
+                return {
+                    "dry_run": True,
+                    "action": deepcopy(action),
+                    "simulation": "simulated",
+                }
+            job_id = str(uuid4())
+            tx.enqueue(
+                job_id, incident_id, action_id, key, {"agent": agent}, self.clock.now()
+            )
+            self.event(
+                tx,
+                incident,
+                "action_queued",
+                "Command stored transactionally for the separate worker.",
+                record_id=action_id,
+                after={"job_id": job_id, "idempotency_key": key},
+            )
+            return tx.outbox(key)
+
+        return self.command(incident_id, operation, record_id=action_id)
+
+    def accept_git_sync(
+        self, incident_id, action_id, saga_id, changes, proof, approval
+    ):
+        from backend.core.commands import RecoveryCommand
+
+        key = "git-sync:" + saga_id
+
+        def operation(tx, incident):
+            original = self._action(incident, action_id)
+            if tx.execution(key):
+                return public_incident(incident)
+            if (
+                not proof.get("synced")
+                or not approval
+                or incident["_attribution"]["status"] != "ATTRIBUTED"
+            ):
+                raise IncidentError(
+                    "GIT_SYNC_REFUSED",
+                    "Confirmed controller sync and human-reviewed attribution/approval are required",
+                )
+            action = deepcopy(original)
+            available = {
+                (change["target"], change["field"], change["before"], change["after"])
+                for change in action["changes"]
+            }
+            if not changes or any(
+                (change["target"], change["field"], change["before"], change["after"])
+                not in available
+                for change in changes
+            ):
+                raise IncidentError(
+                    "GIT_SYNC_REFUSED",
+                    "The plan changed after Git preparation; review exact fields again",
+                )
+            action.update(
+                changes=changes,
+                execution_mode="git",
+                approved_by=approval["actor"],
+                approval=approval,
+            )
+            self._assess(incident, action)
+            RecoveryCommand(action).precondition()
+            if incident["status"] == "ESCALATED":
+                transition(incident, "PLANNING")
+            if incident["status"] not in ("PLANNING", "AWAITING_APPROVAL", "EXECUTING"):
+                raise IncidentError(
+                    "INVALID_TRANSITION",
+                    "Review current recovery before accepting another sync",
+                )
+            if incident["status"] != "EXECUTING":
+                transition(incident, "EXECUTING")
+            self.remediation.seed(tx, incident)
+            # This records the configured simulator's observed synced field state.
+            # A live GitOps proof never masquerades as a direct Kubernetes write.
+            effect = self.remediation.apply(tx, incident, action)
+            action.update(executed=True, execution=effect)
+            original.update(action)
+            incident["_last_action_id"] = action_id
+            incident["verification"] = None
+            transition(incident, "VERIFYING")
+            tx.record_execution(key, incident_id, action_id, effect)
+            self.event(
+                tx,
+                incident,
+                "git_sync_observed",
+                "Controller sync confirmed; independently verify symptom recovery",
+                actor=approval["actor"],
+                role=approval["role"],
+                record_id=action_id,
+                after={
+                    "saga_id": saga_id,
+                    "proof": proof,
+                    "simulation": "simulated cluster projection",
+                },
+            )
+            return public_incident(incident)
+
+        return self.command(incident_id, operation, record_id=action_id)
+
+    def compensate_git_sync(self, incident_id, saga_id, actor, role, note):
+        def operation(tx, incident):
+            self._human(actor, role)
+            existing = tx.execution("git-sync:" + saga_id)
+            if not existing:
+                return public_incident(incident)
+            if tx.setting("git-compensated:" + saga_id):
+                return public_incident(incident)
+            effect = existing["result"]
+            self.remediation.undo(tx, incident, effect)
+            tx.set_setting("git-compensated:" + saga_id, True)
+            if incident["status"] == "VERIFYING":
+                transition(incident, "ESCALATED")
+            self.event(
+                tx,
+                incident,
+                "git_sync_compensated",
+                note,
+                actor=actor,
+                role=role,
+                after={"saga_id": saga_id, "simulation": "simulated projection undo"},
+            )
+            return public_incident(incident)
+
+        return self.command(incident_id, operation, actor, role)
+
+    def escalate(self, incident_id, reason):
+        def operation(tx, incident):
+            if incident["status"] not in ("RESOLVED", "ESCALATED"):
+                previous = incident["status"]
+                transition(incident, "ESCALATED")
+                incident["evidence_bundle"] = self.evidence_bundle(incident)
+                self.event(
+                    tx,
+                    incident,
+                    "incident_escalated",
+                    reason,
+                    before={"status": previous},
+                    after={"status": "ESCALATED"},
+                )
+            return public_incident(incident)
+
+        return self.command(incident_id, operation)
+
+    def verify(self, incident_id, agent=False):
+        def operation(tx, incident):
+            if agent:
+                control = tx.get_agent(incident_id)
+                if (
+                    tx.setting("kill_switch", False)
+                    or not control
+                    or control["autonomy"] in ("L0", "L1")
+                    or control["status"] in ("STOPPED", "ESCALATED")
+                ):
+                    raise IncidentError(
+                        "AGENT_STOPPED", "Human control prevents agent verification"
+                    )
             if (
                 incident["status"] != "VERIFYING"
                 or not incident.get("_last_action_id")

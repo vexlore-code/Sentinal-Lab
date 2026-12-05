@@ -10,12 +10,15 @@ import ServiceMapPage from './pages/ServiceMapPage'
 import EvidencePageRoute from './pages/EvidencePageRoute'
 import RemediationPage from './pages/RemediationPage'
 import AuditHistoryPage from './pages/AuditHistoryPage'
+import AgentPage from './pages/AgentPage'
+import AdvancedPage from './pages/AdvancedPage'
+import PlatformPage from './pages/PlatformPage'
 import ResourceState from './components/ResourceState'
 import { Modal } from './components/DecisionDialog'
 import Icon from './components/Icon'
 
 export default function App() {
-  const [selected, setSelected] = useState(
+  const [requestedScenario, setSelected] = useState(
     () =>
       new URLSearchParams(window.location.search)
         .get('scenario')
@@ -37,6 +40,7 @@ export default function App() {
   const [resetError, setResetError] = useState('')
   const scenarios = useResource('/scenarios', reloadKey)
   const health = useResource('/health', reloadKey)
+  const selected = requestedScenario || scenarios.data?.scenarios[0]?.id || ''
   const base = selected ? `/scenarios/${encodeURIComponent(selected)}` : null
   const slo = useResource(base && `${base}/slo`, reloadKey)
   const attribution = useResource(base && `${base}/attribution`, reloadKey)
@@ -54,10 +58,6 @@ export default function App() {
     document.getElementById('main-content')?.scrollTo(0, 0)
   }, [page, selected, reloadKey])
 
-  useEffect(() => {
-    if (!selected && scenarios.data?.scenarios.length)
-      setSelected(scenarios.data.scenarios[0].id)
-  }, [scenarios.data, selected])
   useEffect(() => {
     if (!selected) return
     const url = new URL(window.location.href)
@@ -103,9 +103,24 @@ export default function App() {
     evidence: 'Evidence explorer',
     remediation: 'Remediation',
     audit: 'Audit history',
+    agent: 'Agent activity',
+    advanced: 'Advanced telemetry',
+    platform: 'Platform health',
   }
   function renderPage() {
     switch (page) {
+      case 'platform':
+        return <PlatformPage />
+      case 'advanced':
+        return <AdvancedPage />
+      case 'agent':
+        return (
+          <AgentPage
+            key={`${selected}-${reloadKey}`}
+            incidentResource={incident}
+            onIncidentChange={onIncidentChange}
+          />
+        )
       case 'overview':
         return (
           <OverviewPage
@@ -163,7 +178,7 @@ export default function App() {
           <ResourceState title="Service map" resource={attribution}>
             {attribution.data && (
               <ResourceState title="Service indicators" resource={slo}>
-                {slo.data && (
+                {slo.data && !['advanced','platform'].includes(page) && (
                   <ServiceMapPage
                     slo={slo.data}
                     attribution={attribution.data}
@@ -217,7 +232,7 @@ export default function App() {
           toggleTheme={() =>
             setTheme((value) => (value === 'dark' ? 'light' : 'dark'))
           }
-          health={health.data ? 'ok' : health.error ? 'down' : null}
+          health={health.error ? 'down' : health.data ? 'ok' : null}
           onReset={() => {
             setResetError('')
             setResetOpen(true)
@@ -226,10 +241,11 @@ export default function App() {
         />
         <div className="app-main">
           <TopBar
+            context={page === 'advanced' ? {headline:'Advanced telemetry and recovery',detail:'Select an advanced scenario and observation window below.'} : page === 'platform' ? {headline:'Platform health',detail:'API, worker, queue and self-SLO observations.'} : undefined}
             scenarios={scenarios.data?.scenarios || []}
             selected={selected}
             setSelected={setSelected}
-            health={health.data ? 'ok' : health.error ? 'down' : null}
+            health={health.error ? 'down' : health.data ? 'ok' : null}
             slo={slo.data}
             error={slo.error}
             setPage={setPage}
@@ -242,7 +258,7 @@ export default function App() {
           >
             <div className="page-heading">
               <h2>{pageTitles[page] || page}</h2>
-              {slo.data && (
+              {slo.data && !['advanced','platform'].includes(page) && (
                 <span className="window-caption">
                   Scenario {slo.data.scenario} ·{' '}
                   {slo.data.window.start.slice(0, 10)} ·{' '}

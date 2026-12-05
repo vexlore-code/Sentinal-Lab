@@ -1,5 +1,17 @@
 # ADR 0005: Use rules for measurement and add LLM reasoning behind a port
 
+## Current decision — 5 December 2026
+
+Accepted. Rules own measurements, reporter/mechanism/field/discriminator ranking, evidence and safety. `RulesReasoning`, `ClaudeReasoning`, `OllamaReasoning` and `FaultReasoning` implement the port, with configured circuit/concurrency/time/output bounds. The background coordinator observes, asks for a plan, awaits approval, dispatches and verifies/reflects. Guardrails validate references against stored evidence and cannot be changed by model output.
+
+Actual local Swift model API review and validated L1 proposal were measured without effects. A separate SIGKILL experiment uses a synthetic compatible endpoint to prove bounded failure/readiness behavior; it is not a real-model accuracy test. Raw fault outputs exercise schema/evidence/tool/policy refusal and repeated-plan escalation. Defaults remain portable (`auto` chooses rules without a Claude key); an installed model can be selected by the full launcher.
+
+Human corrections only reorder evidenced candidates; review-based calibration is distinct from organisers' hidden ground truth. J/K causal gaps and the single supplied N histogram route remain explicit. No wider causal accuracy or model latency benchmark is asserted.
+
+## Historical baseline decision
+
+The text below records the earlier documentation-only assessment. Its absent-feature statements are superseded by the current decision above.
+
 ## Status
 
 Proposed for the `Reasoning` port and LLM integration. The deterministic rules described below are already implemented.

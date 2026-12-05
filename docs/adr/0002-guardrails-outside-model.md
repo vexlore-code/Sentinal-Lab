@@ -1,5 +1,17 @@
 # ADR 0002: Enforce guardrails outside the model
 
+## Current decision — 5 December 2026
+
+Accepted. Ordered human-recency, emergency, ownership, sync-window, idempotency, blast-radius, autonomy and approval guards remain outside every model. Refusal outranks a hold; approval cannot override ownership.
+
+Model JSON/schema, tool, exact scope and evidence checks use IDs actually stored for the incident. Budget, takeover/kill version, expiry and policy are checked before dispatch and verification. The bounded background loop pauses for human decisions and never closes an incident. A separate bounded model thread cannot block worker dispatch or readiness heartbeat. Degraded telemetry/change feeds pause writes. Shared per-dependency circuit/bulkhead limits protect HTTP/model/Git access.
+
+Input findings treat embedded fixture/log/commit instructions as data. Pattern detection is heuristic; authoritative output/action controls remain necessary. PIR can use labelled factual fallback, while model failure never authorizes fallback writes. Tests include in-flight invalidation, stored-evidence rejection, real endpoint loss, approval/kill/budget faults and advanced recovery holds. Demo role labels are not authentication.
+
+## Historical baseline decision
+
+The text below records the earlier documentation-only assessment. Its absent-feature statements are superseded by the current decision above.
+
 ## Status
 
 Accepted for the existing safety chain, state machine, and command controls. The additional R15/R16 agent guardrails are Proposed.
